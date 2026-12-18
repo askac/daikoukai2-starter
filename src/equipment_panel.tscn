@@ -1,0 +1,88 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/equipment_panel.gd" id="equipment"]
+[ext_resource type="Theme" path="res://src/port_chrome.tres" id="chrome"]
+[ext_resource type="Script" path="res://src/ui/choice_list.gd" id="choices"]
+
+[sub_resource type="SystemFont" id="Font"]
+font_names = PackedStringArray("Microsoft JhengHei", "Noto Sans CJK TC", "PingFang TC")
+
+[node name="Equipment" type="PanelContainer"]
+visible = false
+z_index = 4
+anchor_left = 0.22
+anchor_top = 0.14
+anchor_right = 0.78
+anchor_bottom = 0.86
+theme = ExtResource("chrome")
+script = ExtResource("equipment")
+metadata/stack = "%s × %d"
+metadata/capacity = "所持品　%d／%d"
+metadata/empty = "何も持っていません。"
+metadata/carried = "所持中"
+metadata/equipped = "装備中　効果 %d"
+metadata/unequipped = "未装備　効果 %d"
+metadata/equip = "装備"
+metadata/remove = "降ろす"
+metadata/estimate = "提督自身の見積もり"
+metadata/watch = "現在時刻　%02d:%02d"
+metadata/treasure = "金色の印が宝の場所です。"
+metadata/unusable = "ここでは使えません。"
+metadata/cat = "ニャー"
+metadata/farther = "遠くまで見えるようになった"
+metadata/rats = "ネズミがいなくなった……"
+metadata/unchanged = "何も起こらなかったようだ。"
+metadata/storm_day = "嵐がやんだ……今は昼だ"
+metadata/storm_night = "嵐がやんだ……今は夜だ"
+metadata/cured = "壊血病が治った……"
+metadata/juice = "うまい！"
+
+[node name="Rows" type="VBoxContainer" parent="."]
+
+[node name="Bag" type="Label" parent="Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Item" type="ItemList" parent="Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 96)
+size_flags_vertical = 3
+theme_override_fonts/font = SubResource("Font")
+script = ExtResource("choices")
+
+[node name="Surveyor" type="ItemList" parent="Rows"]
+unique_name_in_owner = true
+visible = false
+size_flags_vertical = 3
+theme_override_fonts/font = SubResource("Font")
+script = ExtResource("choices")
+
+[node name="Map" type="Control" parent="Rows"]
+unique_name_in_owner = true
+visible = false
+size_flags_vertical = 3
+texture_filter = 1
+
+[node name="Details" type="Label" parent="Rows"]
+unique_name_in_owner = true
+autowrap_mode = 3
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Controls" type="HBoxContainer" parent="Rows"]
+
+[node name="Equip" type="Button" parent="Rows/Controls"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("Font")
+text = "装備"
+
+[node name="Use" type="Button" parent="Rows/Controls"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Back" type="Button" parent="Rows/Controls"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("Font")
+text = "戻る"

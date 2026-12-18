@@ -1,0 +1,5 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/figureheads = PackedStringArray("なし", "海獣", "提督", "一角獣", "ライオン", "ワシ", "偉人", "ポセイドン", "竜", "天使", "女神")
+metadata/armaments = PackedStringArray("なし", "カノン", "デミカノン", "ペリエ", "カルバリン", "デミカルバリン", "セーカー", "カロネード")

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>航海樂譜 ｜ 原譜與配器</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 12% 0%,#15404a,transparent 70%),#071623;color:#f6e8cd;font:16px/1.5 "Microsoft JhengHei",sans-serif;min-height:100vh}
+main{width:min(880px,94%);margin:auto;padding:3vh 0}
+h1{font: bold clamp(24px,4vw,36px) Georgia,"PMingLiU",serif;letter-spacing:3px;margin:0}
+small,footer,p{color:#a6c4cb;font-size:14px}p{margin:6px 0}
+section{margin:15px 0;padding:clamp(12px,2.4vw,22px);background:#0b202eef;border:1px solid #927949;box-shadow:0 20px 50px #0003;border-radius:8px}
+select,button{font:inherit;color:inherit;background:#102e3d;border:1px solid #42616c;border-radius:5px;cursor:pointer;padding:9px 12px}
+select{width:100%;font-size:19px}button:hover,button:focus-visible{border-color:#e0bd72}
+button[aria-pressed=true],#play{background:#f0d496;color:#172734;border-color:#ffe7b5}
+button:disabled,label:has(:disabled){cursor:default;opacity:.4}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.pair b{display:block;font-size:17px}.pair span{font-size:14px}
+input{accent-color:#efc36d}#seek{width:100%;margin:10px 0}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
+#time{font:15px monospace}#play{min-width:100px;font-weight:bold}label{cursor:pointer;font-size:14px}
+#jumps{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}#jumps button{font-size:14px;padding:5px 10px}
+#roll{width:100%;height:240px;display:block;cursor:crosshair}
+#tip{min-height:22px;color:#edce93;font-size:14px;margin:4px 0}
+a{color:#f3d598;font-size:14px}#links{justify-content:flex-start;gap:18px;margin:10px 0}
+details{margin-top:10px;padding-top:8px;border-top:1px solid #335262}summary{cursor:pointer}table{width:100%;font-size:14px;text-align:left}td{padding:4px}td button{padding:2px 8px}
+</style>
+<main>
+<header class="row"><h1>航海樂譜・原譜與配器</h1><small>PC-98　／　22 首　·　83 聲部</small></header>
+<section>
+<select id="song" aria-label="選曲"></select>
+<div class="pair"><button id="b"><b>B　原生合成</b><span id="before">FM ＋ 方波</span></button><button id="c"><b>C　取樣樂器試配</b><span id="after"></span></button></div>
+<div class="row"><button id="play">播放</button><output id="time"></output><label><input type="checkbox" id="solo"> 只聽第四聲部</label><label><input type="checkbox" checked id="match"> 校正響度</label></div>
+<input type="range" aria-label="播放位置" id="seek" step=".01" value="0">
+<div id="jumps"></div><p id="info"></p>
+<canvas id="roll" aria-label="各聲部音符及原始音色切換時間"></canvas>
+<div id="tip"></div>
+<small>橫軸是時間，音符越高代表音高越高。金色直線表示原譜音色參數切換。點圖可定位，按 B、C 比較同一段。</small>
+<details><summary id="summary"></summary><table><thead><tr><th>時間</th><th>聲部</th><th>原始參數位置</th><th>試配</th></tr></thead><tbody id="patches"></tbody></table></details>
+<div class="row" id="links"><a id="mid" download>本曲分軌 MIDI</a><a href="scores.json" download>全曲音符與音色資料</a><a href="DATA1-0008.bin" download>原始樂譜檔</a></div>
+</section>
+<footer>音符由 DATA1.LZW 索引 8 解出。曲名依遊戲場景標示。MIDI 供讀譜，保留音色位置標記，沒有指定西洋樂器。C 版使用 FluidR3 GM 取樣，只替換第四聲部。樂器是試配選擇，原譜沒有樂器名稱。</footer>
+</main>
+<script src="../chamber/mixes.js"></script>
+<script>
+const scores=/*SCORES*/,nativeLevels=/*LEVELS*/
+const el=id=>document.getElementById(id)
+const names=['片頭與結局','結局回顧','曲目 02（用途待確認）','主選單','航海・約翰','航海・卡特琳娜','航海・奧托','航海・恩斯特','航海・皮耶德','航海・阿蘭','港口・里斯本、南特','港口・阿爾及爾、哈瓦那','港口・伊斯坦堡、亞丁','港口・第烏、柯欽','港口・麻六甲、泉州','補給港','海戰','勝利','王宮','酒館','敗北','勝利短曲']
+const presets={24:'尼龍弦吉他',42:'大提琴',45:'弦樂撥奏',46:'豎琴',60:'法國號',68:'雙簧管',71:'單簧管',73:'長笛',75:'排笛'}
+const pair=[new Audio(),new Audio()],active=()=>pair[side],fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+const hex=p=>'0x'+p.toString(16).padStart(4,'0').toUpperCase()
+const note=k=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][k%12]+(Math.floor(k/12)-1)
+names.forEach((n,i)=>el('song').add(new Option(String(i).padStart(2,'0')+'　'+n,i)))
+let track=0,side=1,total=0,rows=[],bars=[],song,mix
+const canvas=el('roll'),ctx=canvas.getContext('2d'),left=45
+function seconds(tick){
+ let t=0
+ for(let i=0;i<song.tempo.length;i++){
+  const [start,bpm]=song.tempo[i]
+  if(tick<=start)break
+  t+=(Math.min(tick,song.tempo[i+1]?.[0]??tick)-start)*60/(scores.ppq*bpm)
+ }
+ return t
+}
+function draw(){
+ const width=canvas.clientWidth,h=canvas.clientHeight,ratio=devicePixelRatio||1
+ canvas.width=Math.round(width*ratio);canvas.height=Math.round(h*ratio);ctx.scale(ratio,ratio)
+ const x=t=>left+t/total*(width-left)
+ ctx.font='13px monospace'
+ for(let j=0;j<4;j++){
+  const y=j*58,row=rows[j]
+  ctx.fillStyle=j===3?'#173949':'#102d3b';ctx.fillRect(left,y+2,width-left,55)
+  ctx.fillStyle='#b3cdd4';ctx.fillText(j===3?'SSG':'FM'+(j+1),1,y+33)
+  if(!row){ctx.fillText('—',left+12,y+33);continue}
+  ctx.fillStyle=j===3?'#f2ce85':'#74cbbb'
+  for(const n of row.notes)ctx.fillRect(x(n.start),y+51-(n.key-row.low)*44/row.range,Math.max(1,x(n.end)-x(n.start)-.4),3)
+  ctx.fillStyle='#d9994b'
+  for(const p of row.changes.slice(1))ctx.fillRect(x(p.time),y+2,1.5,55)
+ }
+ ctx.fillStyle='#fff';ctx.fillRect(x(active().currentTime||0),0,1.5,h)
+ el('time').textContent=fmt(active().currentTime)+' / '+fmt(total)
+ el('seek').value=active().currentTime
+ el('play').textContent=active().paused?'播放':'暫停'
+ el('b').setAttribute('aria-pressed',side===0);el('c').setAttribute('aria-pressed',side===1)
+}
+function levels(){
+ if(!mix){pair[0].volume=.7;return}
+ const db=el('solo').checked?mix.levels.slice(1):[nativeLevels[track],mix.levels[0]]
+ pair.forEach((a,i)=>a.volume=.75*(el('match').checked?10**((Math.min(...db)-db[i])/20):1))
+}
+function play(){active().play().catch(e=>{if(e.name!=='AbortError')el('info').textContent=e.message})}
+function jump(t){active().currentTime=Math.max(0,t);draw()}
+function button(text,t){
+ const b=document.createElement('button');b.textContent=text;b.onclick=()=>{jump(t-.25);play()};return b
+}
+function switchSide(i){
+ if(side===i||!mix)return
+ const t=active().currentTime,running=!active().paused
+ active().pause();side=i;jump(t);if(running)play()
+}
+function audio(t,running){
+ const solo=el('solo').checked
+ const paths=solo?['../chamber/square-'+track+'.wav','../chamber/sample-'+track+'.wav']:['NATIVE_PATH/track-'+track+'.wav','../chamber/track-'+track+'.wav']
+ pair.forEach((p,i)=>{p.pause();p.removeAttribute('src');if(!i||mix){p.src=paths[i];p.preload='auto'}p.load()})
+ el('before').textContent=solo?'方波':mix?'FM ＋ 方波':'僅 FM 聲部'
+ el('after').textContent=mix?(solo?'':'FM ＋ ')+mix.changes.map(c=>presets[c[1]]).join(' → '):'無方波聲部'
+ levels();jump(t);if(running)play()
+}
+function loadTrack(i){
+ const running=!active().paused
+ track=i;song=scores.songs[i];mix=mixes[i];total=seconds(song.ticks)
+ el('song').value=i;el('seek').max=total;el('c').disabled=el('solo').disabled=!mix
+ if(!mix){side=0;el('solo').checked=false}
+ el('mid').href='track-'+i+'.mid'
+ rows=song.voices.map(v=>{
+  const notes=v.notes.filter(n=>n[2]!==null).map(([t,d,key,gate,patch])=>({start:seconds(t),end:seconds(t+Math.min(d,gate)),key,patch}))
+  const keys=notes.map(n=>n.key),low=Math.min(...keys)
+  const changes=v.patches.filter((a,k,x)=>!k||a[1]!==x[k-1][1]).map(([t,p])=>({time:seconds(t),patch:p,name:v.name}))
+  return {notes,low,range:Math.max(8,Math.max(...keys)-low),changes}
+ })
+ el('jumps').replaceChildren()
+ if(mix)for(const [tick,preset] of mix.changes)el('jumps').append(button('▶ '+seconds(tick).toFixed(1)+' 秒　'+presets[preset],seconds(tick)))
+ el('info').textContent=mix?'第四聲部共 '+rows[3].notes.length+' 個音符。上方按鈕可直接試聽樂器進入的段落。':'這首只有三個 FM 聲部，保留原生合成。'
+ el('tip').textContent='移動滑鼠查看音名與原始音色位置。'
+ const changes=rows.flatMap(r=>r.changes).sort((a,b)=>a.time-b.time)
+ el('summary').textContent='原譜音色表　·　'+(changes.length-rows.length)+' 次切換（不含初始設定與重複指定）'
+ el('patches').replaceChildren()
+ for(const p of changes){
+  const tr=el('patches').insertRow()
+  tr.insertCell().append(button(p.time.toFixed(2)+' s',p.time));tr.insertCell().textContent=p.name
+  tr.insertCell().textContent=hex(p.patch)
+  const next=rows[3]?.notes.find(n=>n.start>=p.time)
+  const assigned=next&&mix?.changes.filter(c=>seconds(c[0])<=next.start).at(-1)
+  tr.insertCell().textContent=p.name!=='SSG'?'保留 FM':(assigned&&next.patch===p.patch?presets[assigned[1]]:'休止')
+ }
+ audio(0,running)
+}
+function point(e){
+ const r=canvas.getBoundingClientRect()
+ return [Math.max(0,(e.clientX-r.left-left)/(r.width-left)*total),Math.floor((e.clientY-r.top)/58)]
+}
+canvas.onmousemove=e=>{
+ const [t,j]=point(e),n=rows[j]?.notes.find(n=>n.start<=t&&t<n.end)
+ el('tip').textContent=t.toFixed(2)+' 秒　'+(song.voices[j]?.name??'')+'　'+(n?note(n.key)+'　'+hex(n.patch):'—')
+}
+canvas.onclick=e=>jump(point(e)[0])
+el('b').onclick=()=>switchSide(0);el('c').onclick=()=>switchSide(1)
+el('play').onclick=()=>active().paused?play():active().pause()
+el('song').onchange=e=>loadTrack(+e.target.value)
+el('seek').oninput=e=>jump(+e.target.value)
+el('match').onchange=levels
+el('solo').onchange=()=>audio(Math.max(active().currentTime,seconds(mix.changes[0][0])-.25),!active().paused)
+document.onkeydown=e=>{
+ if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return
+ if(['KeyB','KeyC'].includes(e.code)){e.preventDefault();switchSide(+(e.code==='KeyC'))}
+ if(e.code==='Space'&&e.target.tagName!=='SELECT'){e.preventDefault();el('play').click()}
+}
+for(const p of pair)for(const e of ['play','pause','timeupdate','seeked','loadedmetadata'])p.addEventListener(e,draw)
+window.onresize=draw
+loadTrack(0)
+</script></html>

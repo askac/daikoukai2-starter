@@ -1,0 +1,92 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/sea_orders.gd" id="orders"]
+[ext_resource type="Theme" path="res://src/port_chrome.tres" id="chrome"]
+[ext_resource type="Script" path="res://src/ui/command_strip.gd" id="strip"]
+[ext_resource type="Script" path="res://src/ui/choice_list.gd" id="list"]
+
+[sub_resource type="SystemFont" id="Font"]
+font_names = PackedStringArray("Microsoft JhengHei", "Noto Sans CJK TC", "PingFang TC")
+
+[node name="SeaOrders" type="PanelContainer"]
+visible = false
+anchor_left = 0.08
+anchor_top = 0.08
+anchor_right = 0.92
+anchor_bottom = 0.92
+theme = ExtResource("chrome")
+script = ExtResource("orders")
+metadata/destination = "登録済みの港を目的地に選んでください。航行中は方向キーで手動操船に切り替わります。"
+metadata/no_ports = "海図に港が登録されていません。"
+metadata/no_route = "航行できる経路が見つかりません。"
+metadata/regular_port = "一般港　(%d, %d)"
+metadata/supply_port = "補給港　(%d, %d)"
+metadata/stop = "停船すると自動航行が解除されます。待機や針路の再設定は可能です。"
+metadata/resume = "停船を解除して前の針路に進みます。針路未設定時は方向キーで操船してください。"
+metadata/flagship = "%s（旗艦）"
+metadata/pick = "選ぶ"
+metadata/confirm = "陣形の確認"
+metadata/watch = "白は自艦隊、金は港、赤は他の艦隊です。"
+metadata/port = "%s　(%d, %d)"
+metadata/fleet = "%s%s　針路 %s　速力 %d ノット\n%s"
+metadata/ship_type = "船型 %d"
+
+[node name="Row" type="HBoxContainer" parent="."]
+theme_override_constants/separation = 12
+
+[node name="Menu" type="VBoxContainer" parent="Row"]
+
+[node name="Orders" type="VBoxContainer" parent="Row/Menu"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+theme_override_fonts/font = SubResource("Font")
+script = ExtResource("strip")
+
+[node name="Back" type="Button" parent="Row/Menu"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "戻る"
+
+[node name="Page" type="VBoxContainer" parent="Row"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Prompt" type="Label" parent="Row/Page"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+autowrap_mode = 3
+
+[node name="Selection" type="HBoxContainer" parent="Row/Page"]
+size_flags_vertical = 3
+
+[node name="Watch" type="Control" parent="Row/Page/Selection"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(168, 168)
+size_flags_vertical = 0
+texture_filter = 1
+
+[node name="Targets" type="ItemList" parent="Row/Page/Selection"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+size_flags_horizontal = 3
+size_flags_vertical = 3
+script = ExtResource("list")
+
+[node name="Reply" type="Label" parent="Row/Page"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="Actions" type="HBoxContainer" parent="Row/Page"]
+
+[node name="Apply" type="Button" parent="Row/Page/Actions"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Undo" type="Button" parent="Row/Page/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "前の船を選び直す"

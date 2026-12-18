@@ -1,0 +1,61 @@
+[gd_resource type="Theme" load_steps=9 format=3]
+
+[ext_resource type="StyleBox" path="res://src/ui/brass_frame.tres" id="frame"]
+
+[sub_resource type="StyleBoxFlat" id="Command"]
+bg_color = Color(0.09, 0.16, 0.21, 1)
+content_margin_left = 7.0
+content_margin_right = 7.0
+content_margin_top = 2.0
+content_margin_bottom = 2.0
+
+[sub_resource type="StyleBoxFlat" id="Hover"]
+bg_color = Color(0.19, 0.29, 0.35, 1)
+content_margin_left = 7.0
+content_margin_right = 7.0
+content_margin_top = 2.0
+content_margin_bottom = 2.0
+
+[sub_resource type="StyleBoxFlat" id="Pressed"]
+bg_color = Color(0.34, 0.19, 0.11, 1)
+content_margin_left = 7.0
+content_margin_right = 7.0
+content_margin_top = 2.0
+content_margin_bottom = 2.0
+
+[sub_resource type="StyleBoxFlat" id="Focus"]
+draw_center = false
+border_color = Color(1, 0.78, 0.35, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+
+[sub_resource type="StyleBoxFlat" id="Ledger"]
+bg_color = Color(0.09, 0.16, 0.21, 1)
+content_margin_left = 5.0
+content_margin_right = 5.0
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="LedgerSelection"]
+bg_color = Color(0.38, 0.24, 0.12, 1)
+
+[sub_resource type="StyleBoxFlat" id="LedgerHover"]
+bg_color = Color(0.19, 0.29, 0.35, 1)
+
+[resource]
+Button/styles/normal = SubResource("Command")
+Button/styles/hover = SubResource("Hover")
+Button/styles/pressed = SubResource("Pressed")
+Button/styles/focus = SubResource("Focus")
+ItemList/colors/font_color = Color(0.91, 0.86, 0.78, 1)
+ItemList/colors/font_selected_color = Color(1, 0.96, 0.84, 1)
+ItemList/styles/panel = SubResource("Ledger")
+ItemList/styles/focus = SubResource("Focus")
+ItemList/styles/hovered = SubResource("LedgerHover")
+ItemList/styles/selected = SubResource("LedgerSelection")
+ItemList/styles/selected_focus = SubResource("LedgerSelection")
+Label/colors/font_color = Color(0.13, 0.09, 0.07, 1)
+LineEdit/styles/normal = SubResource("Ledger")
+PanelContainer/styles/panel = ExtResource("frame")

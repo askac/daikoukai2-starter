@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>航海樂譜 ｜ SSG 節奏試配</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top left,#163f46,transparent 65%),#071722;color:#faecca;font:16px/1.55 "Microsoft JhengHei",sans-serif;min-height:100vh}
+main{width:min(930px,94%);margin:auto;padding:4vh 0}
+header,.row,.legend{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:700 clamp(25px,4vw,37px) Georgia,"PMingLiU",serif;letter-spacing:3px;margin:0}
+small,footer,p{font-size:14px;color:#abcbcb}a{color:#efd389}
+section{margin:19px 0 12px;background:#0a202e;border:1px solid #95794a;border-radius:9px;padding:clamp(12px,2.4vw,24px);box-shadow:0 24px 65px #0003}
+nav,.versions{display:grid;gap:8px;grid-template-columns:repeat(5,1fr)}
+.versions{grid-template-columns:repeat(4,1fr);margin:18px 0}
+button{border-radius:5px;color:inherit;border:1px solid #47636d;background:#102d3b;font:inherit;cursor:pointer;padding:9px 6px}
+button[aria-pressed=true],#play{color:#132634;background:#f1d597;border-color:#ffe7b8}
+button:hover,button:focus-visible{border-color:#edc274}
+.versions button{text-align:left;padding:10px 13px;font-weight:bold}
+.versions span{display:block;font-weight:normal;font-size:14px}
+p{margin:10px 0}#play{min-width:100px;font-weight:bold}
+input{accent-color:#f0c875}label{font-size:14px;cursor:pointer}
+#seek{width:100%;margin:16px 0}output{font:15px monospace}
+canvas{display:block;width:100%;height:176px;background:#081923;border-radius:5px}
+.legend{justify-content:flex-start;margin:9px 0;font-size:14px}
+.gold{color:#f2c272}.teal{color:#74d5c7}
+#detail{margin-left:auto}#cue{padding:5px 11px;font-size:14px}
+@media(max-width:650px){nav{grid-template-columns:repeat(3,1fr)}.versions{grid-template-columns:repeat(2,1fr)}button{font-size:15px}#detail{margin-left:0}}
+</style>
+<main>
+<header><h1>航海樂譜・節奏試配</h1><small>SSG　／　五首全曲　·　同拍切換</small></header>
+<section>
+<nav id="tabs"></nav>
+<div class="row"><p id="phrase"></p><label id="excerpt"><input type="checkbox" id="short"> 只聽改編段落</label></div>
+<div class="versions">
+<button>B　原生<span>方波</span></button><button>C　上一版<span id="prior"></span></button>
+<button>D　弦樂<span>節奏段撥奏</span></button><button>E　弦樂＋打擊<span id="kit"></span></button>
+</div>
+<div class="row">
+<button id="play">播放</button><output id="time"></output><button id="cue">第一組鼓點</button>
+<label><input type="checkbox" id="solo"> 只聽第四聲部</label><label><input type="checkbox" id="loop" checked> 循環播放</label>
+</div>
+<input type="range" id="seek" value="0" min="0" step=".001" aria-label="試聽位置">
+<canvas id="score" aria-label="原譜音高及 E 版分奏節奏"></canvas>
+<div class="legend"><span class="teal">● 撥弦</span><span class="gold">● 打擊</span><small>● 沿用 C 版</small><small id="detail"></small></div>
+</section>
+<footer>按 B、C、D、E 切換，空白鍵播放或暫停。圖示固定顯示 E 版分工，時間顯示原曲位置。<br>
+各版使用相同的 FM 聲部和第四聲部起音時間，已校正響度。打擊樂為試配選擇，原譜使用方波。　<a href="../scores/index.html">回到全曲試聽</a></footer>
+</main>
+<script>
+const clips=/*PHRASES*/
+const labels={
+ 6:['航海・奧托','弦樂撥奏','撥弦＋小鼓','正拍保留撥弦，後半拍的三連音交給小鼓。聽聽三下連打後，下一拍的音高是否還清楚。'],
+ 11:['阿爾及爾','弦樂撥奏','撥弦＋康加鼓','較長的切分音留給弦樂。重複的短音分給高、低兩種康加鼓。'],
+ 0:['片頭','長笛、豎琴','撥弦＋沙鈴','中段反拍用撥弦帶出音高，同音反覆時穿插沙鈴。尾奏仍用豎琴。'],
+ 1:['結局回顧','尼龍弦吉他','撥弦＋鼓邊','每拍一個短音。相同音高連續出現時，讓鼓邊和撥弦輪流回答。'],
+ 7:['航海・恩斯特','長笛、撥弦、豎琴','撥弦＋鈴鼓','尾句音高逐級上行，只把每組第二下短音換成鈴鼓。']
+}
+const el=id=>document.getElementById(id),buttons=[...document.querySelectorAll('.versions button')]
+const player=new Audio(),canvas=el('score'),ctx=canvas.getContext('2d')
+let clip,selected,side=3,frame
+const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')+'.'+Math.floor(t*10)%10
+function draw(){
+ const width=canvas.clientWidth,h=canvas.clientHeight,r=devicePixelRatio||1
+ if(canvas.width!==Math.round(width*r)||canvas.height!==Math.round(h*r)){
+  canvas.width=Math.round(width*r);canvas.height=Math.round(h*r)
+ }
+ ctx.setTransform(r,0,0,r,0,0);ctx.clearRect(0,0,width,h)
+ const t=player.currentTime,beat=clip.ppq,span=Math.min(clip.ticks,beat*(width<500?6:12))
+ const start=Math.max(0,Math.min(clip.ticks-span,Math.floor(t/clip.seconds/beat/4)*4*beat-beat))
+ const x=k=>12+(width-24)*(k-start)/span
+ const keys=clip.notes.map(n=>n[2]),low=Math.min(...keys),range=Math.max(...keys)-low||1
+ ctx.font='12px monospace';ctx.fillStyle='#315160'
+ for(let k=start;k<=start+span;k+=beat)ctx.fillRect(x(k),8,1,h-16)
+ ctx.fillStyle='#345160';ctx.fillRect(0,h-45,width,1)
+ for(const [a,b,key,drum] of clip.notes){
+  const y=drum?h-26:h-67-(key-low)*(h-86)/range
+  ctx.fillStyle=drum?'#f2c272':a<clip.start||a>=clip.stop?'#abcbcb':'#74d5c7'
+  ctx.fillRect(x(a),y,Math.max(3,x(b)-x(a)-1),6)
+ }
+ ctx.fillStyle='#fff';ctx.fillRect(x(t/clip.seconds),0,1.5,h)
+ el('seek').value=t;el('time').textContent=fmt(clip.offset+t)+' / '+fmt(clip.offset+clip.ticks*clip.seconds)
+}
+function refresh(){
+ cancelAnimationFrame(frame);draw()
+ el('play').textContent=player.paused?'播放':'暫停'
+ if(!player.paused)frame=requestAnimationFrame(refresh)
+}
+function play(){player.play().catch(e=>{if(e.name!=='AbortError')el('phrase').textContent=e.message})}
+function load(t,running){
+ const solo=+el('solo').checked,levels=clip.levels.map(p=>p[solo])
+ player.pause();player.src=clip.prefix+'-'+side+'-'+(solo?'solo':'mix')+'.wav'
+ player.volume=.8*10**((Math.min(...levels)-levels[side])/20)
+ player.loop=el('loop').checked;player.currentTime=t
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===side))
+ if(running)play()
+ refresh()
+}
+function choose(c,position=0){
+ selected=c
+ clip=c.full&&!el('short').checked?c.full:c
+ el('excerpt').hidden=!c.full
+ const [,prior,kit,text]=labels[c.index],hits=clip.notes.filter(n=>n[3])
+ el('prior').textContent=prior;el('kit').textContent=kit;el('phrase').textContent=text
+ el('detail').textContent='改編段落　'+(c.notes.length-hits.length)+' 次撥弦　'+hits.length+' 次打擊'
+ el('seek').max=clip.ticks*clip.seconds
+ el('cue').onclick=()=>{player.currentTime=Math.max(0,(hits[0][0]-c.ppq)*c.seconds);play()}
+ ;[...el('tabs').children].forEach((b,i)=>b.setAttribute('aria-pressed',clips[i]===c))
+ const t=position-clip.offset
+ load(t>=0&&t<clip.ticks*clip.seconds?t:0,!player.paused)
+}
+el('short').onchange=()=>choose(selected,player.currentTime+clip.offset)
+for(const c of clips){
+ const b=document.createElement('button');b.textContent=labels[c.index][0];b.onclick=()=>choose(c);el('tabs').append(b)
+}
+buttons.forEach((b,i)=>b.onclick=()=>{side=i;load(player.currentTime,!player.paused)})
+el('play').onclick=()=>player.paused?play():player.pause()
+el('solo').onchange=()=>load(Math.max(player.currentTime,(clip.notes[0][0]-clip.ppq)*clip.seconds),!player.paused)
+el('loop').onchange=()=>player.loop=el('loop').checked
+el('seek').oninput=e=>{player.currentTime=+e.target.value;draw()}
+document.onkeydown=e=>{
+ if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return
+ if(/^Key[B-E]$/.test(e.code))buttons[e.code.charCodeAt(3)-66].click()
+ if(e.code==='Space'&&e.target.type!=='checkbox'){e.preventDefault();el('play').click()}
+}
+for(const event of ['loadedmetadata','play','pause','seeked','ended'])player.addEventListener(event,refresh)
+window.onresize=draw;choose(clips[0])
+</script></html>

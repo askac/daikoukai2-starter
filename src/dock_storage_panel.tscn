@@ -1,0 +1,95 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/dock_storage_panel.gd" id="storage"]
+[ext_resource type="Theme" path="res://src/port_chrome.tres" id="chrome"]
+[ext_resource type="Script" path="res://src/ui/command_strip.gd" id="commands"]
+[ext_resource type="Script" path="res://src/ui/choice_list.gd" id="choices"]
+
+[sub_resource type="SystemFont" id="Font"]
+font_names = PackedStringArray("Microsoft JhengHei", "Noto Sans CJK TC", "PingFang TC")
+
+[node name="DockStorage" type="PanelContainer"]
+visible = false
+anchor_left = 0.15
+anchor_right = 0.85
+anchor_top = 0.20
+anchor_bottom = 0.88
+theme = ExtResource("chrome")
+script = ExtResource("storage")
+metadata/berths = "ドック　%d／%d 隻"
+metadata/condition = "耐久 %d／%d　水夫 %d"
+metadata/hull = "耐久 %d／%d"
+metadata/full_fleet = "艦隊に空きがありません。"
+metadata/unavailable_flagship = "今は旗艦を変更できません。"
+
+[node name="Rows" type="VBoxContainer" parent="."]
+
+[node name="Berths" type="Label" parent="Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Work" type="HFlowContainer" parent="Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+script = ExtResource("commands")
+
+[node name="Ships" type="HBoxContainer" parent="Rows"]
+size_flags_vertical = 3
+
+[node name="FleetColumn" type="VBoxContainer" parent="Rows/Ships"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+
+[node name="Heading" type="Label" parent="Rows/Ships/FleetColumn"]
+theme_override_fonts/font = SubResource("Font")
+text = "艦隊"
+
+[node name="Fleet" type="ItemList" parent="Rows/Ships/FleetColumn"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+custom_minimum_size = Vector2(0, 88)
+size_flags_vertical = 3
+script = ExtResource("choices")
+
+[node name="FleetDetails" type="Label" parent="Rows/Ships/FleetColumn"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="StoredColumn" type="VBoxContainer" parent="Rows/Ships"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+
+[node name="Heading" type="Label" parent="Rows/Ships/StoredColumn"]
+theme_override_fonts/font = SubResource("Font")
+text = "預けている船"
+
+[node name="Stored" type="ItemList" parent="Rows/Ships/StoredColumn"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+custom_minimum_size = Vector2(0, 88)
+size_flags_vertical = 3
+script = ExtResource("choices")
+
+[node name="StoredDetails" type="Label" parent="Rows/Ships/StoredColumn"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Quote" type="Label" parent="Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+autowrap_mode = 3
+
+[node name="Notice" type="Label" parent="Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Actions" type="HBoxContainer" parent="Rows"]
+
+[node name="Apply" type="Button" parent="Rows/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Back" type="Button" parent="Rows/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "戻る"

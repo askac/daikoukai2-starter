@@ -1,0 +1,926 @@
+[gd_scene load_steps=31 format=3]
+
+[ext_resource type="Script" path="res://src/port.gd" id="1"]
+[ext_resource type="Script" path="res://src/facility_dialogue.gd" id="2"]
+[ext_resource type="StyleBox" path="res://src/ui/brass_frame.tres" id="brass"]
+[ext_resource type="Script" path="res://src/ui/port_hud.gd" id="hud"]
+[ext_resource type="Theme" path="res://src/port_chrome.tres" id="chrome"]
+
+[ext_resource type="PackedScene" path="res://src/duel_panel.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://src/dock_supplies.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://src/dock_storage_panel.tscn" id="storage"]
+
+[ext_resource type="PackedScene" path="res://src/exchange.tscn" id="exchange"]
+[ext_resource type="PackedScene" path="res://src/shipyard_panel.tscn" id="yard"]
+[ext_resource type="PackedScene" path="res://src/port_counter_panel.tscn" id="counter"]
+[ext_resource type="PackedScene" path="res://src/cartography_panel.tscn" id="maps"]
+[ext_resource type="PackedScene" path="res://src/discovery_patron_panel.tscn" id="patron"]
+[ext_resource type="PackedScene" path="res://src/equipment_panel.tscn" id="equipment"]
+[ext_resource type="PackedScene" path="res://src/fleet_manifest.tscn" id="fleet"]
+[ext_resource type="PackedScene" path="res://src/game_menu.tscn" id="game_menu"]
+[ext_resource type="PackedScene" path="res://src/save_slots.tscn" id="slots"]
+[ext_resource type="Script" path="res://src/ui/command_strip.gd" id="commands"]
+[ext_resource type="Script" path="res://src/ui/choice_list.gd" id="choices"]
+
+[ext_resource type="Shader" path="res://src/ui/room_backdrop.gdshader" id="room_blur"]
+
+[ext_resource type="Script" path="res://src/tavern_crew.gd" id="5"]
+[ext_resource type="PackedScene" path="res://src/tavern_contact_panel.tscn" id="contact"]
+[ext_resource type="PackedScene" path="res://src/tavern_game_panel.tscn" id="games"]
+
+[ext_resource type="Script" path="res://src/scenario_options.gd" id="scenario_options"]
+
+[ext_resource type="Script" path="res://src/ui/order_amount.gd" id="order_amount"]
+
+[sub_resource type="ShaderMaterial" id="RoomSoftFocus"]
+shader = ExtResource("room_blur")
+
+[sub_resource type="SystemFont" id="Font"]
+font_names = PackedStringArray("Microsoft JhengHei", "Noto Sans CJK TC", "PingFang TC")
+
+[sub_resource type="StyleBoxEmpty" id="ArrowStyle"]
+
+[sub_resource type="StyleBoxFlat" id="DockPanel"]
+bg_color = Color(0.1, 0.14, 0.19, 1)
+content_margin_left = 4.0
+content_margin_right = 4.0
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="Navy"]
+bg_color = Color(0.035, 0.09, 0.14, 0.96)
+border_width_bottom = 1
+border_color = Color(0.72, 0.54, 0.31, 1)
+
+[node name="Port" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="Bar" type="Control" parent="."]
+script = ExtResource("hud")
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("chrome")
+
+[node name="Calendar" type="Panel" parent="Bar"]
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 158.0
+offset_bottom = 74.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Navy")
+
+[node name="Figurehead" type="TextureRect" parent="Bar/Calendar"]
+offset_left = 1.0
+offset_top = 1.0
+offset_right = 62.0
+offset_bottom = 64.0
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="Year" type="Label" parent="Bar/Calendar"]
+offset_left = 66.0
+offset_top = 3.0
+offset_right = 146.0
+offset_bottom = 20.0
+mouse_filter = 2
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.87, 0.72, 0.49, 1)
+text = ""
+
+[node name="Date" type="Label" parent="Bar/Calendar"]
+offset_left = 65.0
+offset_top = 17.0
+offset_right = 146.0
+offset_bottom = 43.0
+mouse_filter = 2
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.99, 0.94, 0.80, 1)
+text = ""
+
+[node name="Time" type="Label" parent="Bar/Calendar"]
+offset_left = 67.0
+offset_top = 43.0
+offset_right = 146.0
+offset_bottom = 62.0
+mouse_filter = 2
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.87, 0.72, 0.49, 1)
+text = ""
+
+[node name="Harbor" type="Panel" parent="Bar"]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -144.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = 150.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("brass")
+
+[node name="Heading" type="Panel" parent="Bar/Harbor"]
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 132.0
+offset_bottom = 53.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Navy")
+
+[node name="Region" type="Label" parent="Bar/Harbor/Heading"]
+offset_left = 9.0
+offset_top = 2.0
+offset_right = 121.0
+offset_bottom = 19.0
+mouse_filter = 2
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.87, 0.72, 0.49, 1)
+text = ""
+
+[node name="Title" type="Label" parent="Bar/Harbor/Heading"]
+offset_left = 8.0
+offset_top = 17.0
+offset_right = 121.0
+offset_bottom = 47.0
+mouse_filter = 2
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.99, 0.94, 0.80, 1)
+text = ""
+
+[node name="Market" type="Control" parent="Bar/Harbor"]
+offset_left = 10.0
+offset_top = 58.0
+offset_right = 126.0
+offset_bottom = 134.0
+mouse_filter = 2
+
+[node name="CommerceLabel" type="Label" parent="Bar/Harbor/Market"]
+offset_right = 67.0
+offset_bottom = 23.0
+mouse_filter = 2
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.27, 0.21, 0.15, 1)
+text = "商業価値"
+
+[node name="Commerce" type="Label" parent="Bar/Harbor/Market"]
+offset_left = 66.0
+offset_right = 116.0
+offset_bottom = 23.0
+mouse_filter = 2
+vertical_alignment = 1
+horizontal_alignment = 2
+clip_text = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.11, 0.10, 0.085, 1)
+text = ""
+
+[node name="IndustryLabel" type="Label" parent="Bar/Harbor/Market"]
+offset_top = 25.0
+offset_right = 67.0
+offset_bottom = 48.0
+mouse_filter = 2
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.27, 0.21, 0.15, 1)
+text = "工業価値"
+
+[node name="Industry" type="Label" parent="Bar/Harbor/Market"]
+offset_left = 66.0
+offset_top = 25.0
+offset_right = 116.0
+offset_bottom = 48.0
+mouse_filter = 2
+vertical_alignment = 1
+horizontal_alignment = 2
+clip_text = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.11, 0.10, 0.085, 1)
+text = ""
+
+[node name="InvestmentLabel" type="Label" parent="Bar/Harbor/Market"]
+offset_top = 50.0
+offset_right = 67.0
+offset_bottom = 73.0
+mouse_filter = 2
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.27, 0.21, 0.15, 1)
+text = "商業投資"
+
+[node name="Investment" type="Label" parent="Bar/Harbor/Market"]
+offset_left = 66.0
+offset_top = 50.0
+offset_right = 116.0
+offset_bottom = 73.0
+mouse_filter = 2
+vertical_alignment = 1
+horizontal_alignment = 2
+clip_text = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.11, 0.10, 0.085, 1)
+text = ""
+
+[node name="Captain" type="Panel" parent="Bar"]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = -69.0
+offset_right = 145.0
+offset_bottom = -8.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("brass")
+
+[node name="Name" type="Label" parent="Bar/Captain"]
+offset_left = 10.0
+offset_top = 5.0
+offset_right = 126.0
+offset_bottom = 29.0
+mouse_filter = 2
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+text_overrun_behavior = 3
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.11, 0.10, 0.085, 1)
+text = ""
+
+[node name="CashLabel" type="Label" parent="Bar/Captain"]
+offset_left = 11.0
+offset_top = 29.0
+offset_right = 53.0
+offset_bottom = 53.0
+mouse_filter = 2
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.27, 0.21, 0.15, 1)
+text = "金貨"
+
+[node name="Cash" type="Label" parent="Bar/Captain"]
+offset_left = 49.0
+offset_top = 29.0
+offset_right = 126.0
+offset_bottom = 53.0
+mouse_filter = 2
+vertical_alignment = 1
+horizontal_alignment = 2
+clip_text = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.11, 0.10, 0.085, 1)
+text = ""
+
+[node name="Row" type="Control" parent="Bar"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="MenuButton" type="Button" parent="Bar/Row"]
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -117.0
+offset_top = -53.0
+offset_right = -8.0
+offset_bottom = -8.0
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+alignment = 2
+text = "港内コマンド"
+
+[node name="Compass" type="TextureRect" parent="Bar/Row/MenuButton"]
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 42.0
+offset_bottom = 42.0
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="Enter" type="Button" parent="Bar/Row"]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -62.0
+offset_top = -46.0
+offset_right = 62.0
+offset_bottom = -12.0
+unique_name_in_owner = true
+visible = false
+theme_override_fonts/font = SubResource("Font")
+text = "%sに入る"
+metadata/place_names = {"dock": "出港所", "manor": "屋敷"}
+
+[node name="Menu" type="CenterContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="Menu"]
+theme = ExtResource("chrome")
+custom_minimum_size = Vector2(212, 0)
+layout_mode = 2
+
+[node name="Actions" type="VBoxContainer" parent="Menu/Panel"]
+theme_override_constants/separation = 1
+layout_mode = 2
+
+[node name="Resume" type="Button" parent="Menu/Panel/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_fonts/font = SubResource("Font")
+text = "キャンセル"
+
+[node name="Save" type="Button" parent="Menu/Panel/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_fonts/font = SubResource("Font")
+text = "セーブ"
+
+[node name="Load" type="Button" parent="Menu/Panel/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_fonts/font = SubResource("Font")
+text = "ロード"
+
+[node name="ReplayEnding" type="Button" parent="Menu/Panel/Actions"]
+unique_name_in_owner = true
+visible = false
+theme_override_fonts/font = SubResource("Font")
+text = "エンディング再生"
+
+[node name="Maps" type="HBoxContainer" parent="Menu/Panel/Actions"]
+
+[node name="LocalMap" type="Button" parent="Menu/Panel/Actions/Maps"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+visible = false
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Chart" type="Button" parent="Menu/Panel/Actions/Maps"]
+size_flags_horizontal = 3
+unique_name_in_owner = true
+visible = false
+theme_override_fonts/font = SubResource("Font")
+text = "航海図"
+
+[node name="Items" type="Button" parent="Menu/Panel/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "所持品"
+
+[node name="FleetCommand" type="Button" parent="Menu/Panel/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "艦隊"
+
+[node name="SystemRow" type="HBoxContainer" parent="Menu/Panel/Actions"]
+
+[node name="System" type="Button" parent="Menu/Panel/Actions/SystemRow"]
+unique_name_in_owner = true
+visible = false
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("Font")
+text = "システム"
+
+[node name="Browser" type="Button" parent="Menu/Panel/Actions/SystemRow"]
+size_flags_horizontal = 3
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_fonts/font = SubResource("Font")
+text = "タイトルに戻る"
+
+[node name="Legacy" type="Button" parent="Menu/Panel/Actions"]
+unique_name_in_owner = true
+visible = false
+theme_override_fonts/font = SubResource("Font")
+text = "旧形式の港内位置を読み込む"
+
+[node name="Wait" type="Button" parent="Menu/Panel/Actions"]
+unique_name_in_owner = true
+visible = false
+text = "一時間待つ"
+
+[node name="Doors" type="Label" parent="Menu/Panel/Actions"]
+theme_override_font_sizes/font_size = 13
+unique_name_in_owner = true
+horizontal_alignment = 1
+theme_override_fonts/font = SubResource("Font")
+metadata/controls = "施設の入口で Enter／A"
+metadata/story_materials = "tools/import_opening.py で開始時の素材を準備してください。"
+metadata/scenario_materials = "tools/import_scenarios.py でシナリオ素材も準備してください。"
+
+[node name="Status" type="Label" parent="Menu/Panel/Actions"]
+theme_override_font_sizes/font_size = 13
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_fonts/font = SubResource("Font")
+metadata/saved = "保存しました"
+metadata/save_failed = "保存できませんでした"
+metadata/loaded = "読み込みました"
+metadata/no_save = "対応するセーブデータがありません。"
+metadata/no_ending = "対応するエンディングのセーブデータがありません。"
+metadata/position_loaded = "港内の位置を読み込みました。"
+metadata/port_materials = "tools/import_port.py で %s の港の素材を準備してください。"
+
+[node name="PortMap" type="PanelContainer" parent="Menu"]
+unique_name_in_owner = true
+visible = false
+theme = ExtResource("chrome")
+
+[node name="Row" type="HBoxContainer" parent="Menu/PortMap"]
+theme_override_constants/separation = 12
+
+[node name="MapArea" type="Control" parent="Menu/PortMap/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(336, 336)
+size_flags_vertical = 0
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Key" type="VBoxContainer" parent="Menu/PortMap/Row"]
+custom_minimum_size = Vector2(116, 0)
+
+[node name="MapTitle" type="Label" parent="Menu/PortMap/Row/Key"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Here" type="Label" parent="Menu/PortMap/Row/Key"]
+theme_override_fonts/font = SubResource("Font")
+theme_override_colors/font_color = Color(0.65, 0.13, 0.09, 1)
+text = "●  現在地"
+
+[node name="MapLegend" type="Label" parent="Menu/PortMap/Row/Key"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+
+[node name="MapBack" type="Button" parent="Menu/PortMap/Row/Key"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "戻る"
+
+[node name="Dialogue" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+texture_repeat = 2
+script = ExtResource("2")
+metadata/opens_at = "まだ開いていません。%02d:00 に開きます。"
+metadata/flagship = "旗艦　%s"
+metadata/stats = {"leadership": "統率力", "courage": "勇気"}
+metadata/speaker_records = {
+"joao": {6: 0, 18: 23, 19: 1, 21: 347, 23: 364, 25: 1110, 31: 51, 32: 112, 33: 192, 94: 680, 95: 672, 97: 56, 98: 57},
+"catalina": {25: 52, 34: 48, 95: 636},
+"otto": {1: 203, 4: 285, 26: 1, 27: 5, 34: 210, 35: 211, 36: 62},
+"ernst": {15: 0, 30: 65, 39: 26},
+"pietro": {6: 40, 38: 2},
+"ali": {0: 340, 4: 207, 29: 289, 40: 12, 93: 237, 99: 59}
+}
+
+[node name="Backdrop" type="TextureRect" parent="Dialogue"]
+show_behind_parent = true
+texture_filter = 2
+texture_repeat = 1
+material = SubResource("RoomSoftFocus")
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Speech" type="Label" parent="Dialogue"]
+unique_name_in_owner = true
+autowrap_mode = 3
+vertical_alignment = 0
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 16
+theme_override_constants/line_spacing = 0
+theme_override_colors/font_color = Color(0.03, 0.02, 0.01, 1)
+
+[node name="Next" type="Button" parent="Dialogue"]
+unique_name_in_owner = true
+focus_mode = 0
+flat = true
+theme_override_styles/normal = SubResource("ArrowStyle")
+theme_override_styles/hover = SubResource("ArrowStyle")
+theme_override_styles/pressed = SubResource("ArrowStyle")
+theme_override_colors/font_color = Color(0.74, 0.21, 0, 1)
+theme_override_colors/font_hover_color = Color(0.5, 0.13, 0, 1)
+theme_override_colors/font_focus_color = Color(0.74, 0.21, 0, 1)
+text = "▽"
+tooltip_text = "続ける（Enter／A）"
+
+[node name="DialogueChoice" type="HBoxContainer" parent="Dialogue"]
+unique_name_in_owner = true
+visible = false
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -68.0
+offset_top = -49.0
+offset_right = 68.0
+offset_bottom = -16.0
+alignment = 1
+
+[node name="Yes" type="Button" parent="Dialogue/DialogueChoice"]
+text = "はい"
+
+[node name="No" type="Button" parent="Dialogue/DialogueChoice"]
+text = "いいえ"
+
+[node name="ScenarioOptions" type="HBoxContainer" parent="Dialogue/DialogueChoice"]
+unique_name_in_owner = true
+visible = false
+alignment = 1
+script = ExtResource("scenario_options")
+
+[node name="PalaceServices" type="HBoxContainer" parent="Dialogue"]
+unique_name_in_owner = true
+visible = false
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+alignment = 1
+theme_override_fonts/font = SubResource("Font")
+script = ExtResource("scenario_options")
+metadata/country_report = "%s　支持率 %d％　工業 %d　商業 %d"
+
+[node name="RoyalShip" type="HBoxContainer" parent="Dialogue"]
+unique_name_in_owner = true
+visible = false
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -136.0
+offset_right = 136.0
+offset_top = -50.0
+offset_bottom = -16.0
+alignment = 1
+
+[node name="NewName" type="LineEdit" parent="Dialogue/RoyalShip"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(165, 0)
+select_all_on_focus = true
+
+[node name="Accept" type="Button" parent="Dialogue/RoyalShip"]
+text = "決定"
+
+[node name="Back" type="Button" parent="Dialogue/RoyalShip"]
+text = "キャンセル"
+
+[node name="GuildServices" type="HBoxContainer" parent="Dialogue"]
+unique_name_in_owner = true
+visible = false
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+alignment = 1
+theme_override_fonts/font = SubResource("Font")
+script = ExtResource("scenario_options")
+
+[node name="DockServices" type="PanelContainer" parent="Dialogue"]
+unique_name_in_owner = true
+visible = false
+theme_override_styles/panel = SubResource("DockPanel")
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -96.0
+offset_right = 96.0
+
+[node name="Actions" type="VBoxContainer" parent="Dialogue/DockServices"]
+
+[node name="Depart" type="Button" parent="Dialogue/DockServices/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_colors/font_disabled_color = Color(0.72, 0.76, 0.8, 1)
+disabled = true
+
+[node name="Supply" type="Button" parent="Dialogue/DockServices/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_colors/font_disabled_color = Color(0.72, 0.76, 0.8, 1)
+disabled = true
+
+[node name="Shipyard" type="Button" parent="Dialogue/DockServices/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_colors/font_disabled_color = Color(0.72, 0.76, 0.8, 1)
+disabled = true
+
+[node name="LeaveDock" type="Button" parent="Dialogue/DockServices/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="RoomServices" type="HBoxContainer" parent="Dialogue"]
+unique_name_in_owner = true
+visible = false
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -48.0
+offset_bottom = -12.0
+grow_horizontal = 2
+alignment = 1
+theme = ExtResource("chrome")
+
+[node name="RoomInterview" type="Button" parent="Dialogue/RoomServices"]
+unique_name_in_owner = true
+visible = false
+theme_override_fonts/font = SubResource("Font")
+
+[node name="RoomTopic" type="HBoxContainer" parent="Dialogue/RoomServices"]
+unique_name_in_owner = true
+visible = false
+theme_override_fonts/font = SubResource("Font")
+script = ExtResource("commands")
+metadata/fee = 50
+
+[node name="Companion" type="OptionButton" parent="Dialogue/RoomServices"]
+unique_name_in_owner = true
+visible = false
+theme_override_fonts/font = SubResource("Font")
+fit_to_longest_item = false
+custom_minimum_size = Vector2(140, 0)
+clip_text = true
+
+[node name="RoomAction" type="Button" parent="Dialogue/RoomServices"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+metadata/reading = "占い　金貨 %d 枚"
+
+[node name="DonationAmount" type="SpinBox" parent="Dialogue/RoomServices"]
+unique_name_in_owner = true
+visible = false
+min_value = 1.0
+value = 1.0
+rounded = true
+metadata/substantial = 100
+
+[node name="RoomExtra" type="Button" parent="Dialogue/RoomServices"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+metadata/support = "%s　%d%%"
+metadata/no_support = "この港には各国の支持率の記録がありません。"
+
+[node name="LeaveRoom" type="Button" parent="Dialogue/RoomServices"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "街に戻る"
+
+[node name="RecruitPanel" type="PanelContainer" parent="Dialogue"]
+unique_name_in_owner = true
+visible = false
+anchor_left = 0.04
+anchor_right = 0.96
+anchor_top = 0.22
+anchor_bottom = 0.96
+theme = ExtResource("chrome")
+script = ExtResource("5")
+metadata/drink_names = PackedStringArray("ラム酒", "ワイン", "ウイスキー", "ブランデー", "ジン", "ビール", "ウォッカ", "テキーラ", "ヤシ酒", "乳酒", "ミントティー", "焼酎", "老酒", "にごり酒")
+metadata/attributes = {"leadership": "統率力", "seamanship": "航海術", "knowledge": "知識", "intuition": "直感", "courage": "勇気"}
+
+[node name="Contact" parent="Dialogue/RecruitPanel" instance=ExtResource("contact")]
+
+[node name="GamesPanel" parent="Dialogue/RecruitPanel" instance=ExtResource("games")]
+
+[node name="Rows" type="Control" parent="Dialogue/RecruitPanel"]
+
+[node name="Work" type="HFlowContainer" parent="Dialogue/RecruitPanel/Rows"]
+theme_override_fonts/font = SubResource("Font")
+theme_override_constants/h_separation = 2
+anchor_left = 0
+anchor_right = 0.78
+offset_top = 0
+offset_bottom = 32
+script = ExtResource("commands")
+
+[node name="Leave" type="Button" parent="Dialogue/RecruitPanel/Rows"]
+theme_override_fonts/font = SubResource("Font")
+anchor_left = 0.8
+anchor_right = 1
+offset_top = 0
+offset_bottom = 32
+text = "酒場を出る"
+metadata/inn = "宿屋に戻る"
+metadata/decline = "断る"
+
+[node name="Inn" type="Label" parent="Dialogue/RecruitPanel/Rows"]
+visible = false
+theme_override_fonts/font = SubResource("Font")
+anchor_right = 0.78
+offset_bottom = 32
+
+[node name="Vessel" type="ItemList" parent="Dialogue/RecruitPanel/Rows"]
+theme_override_fonts/font = SubResource("Font")
+theme_override_constants/v_separation = 0
+theme_override_font_sizes/font_size = 14
+script = ExtResource("choices")
+anchor_left = 0
+anchor_right = 0.43
+offset_top = 44
+offset_bottom = 280
+metadata/status = "%s　水夫 %d／%d"
+
+[node name="People" type="ItemList" parent="Dialogue/RecruitPanel/Rows"]
+theme_override_fonts/font = SubResource("Font")
+theme_override_constants/v_separation = 0
+theme_override_font_sizes/font_size = 14
+script = ExtResource("choices")
+anchor_left = 0
+anchor_right = 0.43
+offset_top = 44
+offset_bottom = 280
+visible = false
+
+[node name="Hint" type="Label" parent="Dialogue/RecruitPanel/Rows"]
+visible = false
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+anchor_right = 0.43
+offset_left = 4
+offset_top = 44
+offset_bottom = 280
+autowrap_mode = 3
+metadata/offer = "募集可能な水夫 %d 人"
+
+[node name="Cash" type="Label" parent="Dialogue/RecruitPanel/Rows"]
+theme_override_fonts/font = SubResource("Font")
+anchor_left = 0.43
+anchor_right = 1
+offset_top = 44
+offset_bottom = 71
+offset_left = 12
+metadata/format = "金貨 %d"
+
+[node name="Quote" type="Label" parent="Dialogue/RecruitPanel/Rows"]
+theme_override_fonts/font = SubResource("Font")
+anchor_left = 0.43
+anchor_right = 1
+offset_top = 78
+offset_bottom = 145
+offset_left = 12
+autowrap_mode = 3
+metadata/format = "水夫 %d／%d 人\nあと %d 人雇えます。一人につき金貨 %d 枚。"
+metadata/dismiss = "水夫 %d／%d 人\n%d 人まで解雇できます。"
+metadata/profile = "航海術 %d　知識 %d　直感 %d\n航海レベル %d　戦闘レベル %d"
+
+[node name="Interview" type="HBoxContainer" parent="Dialogue/RecruitPanel/Rows"]
+visible = false
+anchor_left = 0.43
+anchor_right = 1
+offset_left = 12
+offset_top = 204
+offset_bottom = 244
+
+[node name="Drink" type="Button" parent="Dialogue/RecruitPanel/Rows/Interview"]
+theme_override_fonts/font = SubResource("Font")
+size_flags_horizontal = 3
+metadata/price = "%s　金貨 %d 枚"
+
+[node name="Information" type="Button" parent="Dialogue/RecruitPanel/Rows/Interview"]
+theme_override_fonts/font = SubResource("Font")
+size_flags_horizontal = 3
+
+[node name="AmountLabel" type="Label" parent="Dialogue/RecruitPanel/Rows"]
+theme_override_fonts/font = SubResource("Font")
+anchor_left = 0.43
+anchor_right = 0.54
+offset_top = 155
+offset_bottom = 187
+offset_left = 12
+text = "人数"
+metadata/bottles = "本数"
+
+[node name="Quantity" type="SpinBox" parent="Dialogue/RecruitPanel/Rows"]
+rounded = true
+script = ExtResource("order_amount")
+anchor_left = 0.54
+anchor_right = 0.86
+offset_top = 155
+offset_bottom = 187
+
+[node name="Maximum" type="Button" parent="Dialogue/RecruitPanel/Rows"]
+theme_override_fonts/font = SubResource("Font")
+anchor_left = 0.86
+anchor_right = 1
+offset_top = 155
+offset_bottom = 187
+offset_left = 12
+text = "最大"
+
+[node name="Preview" type="Label" parent="Dialogue/RecruitPanel/Rows"]
+theme_override_fonts/font = SubResource("Font")
+anchor_left = 0.43
+anchor_right = 1
+offset_top = 194
+offset_bottom = 244
+offset_left = 12
+autowrap_mode = 3
+metadata/cost = "合計 金貨 %d 枚　残金 %d"
+
+[node name="Hire" type="Button" parent="Dialogue/RecruitPanel/Rows"]
+theme_override_fonts/font = SubResource("Font")
+anchor_left = 0.43
+anchor_right = 1
+offset_top = 248
+offset_bottom = 280
+offset_left = 12
+text = "水夫を雇う"
+metadata/accept = "受ける"
+metadata/next = "続ける"
+
+[node name="Exchange" parent="Dialogue" instance=ExtResource("exchange")]
+unique_name_in_owner = true
+
+[node name="DockSupplies" parent="Dialogue" instance=ExtResource("4")]
+unique_name_in_owner = true
+
+[node name="DockStorage" parent="Dialogue" instance=ExtResource("storage")]
+unique_name_in_owner = true
+
+[node name="ShipyardPanel" parent="Dialogue" instance=ExtResource("yard")]
+unique_name_in_owner = true
+
+[node name="PortCounter" parent="Dialogue" instance=ExtResource("counter")]
+unique_name_in_owner = true
+
+[node name="DiscoveryPatron" parent="Dialogue" instance=ExtResource("patron")]
+unique_name_in_owner = true
+
+[node name="Cartography" parent="Dialogue" instance=ExtResource("maps")]
+unique_name_in_owner = true
+
+[node name="DuelPanel" parent="." instance=ExtResource("3")]
+
+[node name="Equipment" parent="." instance=ExtResource("equipment")]
+unique_name_in_owner = true
+
+[node name="FleetManifest" parent="." instance=ExtResource("fleet")]
+unique_name_in_owner = true
+
+[node name="GameMenu" parent="." instance=ExtResource("game_menu")]
+unique_name_in_owner = true
+
+[node name="SaveSlots" parent="." instance=ExtResource("slots")]
+unique_name_in_owner = true
+
+[node name="Pointer" type="Label" parent="."]
+visible = false
+mouse_filter = 2
+text = "+"

@@ -1,0 +1,79 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+config/name="Daikoukai2 Starter"
+run/main_scene="res://src/main.tscn"
+config/features=PackedStringArray("4.5", "GL Compatibility")
+
+[autoload]
+GameSession="*res://src/game_session.gd"
+
+[display]
+window/size/viewport_width=640
+window/size/viewport_height=400
+window/size/window_width_override=1280
+window/size/window_height_override=800
+window/stretch/mode="viewport"
+window/stretch/aspect="expand"
+window/stretch/scale_mode="fractional"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/default_filters/use_nearest_mipmap_filter=false
+textures/canvas_textures/default_texture_filter=0
+
+[input_devices]
+joypads/ignore_joypad_on_unfocused_application=true
+
+[input]
+
+ui_left={
+"deadzone": 0.35,
+"events": [Object(InputEventKey,"keycode":4194319), Object(InputEventJoypadButton,"device":-1,"button_index":13), Object(InputEventJoypadMotion,"device":-1,"axis":0,"axis_value":-1.0)]
+}
+pointer_left={
+"deadzone": 0.35,
+"events": [Object(InputEventJoypadMotion,"device":-1,"axis":2,"axis_value":-1.0)]
+}
+ui_up={
+"deadzone": 0.35,
+"events": [Object(InputEventKey,"keycode":4194320), Object(InputEventJoypadButton,"device":-1,"button_index":11), Object(InputEventJoypadMotion,"device":-1,"axis":1,"axis_value":-1.0)]
+}
+pointer_up={
+"deadzone": 0.35,
+"events": [Object(InputEventJoypadMotion,"device":-1,"axis":3,"axis_value":-1.0)]
+}
+ui_right={
+"deadzone": 0.35,
+"events": [Object(InputEventKey,"keycode":4194321), Object(InputEventJoypadButton,"device":-1,"button_index":14), Object(InputEventJoypadMotion,"device":-1,"axis":0,"axis_value":1.0)]
+}
+pointer_right={
+"deadzone": 0.35,
+"events": [Object(InputEventJoypadMotion,"device":-1,"axis":2,"axis_value":1.0)]
+}
+ui_down={
+"deadzone": 0.35,
+"events": [Object(InputEventKey,"keycode":4194322), Object(InputEventJoypadButton,"device":-1,"button_index":12), Object(InputEventJoypadMotion,"device":-1,"axis":1,"axis_value":1.0)]
+}
+pointer_down={
+"deadzone": 0.35,
+"events": [Object(InputEventJoypadMotion,"device":-1,"axis":3,"axis_value":1.0)]
+}
+port_click={
+"deadzone": 0.35,
+"events": [Object(InputEventJoypadButton,"device":-1,"button_index":9), Object(InputEventJoypadButton,"device":-1,"button_index":10)]
+}
+port_context={
+"deadzone": 0.35,
+"events": [Object(InputEventJoypadMotion,"device":-1,"axis":4,"axis_value":1.0), Object(InputEventJoypadMotion,"device":-1,"axis":5,"axis_value":1.0), Object(InputEventMouseButton,"button_index":2)]
+}
+ui_accept={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194309), Object(InputEventKey,"keycode":4194310), Object(InputEventKey,"keycode":32), Object(InputEventJoypadButton,"device":-1,"button_index":0)]
+}
+ui_cancel={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194305), Object(InputEventJoypadButton,"device":-1,"button_index":1)]
+}

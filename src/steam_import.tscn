@@ -1,0 +1,161 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/steam_import.gd" id="import"]
+[ext_resource type="Theme" path="res://src/port_chrome.tres" id="chrome"]
+[ext_resource type="Script" path="res://src/ui/instrument_plate.gd" id="plate"]
+
+[sub_resource type="StyleBox" id="Face"]
+script = ExtResource("plate")
+studs = true
+
+[sub_resource type="SystemFont" id="Font"]
+font_names = PackedStringArray("Microsoft JhengHei", "Noto Sans CJK TC", "PingFang TC")
+
+[node name="SteamImport" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("chrome")
+script = ExtResource("import")
+metadata/back = "タイトルに戻る"
+metadata/quit = "ゲームを終了"
+metadata/personal = "適用する翻訳ファイル　%s"
+metadata/installed = "日本語版に個人翻訳を %d 件適用しています。"
+metadata/draft = "my.personal.json の ja と記号を残し text を編集してください。\n保存後は環境設定から言語を選べます。"
+metadata/draft_error = "翻訳原稿を作成できません。ひな形と保存先の権限を確認してください。"
+metadata/wrong_folder = "Daikoukai2.exe がありません。Steam の「ローカルファイルを閲覧」で開いたフォルダーを選んでください。"
+metadata/no_tools = "tools/import_steam.py がありません。取り込みツールを確認してください。"
+metadata/no_python = "取り込みツールが起動できません。初回は Python 3.10 以降が必要です。"
+metadata/failed = "取り込みに失敗しました。ファイルを確認してください。\n%s"
+metadata/invalid = "素材を検証または有効化できません。保存先の権限を確認し、再度取り込んでください。"
+metadata/source = "原版のデータを読み込み、整合性を確認中…"
+metadata/text = "日本語の文章と名前を整理中…"
+metadata/title = "オープニングと人物画像を準備中…"
+metadata/scenarios = "全七編のシナリオとエンディングを準備中…"
+metadata/world = "海図、航路、戦闘データを準備中…"
+metadata/ports = "港の街並みを描画中　%s / %s"
+metadata/audio = "楽譜から音楽と効果音を作成中…"
+metadata/arrange = "楽譜から現代アレンジを作成中…"
+metadata/verify = "取り込み結果を確認中…"
+
+[node name="Sea" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.036, 0.087, 0.139, 1)
+
+[node name="Center" type="CenterContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(504, 0)
+theme_override_styles/panel = SubResource("Face")
+
+[node name="Margin" type="MarginContainer" parent="Center/Panel"]
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_bottom = 18
+
+[node name="Rows" type="VBoxContainer" parent="Center/Panel/Margin"]
+theme_override_constants/separation = 9
+
+[node name="Heading" type="Label" parent="Center/Panel/Margin/Rows"]
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 23
+theme_override_colors/font_color = Color(1, 0.88, 0.62, 1)
+horizontal_alignment = 1
+text = "ゲーム素材の取り込み"
+
+[node name="Guide" type="Label" parent="Center/Panel/Margin/Rows"]
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.92, 0.93, 0.9, 1)
+horizontal_alignment = 1
+text = "Steam 版『大航海時代 II』のインストール先を選んでください。\nDaikoukai2.exe を読み取り、素材をユーザーフォルダーに保存します。"
+
+[node name="Choose" type="Button" parent="Center/Panel/Margin/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 33)
+theme_override_fonts/font = SubResource("Font")
+theme_override_colors/font_color = Color(1, 0.88, 0.62, 1)
+text = "ゲームフォルダーを選んで取り込む"
+
+[node name="Selected" type="Label" parent="Center/Panel/Margin/Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.76, 0.88, 0.94, 1)
+horizontal_alignment = 1
+clip_text = true
+text = "原版の日本語を使用"
+
+[node name="Personal" type="HBoxContainer" parent="Center/Panel/Margin/Rows"]
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="SelectText" type="Button" parent="Center/Panel/Margin/Rows/Personal"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+text = "個人翻訳を選択"
+
+[node name="Japanese" type="Button" parent="Center/Panel/Margin/Rows/Personal"]
+unique_name_in_owner = true
+visible = false
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+text = "日本語に戻す"
+
+[node name="Reveal" type="Button" parent="Center/Panel/Margin/Rows/Personal"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+text = "翻訳フォルダーを開く"
+
+[node name="AudioNote" type="Label" parent="Center/Panel/Margin/Rows"]
+unique_name_in_owner = true
+visible = false
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(1, 0.81, 0.57, 1)
+horizontal_alignment = 1
+text = "音源ツールがないため、音楽と効果音の作成を省略します。"
+
+[node name="Progress" type="ProgressBar" parent="Center/Panel/Margin/Rows"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 7)
+max_value = 1.0
+step = 0.001
+show_percentage = false
+
+[node name="Status" type="Label" parent="Center/Panel/Margin/Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.92, 0.87, 0.78, 1)
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "初回は数分かかります。翻訳用のひな形も作成し、訳文はこの端末だけに保存します。"
+
+[node name="Back" type="Button" parent="Center/Panel/Margin/Rows"]
+unique_name_in_owner = true
+size_flags_horizontal = 4
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+text = "ゲームを終了"
+
+[node name="GameFolder" type="FileDialog" parent="."]
+unique_name_in_owner = true
+title = "Daikoukai2.exe があるフォルダーを選択"
+file_mode = 2
+access = 2
+use_native_dialog = true
+
+[node name="TextFile" type="FileDialog" parent="."]
+unique_name_in_owner = true
+title = "翻訳ファイルを選択"
+file_mode = 0
+access = 2
+filters = PackedStringArray("*.json ; JSON")
+use_native_dialog = true

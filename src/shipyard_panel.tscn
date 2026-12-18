@@ -1,0 +1,208 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://src/shipyard_panel.gd" id="yard"]
+[ext_resource type="Theme" path="res://src/port_chrome.tres" id="chrome"]
+[ext_resource type="Script" path="res://src/ui/command_strip.gd" id="strip"]
+[ext_resource type="Script" path="res://src/ui/choice_list.gd" id="choices"]
+
+[ext_resource type="Script" path="res://src/ui/order_amount.gd" id="order_amount"]
+[sub_resource type="SystemFont" id="Font"]
+font_names = PackedStringArray("Microsoft JhengHei", "Noto Sans CJK TC", "PingFang TC")
+
+[node name="ShipyardPanel" type="PanelContainer"]
+visible = false
+anchor_left = 0.04
+anchor_right = 0.96
+anchor_top = 0.17
+anchor_bottom = 0.96
+theme = ExtResource("chrome")
+script = ExtResource("yard")
+metadata/commands = PackedStringArray("新造船", "中古船購入", "修理", "売却", "船体整備", "船名変更", "工業投資", "大砲の装備", "船首像", "船室の配分変更")
+metadata/refit = "改造"
+metadata/actions = PackedStringArray("建造", "購入", "修理", "売却", "整備", "改名", "投資", "装備", "装備", "改造を確定")
+metadata/design = "%s　容量 %d　水夫 %d"
+metadata/captain = "航海士 %d"
+metadata/cash = "金貨 %d"
+metadata/price = "見積もり %d　耐久 %d"
+metadata/assignments = PackedStringArray("船長", "下取り", "積み込む")
+metadata/trade = "下取り %d　残金 %d"
+metadata/trade_losses = "水夫 %d 人減　大砲 %d 門減"
+metadata/check_trade = "乗り換えを確定"
+metadata/repack = "物資を積み直してください。水と食料は樽単位で残ります。"
+metadata/remaining = "%s　残り %d"
+metadata/hold = "船倉 %d／%d　積載可能 %d"
+metadata/load = "積む"
+metadata/transfer_amount = "数量 "
+metadata/finish = "乗り換え完了"
+metadata/abandon = "残りの物資を放棄して乗り換える"
+metadata/discard = "積み残した物資があります。"
+metadata/supplies = PackedStringArray("水", "食料", "資材", "弾薬")
+metadata/goods = "貨物 %d"
+metadata/build = "船倉 %d　工期 %d 日"
+metadata/bid_low = "金額が低すぎます。もう一度提示してください。"
+metadata/refused = "親方に断られました。明日また来ましょう。"
+metadata/no_plans = "今はこの港で船を造れません。"
+metadata/collect = "船の受け取り"
+metadata/building = "まだ完成していません。あと %d 日お待ちください。"
+metadata/ready = "%s が完成しました。受け取りますか？"
+metadata/no_berth = "使用中の旗艦と空きが必要です。"
+metadata/no_captain = "船長を務めていない航海士が一人必要です。"
+metadata/no_ship = "選べる船がありません。"
+metadata/condition = "船体の耐久 %d／%d"
+metadata/resale = "売却額 金貨 %d 枚"
+metadata/successor = "新しい旗艦"
+metadata/occupied = "水夫 %d 人　積荷 %d 単位"
+metadata/confirm_sale = "売却する"
+metadata/sale_warning = "売却するとその船の水夫を解雇し、積荷を放棄します。"
+metadata/performance = "旋回 %d／%d　推進 %d／%d"
+metadata/repair = "完成時の耐久 %d　費用 金貨 %d 枚"
+metadata/current_name = "現在の船名　%s"
+metadata/industry = "工業価値 %d　未精算 金貨 %d 枚。月末に %d 枚ごとに工業価値が 1 上がり、端数は翌月に繰り越されます。"
+metadata/cannot_invest = "この港では現在、工業投資ができません。"
+metadata/armament = "現在 %s %d 門 → %s %d 門\n費用 金貨 %d 枚"
+metadata/figurehead = "現在 %s → %s　費用 %d"
+metadata/rare = "今回は珍品あり"
+metadata/mounts = "砲室 "
+metadata/quantity = "門数 "
+metadata/allocation = "使用船倉 %d／%d　費用 %d\n水夫 %d 人減　大砲 %d 門減"
+metadata/full = "使用中の船倉は %d、新しい容量は %d です。"
+metadata/completed = "完了しました。メニューを閉じると精算します。"
+metadata/cannot_apply = "今はお取り扱いできません。"
+
+[node name="Rows" type="VBoxContainer" parent="."]
+theme_override_constants/separation = 6
+
+[node name="Header" type="HBoxContainer" parent="Rows"]
+theme_override_constants/separation = 8
+
+[node name="Work" type="HFlowContainer" parent="Rows/Header"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+size_flags_horizontal = 3
+script = ExtResource("strip")
+
+[node name="Back" type="Button" parent="Rows/Header"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "戻る"
+
+[node name="Finish" type="Button" parent="Rows/Header"]
+unique_name_in_owner = true
+visible = false
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Info" type="HBoxContainer" parent="Rows"]
+theme_override_constants/separation = 12
+
+[node name="Cash" type="Label" parent="Rows/Info"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="SubWork" type="HBoxContainer" parent="Rows/Info"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+script = ExtResource("strip")
+
+[node name="Notice" type="Label" parent="Rows/Info"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+size_flags_horizontal = 3
+horizontal_alignment = 2
+text_overrun_behavior = 3
+
+[node name="Ledger" type="HBoxContainer" parent="Rows"]
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="Subject" type="ItemList" parent="Rows/Ledger"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_constants/v_separation = 0
+theme_override_font_sizes/font_size = 14
+script = ExtResource("choices")
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.15
+
+[node name="Order" type="VBoxContainer" parent="Rows/Ledger"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="Assignment" type="HBoxContainer" parent="Rows/Ledger/Order"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 56)
+
+[node name="Label" type="Label" parent="Rows/Ledger/Order/Assignment"]
+theme_override_fonts/font = SubResource("Font")
+text = "船長"
+size_flags_vertical = 0
+
+[node name="Captain" type="ItemList" parent="Rows/Ledger/Order/Assignment"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_constants/v_separation = 0
+theme_override_font_sizes/font_size = 14
+script = ExtResource("choices")
+size_flags_horizontal = 3
+
+[node name="NameRow" type="HBoxContainer" parent="Rows/Ledger/Order"]
+unique_name_in_owner = true
+
+[node name="Label" type="Label" parent="Rows/Ledger/Order/NameRow"]
+theme_override_fonts/font = SubResource("Font")
+text = "船名"
+
+[node name="ShipName" type="LineEdit" parent="Rows/Ledger/Order/NameRow"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+size_flags_horizontal = 3
+placeholder_text = "船名"
+
+[node name="Proposal" type="HBoxContainer" parent="Rows/Ledger/Order"]
+unique_name_in_owner = true
+visible = false
+
+[node name="Material" type="OptionButton" parent="Rows/Ledger/Order/Proposal"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Bid" type="SpinBox" parent="Rows/Ledger/Order/Proposal"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+rounded = true
+prefix = "提示額 "
+script = ExtResource("order_amount")
+
+[node name="Parts" type="ItemList" parent="Rows/Ledger/Order"]
+unique_name_in_owner = true
+visible = false
+size_flags_vertical = 3
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+script = ExtResource("choices")
+
+[node name="Berths" type="SpinBox" parent="Rows/Ledger/Order"]
+unique_name_in_owner = true
+visible = false
+rounded = true
+prefix = "水夫 "
+script = ExtResource("order_amount")
+
+[node name="Amount" type="SpinBox" parent="Rows/Ledger/Order"]
+unique_name_in_owner = true
+rounded = true
+script = ExtResource("order_amount")
+
+[node name="Details" type="Label" parent="Rows/Ledger/Order"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+autowrap_mode = 3
+
+[node name="Spacer" type="Control" parent="Rows/Ledger/Order"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Apply" type="Button" parent="Rows/Ledger/Order"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")

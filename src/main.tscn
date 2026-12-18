@@ -1,0 +1,313 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://src/material_browser.gd" id="1"]
+[ext_resource type="Theme" path="res://src/port_chrome.tres" id="chrome"]
+[ext_resource type="PackedScene" path="res://src/save_slots.tscn" id="slots"]
+
+[ext_resource type="PackedScene" path="res://src/settings_panel.tscn" id="settings"]
+[ext_resource type="Script" path="res://src/ui/title_art.gd" id="art"]
+[ext_resource type="Script" path="res://src/ui/instrument_plate.gd" id="plate"]
+
+[sub_resource type="StyleBox" id="Face"]
+script = ExtResource("plate")
+studs = true
+
+[sub_resource type="SystemFont" id="Font"]
+font_names = PackedStringArray("Microsoft JhengHei", "Noto Sans CJK TC", "PingFang TC")
+
+[node name="MainMenu" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("chrome")
+script = ExtResource("1")
+metadata/route = "%s\n%s"
+metadata/ports = {"joao": "リスボン", "otto": "ロンドン", "catalina": "セビリア", "ernst": "アムステルダム", "pietro": "ジェノヴァ", "ali": "イスタンブール"}
+metadata/prepare_materials = "先にゲーム素材を準備してください。"
+metadata/invalid_catalog = "未対応の素材一覧形式です。"
+metadata/resource_count = "素材は計 %d 件です。"
+
+[node name="Water" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.05, 0.10, 0.17, 1)
+
+[node name="Map" type="TextureRect" parent="."]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+modulate = Color(0.25, 0.36, 0.45, 1)
+expand_mode = 1
+stretch_mode = 6
+texture_filter = 2
+
+[node name="Artwork" type="Control" parent="."]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("art")
+texture_filter = 2
+
+[node name="Start" type="Control" parent="."]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Title" type="Label" parent="Start"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_top = -140.0
+offset_bottom = -66.0
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.93, 0.79, 0.57, 1)
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 38
+text = "大航海時代 II"
+
+[node name="Routes" type="HBoxContainer" parent="Start"]
+unique_name_in_owner = true
+visible = false
+anchor_top = 0.5
+anchor_bottom = 0.5
+anchor_right = 1.0
+offset_left = 16.0
+offset_top = 122.0
+offset_right = -77.0
+offset_bottom = 181.0
+theme_override_constants/separation = 4
+theme_override_fonts/font = SubResource("Font")
+
+[node name="RouteBack" type="Button" parent="Start"]
+unique_name_in_owner = true
+visible = false
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -73.0
+offset_right = -16.0
+offset_top = 122.0
+offset_bottom = 181.0
+theme_override_fonts/font = SubResource("Font")
+text = "戻る"
+
+[node name="NameEntry" type="PanelContainer" parent="Start"]
+unique_name_in_owner = true
+visible = false
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -306.0
+offset_top = 118.0
+offset_right = 306.0
+offset_bottom = 190.0
+theme_override_styles/panel = SubResource("Face")
+
+[node name="Padding" type="MarginContainer" parent="Start/NameEntry"]
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_top = 7
+theme_override_constants/margin_bottom = 8
+
+[node name="Rows" type="VBoxContainer" parent="Start/NameEntry/Padding"]
+theme_override_constants/separation = 4
+
+[node name="Heading" type="HBoxContainer" parent="Start/NameEntry/Padding/Rows"]
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Start/NameEntry/Padding/Rows/Heading"]
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(1, 0.88, 0.62, 1)
+text = "提督の名前"
+
+[node name="NameHint" type="Label" parent="Start/NameEntry/Padding/Rows/Heading"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.82, 0.89, 0.94, 1)
+metadata/hint = "名前を入力し、Tab で欄を切り替え、Enter で開始します。"
+metadata/empty = "名と姓を入力するか「元の名前に戻す」を押してください。"
+metadata/reserved = "名前には制御文字と $、%、§、{、} を使用できません。"
+
+[node name="Fields" type="HBoxContainer" parent="Start/NameEntry/Padding/Rows"]
+size_flags_vertical = 3
+theme_override_constants/separation = 7
+
+[node name="GivenLabel" type="Label" parent="Start/NameEntry/Padding/Rows/Fields"]
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(1, 0.88, 0.62, 1)
+text = "名"
+
+[node name="GivenName" type="LineEdit" parent="Start/NameEntry/Padding/Rows/Fields"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+keep_editing_on_text_submit = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 15
+select_all_on_focus = true
+clear_button_enabled = true
+
+[node name="FamilyLabel" type="Label" parent="Start/NameEntry/Padding/Rows/Fields"]
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(1, 0.88, 0.62, 1)
+text = "姓"
+
+[node name="Surname" type="LineEdit" parent="Start/NameEntry/Padding/Rows/Fields"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+keep_editing_on_text_submit = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 15
+select_all_on_focus = true
+clear_button_enabled = true
+
+[node name="ConfirmName" type="Button" parent="Start/NameEntry/Padding/Rows/Fields"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(1, 0.88, 0.62, 1)
+text = "ゲーム開始"
+
+[node name="OriginalName" type="Button" parent="Start/NameEntry/Padding/Rows/Fields"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+text = "元の名前に戻す"
+
+[node name="NameBack" type="Button" parent="Start/NameEntry/Padding/Rows/Fields"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+text = "人物選択に戻る"
+
+[node name="Actions" type="HBoxContainer" parent="Start"]
+unique_name_in_owner = true
+anchor_top = 0.5
+anchor_bottom = 0.5
+anchor_right = 1.0
+offset_top = 134.0
+offset_bottom = 175.0
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="Replay" type="Button" parent="Start/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+flat = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.77, 0.71, 0.59, 1)
+text = "オープニング再生"
+
+[node name="ChooseCaptain" type="Button" parent="Start/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+theme_override_styles/normal = SubResource("Face")
+theme_override_colors/font_color = Color(1, 0.88, 0.62, 1)
+theme_override_fonts/font = SubResource("Font")
+text = "ゲーム開始"
+
+[node name="LoadGame" type="Button" parent="Start/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+theme_override_styles/normal = SubResource("Face")
+theme_override_colors/font_color = Color(1, 0.88, 0.62, 1)
+theme_override_fonts/font = SubResource("Font")
+text = "ロード"
+
+[node name="Exit" type="Button" parent="Start/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+theme_override_styles/normal = SubResource("Face")
+theme_override_colors/font_color = Color(1, 0.88, 0.62, 1)
+theme_override_fonts/font = SubResource("Font")
+text = "ゲームを終了"
+
+[node name="Audio" type="Button" parent="Start/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 0)
+flat = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.77, 0.71, 0.59, 1)
+text = "環境設定"
+
+[node name="Materials" type="Button" parent="Start/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(80, 0)
+flat = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.77, 0.71, 0.59, 1)
+text = "素材一覧"
+
+[node name="Status" type="Label" parent="Start"]
+unique_name_in_owner = true
+anchor_top = 0.5
+anchor_bottom = 0.5
+anchor_right = 1.0
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.94, 0.86, 0.7, 1)
+theme_override_fonts/font = SubResource("Font")
+autowrap_mode = 3
+
+[node name="VolumePanel" parent="." instance=ExtResource("settings")]
+unique_name_in_owner = true
+
+[node name="Browser" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+anchor_left = 0.10
+anchor_top = 0.10
+anchor_right = 0.90
+anchor_bottom = 0.90
+
+[node name="Content" type="VBoxContainer" parent="Browser"]
+theme_override_constants/separation = 6
+
+[node name="BrowserStatus" type="Label" parent="Browser/Content"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="ResourceRow" type="HBoxContainer" parent="Browser/Content"]
+size_flags_vertical = 3
+
+[node name="Listing" type="ItemList" parent="Browser/Content/ResourceRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 0)
+size_flags_vertical = 3
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Details" type="TextEdit" parent="Browser/Content/ResourceRow"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("Font")
+editable = false
+
+[node name="LocalActions" type="HBoxContainer" parent="Browser/Content"]
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="LocalImport" type="Button" parent="Browser/Content/LocalActions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "Steam 素材・個人翻訳の取り込み"
+
+[node name="Back" type="Button" parent="Browser/Content/LocalActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 0)
+theme_override_fonts/font = SubResource("Font")
+text = "戻る"
+
+[node name="SaveSlots" parent="." instance=ExtResource("slots")]
+unique_name_in_owner = true

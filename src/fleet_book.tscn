@@ -1,0 +1,144 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/fleet_book.gd" id="book"]
+[ext_resource type="Script" path="res://src/ui/command_strip.gd" id="strip"]
+[ext_resource type="Script" path="res://src/ui/choice_list.gd" id="list"]
+[ext_resource type="Script" path="res://src/ui/order_amount.gd" id="amount"]
+
+[sub_resource type="SystemFont" id="Font"]
+font_names = PackedStringArray("Microsoft JhengHei", "Noto Sans CJK TC", "PingFang TC")
+
+[node name="Book" type="HBoxContainer"]
+visible = false
+theme_override_constants/separation = 12
+script = ExtResource("book")
+metadata/roles = PackedStringArray("役職なし", "提督", "船長", "副長", "主計長", "航海長", "航海士")
+metadata/skills = PackedStringArray("交渉", "会計", "砲術", "地図作成", "測量")
+metadata/none = "なし"
+metadata/name = "%s・%s　%s"
+metadata/profile = "統率 %d　航海術 %d　知識 %d　直感 %d\n勇気 %d　剣技 %d　魅力 %d　運 %d\n航海レベル %d　経験 %d\n戦闘レベル %d　経験 %d\n技能　%s"
+metadata/pay = "月給 金貨 %d 枚　忠誠度 %d"
+metadata/fame = "%s　爵位 %s　所持金 %d\n名声　交易 %d　戦闘 %d　冒険 %d"
+metadata/ships = "%s提督　航海レベル %d　戦闘レベル %d\n稼働中 %d 隻　水夫 %d 人　船倉 %d／%d\n旋回 %d　推進 %d　耐久 %d\n大砲 %d 門　戦闘力 %d"
+metadata/vessel = "%s　水夫 %d　耐久 %d／%d　士気 %d"
+metadata/details = "%s　%s\n船体 %d／%d　舵 %d／%d　帆 %d／%d\n水夫 %d／%d　士気 %d　船首像 %s\n大砲 %s %d／%d 門\n船倉 %d／%d　積載量 %d／%d"
+metadata/stores = "水 %.1f　食料 %.1f　資材 %d　砲弾 %d"
+metadata/cargo = "%s　%d 単位"
+metadata/empty = "商品なし"
+metadata/log_count = "航海日誌　%d／%d"
+metadata/found = "発見物　%d 件"
+metadata/discovery = "%s　評価 %d　%s"
+metadata/reported = "報告済み"
+metadata/pending = "未報告"
+metadata/post = "現職%s　%s"
+metadata/captain = "現任　%s"
+metadata/replacement = "後任　%s"
+metadata/swap = "「%s」と指揮を交代します。"
+metadata/crew_required = "海上で旗艦を変えるには先に水夫を配分してください。"
+metadata/minimum_crew = "航海中は旗艦に水夫が最低一人必要です。"
+metadata/duties = PackedStringArray("操船", "見張り", "甲板")
+metadata/duty = "%s　%3d%%　%d 人"
+metadata/duty_note = "操船は船速に、見張りは港や集落の発見に関わります。甲板員は海戦に参加します。"
+metadata/discard = "水夫 %d 人と全補給物資・商品を失います。"
+metadata/confirm = "処分する"
+metadata/changed = "船長を変更しました"
+metadata/discarded = "%s を処分しました"
+metadata/crew_order = "現在 %d 人　士気 %d　未配分 %d 人　士気 %d"
+metadata/cargo_order = "船倉 %d／%d　未配分 %d／%d 種"
+metadata/stock = "%s　積載 %d　未配分 %d"
+metadata/unknown = "商品 %d"
+metadata/waiting = "未配分　%s　%d"
+metadata/fraction = "積み替え損失　%s　%.1f 樽"
+metadata/abandon_crew = "残りの水夫を解雇"
+metadata/abandon_cargo = "一覧の物資を放棄する"
+metadata/full = "未配分の種類が上限です。先に積み込んでください。"
+metadata/adjust = "積載量の調整"
+metadata/done = "配分完了"
+metadata/accepted = "配分が完了しました。"
+metadata/cancel = "配分を取り消す"
+metadata/continue = "配分を続ける"
+metadata/back = "戻る"
+
+[node name="Menu" type="VBoxContainer" parent="."]
+
+[node name="Commands" type="VBoxContainer" parent="Menu"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+size_flags_vertical = 3
+script = ExtResource("strip")
+
+[node name="Back" type="Button" parent="Menu"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "戻る"
+
+[node name="Page" type="VBoxContainer" parent="."]
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Subject" type="OptionButton" parent="Page"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+fit_to_longest_item = false
+clip_text = true
+
+[node name="Officer" type="OptionButton" parent="Page"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+fit_to_longest_item = false
+clip_text = true
+
+[node name="Summary" type="Label" parent="Page"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+autowrap_mode = 3
+
+[node name="Entries" type="ItemList" parent="Page"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+size_flags_vertical = 3
+script = ExtResource("list")
+
+[node name="Duties" type="GridContainer" parent="Page"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+columns = 3
+
+[node name="Allocation" type="HBoxContainer" parent="Page"]
+unique_name_in_owner = true
+visible = false
+
+[node name="Empty" type="Button" parent="Page/Allocation"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "ゼロに戻す"
+
+[node name="Amount" type="SpinBox" parent="Page/Allocation"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+rounded = true
+script = ExtResource("amount")
+
+[node name="Maximum" type="Button" parent="Page/Allocation"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "最大"
+
+[node name="Reply" type="Label" parent="Page"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+autowrap_mode = 3
+
+[node name="Actions" type="HBoxContainer" parent="Page"]
+
+[node name="Apply" type="Button" parent="Page/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+size_flags_horizontal = 3
+
+[node name="Finish" type="Button" parent="Page/Actions"]
+unique_name_in_owner = true
+visible = false
+theme_override_fonts/font = SubResource("Font")
+size_flags_horizontal = 3

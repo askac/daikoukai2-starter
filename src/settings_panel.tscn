@@ -1,0 +1,188 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://src/settings_panel.gd" id="settings"]
+[ext_resource type="Theme" path="res://src/port_chrome.tres" id="chrome"]
+[ext_resource type="Script" path="res://src/ui/instrument_plate.gd" id="plate"]
+
+[sub_resource type="StyleBox" id="Face"]
+script = ExtResource("plate")
+studs = true
+
+[sub_resource type="SystemFont" id="Font"]
+font_names = PackedStringArray("Microsoft JhengHei", "Noto Sans CJK TC", "PingFang TC")
+
+[sub_resource type="ButtonGroup" id="MusicVersions"]
+
+[node name="SettingsPanel" type="CenterContainer"]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("chrome")
+script = ExtResource("settings")
+metadata/language_error = "言語を適用できません　%s"
+metadata/folder_error = "翻訳フォルダーを開けません。"
+metadata/no_index = "旧形式の素材は再度取り込むとゲームの言語を切り替えられます。"
+metadata/imported = "取り込み時の翻訳"
+
+[node name="Panel" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(338, 0)
+theme_override_styles/panel = SubResource("Face")
+
+[node name="Margin" type="MarginContainer" parent="Panel"]
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_bottom = 14
+
+[node name="Rows" type="VBoxContainer" parent="Panel/Margin"]
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="Version" type="Label" parent="Panel/Margin/Rows"]
+theme_override_fonts/font = SubResource("Font")
+theme_override_colors/font_color = Color(1, 0.88, 0.62, 1)
+horizontal_alignment = 1
+text = "環境設定"
+
+[node name="LanguageRow" type="HBoxContainer" parent="Panel/Margin/Rows"]
+
+[node name="LanguageLabel" type="Label" parent="Panel/Margin/Rows/LanguageRow"]
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(1, 0.88, 0.62, 1)
+text = "語言/言語/Language"
+
+[node name="Language" type="OptionButton" parent="Panel/Margin/Rows/LanguageRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 0)
+size_flags_horizontal = 3
+fit_to_longest_item = false
+clip_text = true
+allow_reselect = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+metadata/japanese = "日本語"
+metadata/traditional = "繁體中文"
+
+[node name="Translations" type="Button" parent="Panel/Margin/Rows/LanguageRow"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+text = "翻訳ファイル"
+tooltip_text = "翻訳フォルダーと空のひな形を開く"
+
+[node name="LanguageStatus" type="Label" parent="Panel/Margin/Rows"]
+unique_name_in_owner = true
+visible = false
+autowrap_mode = 3
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(1, 0.8, 0.54, 1)
+
+[node name="Versions" type="HBoxContainer" parent="Panel/Margin/Rows"]
+
+[node name="ModernMusic" type="CheckBox" parent="Panel/Margin/Rows/Versions"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+button_group = SubResource("MusicVersions")
+theme_override_fonts/font = SubResource("Font")
+text = "現代アレンジ"
+
+[node name="NativeMusic" type="CheckBox" parent="Panel/Margin/Rows/Versions"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+button_group = SubResource("MusicVersions")
+theme_override_fonts/font = SubResource("Font")
+text = "オリジナル音源"
+
+[node name="Display" type="HBoxContainer" parent="Panel/Margin/Rows"]
+
+[node name="DisplayEffects" type="CheckBox" parent="Panel/Margin/Rows/Display"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("Font")
+text = "画面効果"
+
+[node name="Swap" type="CheckBox" parent="Panel/Margin/Rows/Display"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("Font")
+text = "計器の左右を入れ替え"
+
+[node name="Adjust" type="GridContainer" parent="Panel/Margin/Rows"]
+columns = 3
+theme_override_constants/h_separation = 9
+theme_override_constants/v_separation = 12
+
+[node name="MusicVolumeLabel" type="Label" parent="Panel/Margin/Rows/Adjust"]
+theme_override_fonts/font = SubResource("Font")
+theme_override_colors/font_color = Color(1, 0.88, 0.62, 1)
+text = "音楽"
+
+[node name="MusicVolume" type="HSlider" parent="Panel/Margin/Rows/Adjust"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+step = 1.0
+
+[node name="MusicVolumeValue" type="Label" parent="Panel/Margin/Rows/Adjust"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 0)
+theme_override_fonts/font = SubResource("Font")
+theme_override_colors/font_color = Color(1, 0.88, 0.62, 1)
+horizontal_alignment = 2
+
+[node name="EffectVolumeLabel" type="Label" parent="Panel/Margin/Rows/Adjust"]
+theme_override_fonts/font = SubResource("Font")
+theme_override_colors/font_color = Color(1, 0.88, 0.62, 1)
+text = "効果音"
+
+[node name="EffectVolume" type="HSlider" parent="Panel/Margin/Rows/Adjust"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+step = 1.0
+
+[node name="EffectVolumeValue" type="Label" parent="Panel/Margin/Rows/Adjust"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 0)
+theme_override_fonts/font = SubResource("Font")
+theme_override_colors/font_color = Color(1, 0.88, 0.62, 1)
+horizontal_alignment = 2
+
+[node name="PointerLabel" type="Label" parent="Panel/Margin/Rows/Adjust"]
+theme_override_fonts/font = SubResource("Font")
+theme_override_colors/font_color = Color(1, 0.88, 0.62, 1)
+text = "右スティック感度"
+
+[node name="Pointer" type="HSlider" parent="Panel/Margin/Rows/Adjust"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+step = 1.0
+
+[node name="PointerValue" type="Label" parent="Panel/Margin/Rows/Adjust"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 0)
+theme_override_fonts/font = SubResource("Font")
+theme_override_colors/font_color = Color(1, 0.88, 0.62, 1)
+horizontal_alignment = 2
+
+[node name="ScrollLabel" type="Label" parent="Panel/Margin/Rows/Adjust"]
+theme_override_fonts/font = SubResource("Font")
+theme_override_colors/font_color = Color(1, 0.88, 0.62, 1)
+text = "海上スクロール範囲"
+
+[node name="Scroll" type="HSlider" parent="Panel/Margin/Rows/Adjust"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+step = 1.0
+
+[node name="ScrollValue" type="Label" parent="Panel/Margin/Rows/Adjust"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 0)
+theme_override_fonts/font = SubResource("Font")
+theme_override_colors/font_color = Color(1, 0.88, 0.62, 1)
+horizontal_alignment = 2
+
+[node name="AudioBack" type="Button" parent="Panel/Margin/Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "戻る"

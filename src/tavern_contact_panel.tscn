@@ -1,0 +1,86 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/tavern_contact_panel.gd" id="1"]
+[ext_resource type="Script" path="res://src/ui/choice_list.gd" id="list"]
+
+[sub_resource type="SystemFont" id="Font"]
+font_names = PackedStringArray("Microsoft JhengHei", "Noto Sans CJK TC", "PingFang TC")
+
+[node name="Contact" type="Control"]
+visible = false
+script = ExtResource("1")
+metadata/balance = "金貨 %d"
+metadata/confirm = "決定"
+metadata/continue = "続ける"
+metadata/give = "「%s」を贈りますか？"
+
+[node name="Portrait" type="TextureRect" parent="."]
+unique_name_in_owner = true
+offset_left = 14
+offset_top = 12
+offset_right = 78
+offset_bottom = 92
+
+[node name="Name" type="Label" parent="."]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+offset_left = 98
+offset_top = 10
+anchor_right = 0.6
+offset_bottom = 39
+
+[node name="Gold" type="Label" parent="."]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+horizontal_alignment = 2
+anchor_left = 0.6
+anchor_right = 1
+offset_right = -14
+offset_top = 10
+offset_bottom = 39
+
+[node name="Speech" type="Label" parent="."]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3
+offset_left = 98
+anchor_right = 1
+offset_right = -14
+offset_top = 44
+offset_bottom = 120
+
+[node name="Choices" type="ItemList" parent="."]
+unique_name_in_owner = true
+script = ExtResource("list")
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 15
+theme_override_constants/v_separation = 1
+offset_left = 14
+anchor_right = 0.7
+offset_top = 128
+anchor_bottom = 1
+offset_bottom = -10
+
+[node name="Apply" type="Button" parent="."]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+anchor_left = 0.74
+anchor_right = 1
+anchor_top = 1
+anchor_bottom = 1
+offset_top = -95
+offset_bottom = -58
+offset_right = -14
+
+[node name="Back" type="Button" parent="."]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+anchor_left = 0.74
+anchor_right = 1
+anchor_top = 1
+anchor_bottom = 1
+offset_top = -47
+offset_bottom = -10
+offset_right = -14
+text = "戻る"

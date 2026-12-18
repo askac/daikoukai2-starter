@@ -1,0 +1,162 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/fleet_manifest.gd" id="fleet"]
+[ext_resource type="Theme" path="res://src/port_chrome.tres" id="chrome"]
+[ext_resource type="Script" path="res://src/ui/order_amount.gd" id="amount"]
+
+[ext_resource type="PackedScene" path="res://src/fleet_book.tscn" id="book"]
+
+[sub_resource type="SystemFont" id="Font"]
+font_names = PackedStringArray("Microsoft JhengHei", "Noto Sans CJK TC", "PingFang TC")
+
+[node name="FleetManifest" type="PanelContainer"]
+visible = false
+anchor_left = 0.08
+anchor_top = 0.1
+anchor_right = 0.92
+anchor_bottom = 0.9
+z_index = 4
+theme = ExtResource("chrome")
+script = ExtResource("fleet")
+metadata/status = "耐久 %d／%d　水夫 %d／%d　船倉 %d／%d"
+metadata/crew = "水夫"
+metadata/supplies = PackedStringArray("水", "食料", "資材", "砲弾")
+metadata/no_target = "艦隊には一隻しかありません。"
+metadata/limit = "移せる数量 %s"
+
+[node name="Rows" type="VBoxContainer" parent="."]
+
+[node name="Status" type="Label" parent="Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+autowrap_mode = 3
+
+[node name="From" type="Label" parent="Rows"]
+theme_override_fonts/font = SubResource("Font")
+text = "移動元"
+
+[node name="Source" type="OptionButton" parent="Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="To" type="Label" parent="Rows"]
+theme_override_fonts/font = SubResource("Font")
+text = "移動先"
+
+[node name="Target" type="OptionButton" parent="Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Resource" type="OptionButton" parent="Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Quantity" type="SpinBox" parent="Rows"]
+unique_name_in_owner = true
+
+[node name="Quote" type="Label" parent="Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Actions" type="HBoxContainer" parent="Rows"]
+
+[node name="Move" type="Button" parent="Rows/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "移す"
+
+[node name="Info" type="Button" parent="Rows/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "情報"
+
+[node name="Manage" type="Button" parent="Rows/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "運営"
+
+[node name="Rations" type="Button" parent="Rows/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Salaries" type="Button" parent="Rows/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Back" type="Button" parent="Rows/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "戻る"
+
+[node name="Settings" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+
+[node name="Heading" type="Label" parent="Settings"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Allowances" type="VBoxContainer" parent="Settings"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+
+[node name="WaterLabel" type="Label" parent="Settings/Allowances"]
+theme_override_fonts/font = SubResource("Font")
+text = "水の配給"
+
+[node name="Water" type="SpinBox" parent="Settings/Allowances"]
+unique_name_in_owner = true
+rounded = true
+suffix = "%"
+script = ExtResource("amount")
+
+[node name="FoodLabel" type="Label" parent="Settings/Allowances"]
+theme_override_fonts/font = SubResource("Font")
+text = "食料の配給"
+
+[node name="Food" type="SpinBox" parent="Settings/Allowances"]
+unique_name_in_owner = true
+rounded = true
+suffix = "%"
+script = ExtResource("amount")
+
+[node name="Note" type="Label" parent="Settings/Allowances"]
+theme_override_fonts/font = SubResource("Font")
+text = "変更はすぐに反映されます。配給が不足すると士気が下がります。"
+autowrap_mode = 3
+
+[node name="Payroll" type="VBoxContainer" parent="Settings"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+
+[node name="Employee" type="OptionButton" parent="Settings/Payroll"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Salary" type="Label" parent="Settings/Payroll"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+metadata/format = "月給 金貨 %d 枚　忠誠度 %d"
+
+[node name="Reply" type="Label" parent="Settings/Payroll"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+autowrap_mode = 3
+
+[node name="Pay" type="SpinBox" parent="Settings/Payroll"]
+unique_name_in_owner = true
+rounded = true
+script = ExtResource("amount")
+
+[node name="Raise" type="Button" parent="Settings/Payroll"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "月給の変更"
+
+[node name="Return" type="Button" parent="Settings"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "戻る"
+
+[node name="Book" parent="." instance=ExtResource("book")]
+unique_name_in_owner = true

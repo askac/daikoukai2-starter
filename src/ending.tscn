@@ -1,0 +1,39 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/ending.gd" id="1"]
+[sub_resource type="SystemFont" id="Font"]
+font_names = PackedStringArray("Microsoft JhengHei", "Noto Sans CJK TC", "PingFang TC")
+
+[node name="Ending" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="Text" type="Label" parent="."]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_right = 640.0
+offset_bottom = 400.0
+vertical_alignment = 0
+autowrap_mode = 3
+theme_override_fonts/font = SubResource("Font")
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+metadata/missing_materials = "tools/import_scenario_media.py でエンディング素材を準備してください。"
+metadata/invalid_sequence = "エンディングを再度取り込んでください。"
+metadata/save_failed = "結末を保存できません。もう一度押すと再試行します。"
+
+[node name="Next" type="Button" parent="."]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -32
+offset_right = 32
+offset_top = -32
+offset_bottom = -4
+text = "▽"
+theme_override_fonts/font = SubResource("Font")
+metadata/back = "戻る"

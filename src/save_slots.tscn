@@ -1,0 +1,104 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/save_slots.gd" id="slots"]
+[ext_resource type="Theme" path="res://src/port_chrome.tres" id="chrome"]
+
+[sub_resource type="SystemFont" id="Font"]
+font_names = PackedStringArray("Microsoft JhengHei", "Noto Sans CJK TC", "PingFang TC")
+
+[sub_resource type="StyleBoxFlat" id="UnavailableSlot"]
+content_margin_left = 7.0
+content_margin_right = 7.0
+content_margin_top = 2.0
+content_margin_bottom = 2.0
+bg_color = Color(0.35, 0.26, 0.16, 0.10)
+
+[node name="SaveSlots" type="CenterContainer"]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+z_index = 8
+theme = ExtResource("chrome")
+script = ExtResource("slots")
+metadata/save_heading = "セーブ"
+metadata/load_heading = "ロード"
+metadata/legacy_heading = "旧データを読み込む"
+metadata/shared_library = "共通データ"
+metadata/legacy_library = "旧データ"
+metadata/slot = "スロット %02d　%s"
+metadata/legacy_slot = "旧データ %02d　%s"
+metadata/summary = "A.D. %d.%02d.%02d\n%s　%s　%02d:%02d"
+metadata/captains = {"joao": "ジョアン", "otto": "オットー", "catalina": "カタリーナ", "ernst": "エルネスト", "pietro": "ピエトロ", "ali": "アラン"}
+metadata/at_sea = "航海中"
+metadata/empty = "空き"
+metadata/unreadable = "読み込み不可"
+metadata/confirm_overwrite = "スロット %d に上書きしますか？"
+metadata/save_error = "保存できません。保存先の書き込み権限を確認してください。"
+metadata/load_error = "このデータを読み込めません。"
+
+[node name="Panel" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(544, 0)
+
+[node name="Rows" type="VBoxContainer" parent="Panel"]
+theme_override_constants/separation = 7
+
+[node name="Heading" type="Label" parent="Panel/Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 20
+
+[node name="Slots" type="GridContainer" parent="Panel/Rows"]
+unique_name_in_owner = true
+columns = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 5
+theme_override_fonts/font = SubResource("Font")
+theme_override_colors/font_disabled_color = Color(0.32, 0.25, 0.18, 1)
+theme_override_styles/disabled = SubResource("UnavailableSlot")
+metadata/row_height = 42
+
+[node name="Notice" type="Label" parent="Panel/Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+autowrap_mode = 3
+
+[node name="Actions" type="HBoxContainer" parent="Panel/Rows"]
+
+[node name="Pages" type="HBoxContainer" parent="Panel/Rows/Actions"]
+unique_name_in_owner = true
+alignment = 1
+
+[node name="PreviousPage" type="Button" parent="Panel/Rows/Actions/Pages"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "前へ"
+
+[node name="PageNumber" type="Label" parent="Panel/Rows/Actions/Pages"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+horizontal_alignment = 1
+custom_minimum_size = Vector2(106, 0)
+metadata/format = "%d／%d ページ"
+
+[node name="NextPage" type="Button" parent="Panel/Rows/Actions/Pages"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "次へ"
+
+[node name="Spacer" type="Control" parent="Panel/Rows/Actions"]
+mouse_filter = 2
+size_flags_horizontal = 3
+
+[node name="Library" type="Button" parent="Panel/Rows/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Overwrite" type="Button" parent="Panel/Rows/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "上書き"
+
+[node name="Back" type="Button" parent="Panel/Rows/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "戻る"

@@ -1,0 +1,70 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/cartography_panel.gd" id="maps"]
+[ext_resource type="Theme" path="res://src/port_chrome.tres" id="chrome"]
+
+[sub_resource type="SystemFont" id="Font"]
+font_names = PackedStringArray("Microsoft JhengHei", "Noto Sans CJK TC", "PingFang TC")
+
+[node name="Cartography" type="PanelContainer"]
+visible = false
+anchor_left = 0.16
+anchor_right = 0.84
+anchor_top = 0.2
+anchor_bottom = 0.8
+theme = ExtResource("chrome")
+script = ExtResource("maps")
+metadata/signed = "契約済み"
+metadata/unsigned = "未契約"
+metadata/summary = "地図工房・%s　未報告 %d 区画　所持金 %d"
+metadata/forfeit = "契約し直すと未報告の地理情報が失われます。"
+metadata/learned = "地図作成の技能を習得しました。"
+
+[node name="Rows" type="VBoxContainer" parent="."]
+
+[node name="Summary" type="Label" parent="Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+autowrap_mode = 3
+
+[node name="Progress" type="ProgressBar" parent="Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Receipt" type="Label" parent="Rows"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+theme_override_fonts/font = SubResource("Font")
+autowrap_mode = 3
+
+[node name="Commands" type="HBoxContainer" parent="Rows"]
+alignment = 1
+
+[node name="Actions" type="HBoxContainer" parent="Rows/Commands"]
+unique_name_in_owner = true
+
+[node name="Sign" type="Button" parent="Rows/Commands/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Learn" type="Button" parent="Rows/Commands/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Report" type="Button" parent="Rows/Commands/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Appraise" type="Button" parent="Rows/Commands/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Confirm" type="Button" parent="Rows/Commands"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "決定"
+
+[node name="Back" type="Button" parent="Rows/Commands"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "戻る"

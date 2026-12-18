@@ -1,0 +1,59 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/discovery_patron_panel.gd" id="patron"]
+[ext_resource type="Theme" path="res://src/port_chrome.tres" id="chrome"]
+[ext_resource type="Script" path="res://src/ui/choice_list.gd" id="choices"]
+
+[sub_resource type="SystemFont" id="Font"]
+font_names = PackedStringArray("Microsoft JhengHei", "Noto Sans CJK TC", "PingFang TC")
+
+[node name="DiscoveryPatron" type="PanelContainer"]
+visible = false
+anchor_left = 0.2
+anchor_right = 0.8
+anchor_top = 0.19
+anchor_bottom = 0.86
+theme = ExtResource("chrome")
+script = ExtResource("patron")
+metadata/signed = "この屋敷と契約済み"
+metadata/unsigned = "この屋敷とは未契約"
+metadata/pending = "　未報告 %d 件"
+metadata/contract = "今後はここで発見物を報告できます。"
+metadata/reward = "%s　金貨 %d 枚を獲得、冒険名声が %d 上がりました。"
+
+[node name="Rows" type="VBoxContainer" parent="."]
+
+[node name="Summary" type="Label" parent="Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Findings" type="ItemList" parent="Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 112)
+size_flags_vertical = 3
+theme_override_fonts/font = SubResource("Font")
+script = ExtResource("choices")
+
+[node name="Receipt" type="Label" parent="Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+autowrap_mode = 3
+
+[node name="Actions" type="HBoxContainer" parent="Rows"]
+
+[node name="Sign" type="Button" parent="Rows/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Report" type="Button" parent="Rows/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Rumor" type="Button" parent="Rows/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Back" type="Button" parent="Rows/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "戻る"

@@ -1,0 +1,78 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/port_counter_panel.gd" id="counter"]
+[ext_resource type="Theme" path="res://src/port_chrome.tres" id="chrome"]
+[ext_resource type="Script" path="res://src/ui/command_strip.gd" id="commands"]
+[ext_resource type="Script" path="res://src/ui/choice_list.gd" id="choices"]
+
+[sub_resource type="SystemFont" id="Font"]
+font_names = PackedStringArray("Microsoft JhengHei", "Noto Sans CJK TC", "PingFang TC")
+
+[node name="PortCounter" type="PanelContainer"]
+visible = false
+anchor_left = 0.2
+anchor_right = 0.8
+anchor_top = 0.19
+anchor_bottom = 0.86
+theme = ExtResource("chrome")
+script = ExtResource("counter")
+metadata/cash = "金貨 %d"
+metadata/account = "　預金 %d　借入残高 %d"
+metadata/pack = "　持ち物 %d／%d"
+metadata/limit = "上限 金貨 %d 枚"
+metadata/interest = "　月利 %d%%"
+metadata/no_items = "取引できる品物がありません。"
+metadata/price = "価格 金貨 %d 枚"
+metadata/completed = "完了しました。"
+metadata/unavailable = "今はお取り扱いできません。"
+metadata/higher = "かないませんね。もう少し上乗せしましょう。"
+metadata/firm = "これ以上は出せませんよ。"
+
+[node name="Rows" type="VBoxContainer" parent="."]
+
+[node name="Cash" type="Label" parent="Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+autowrap_mode = 3
+
+[node name="Work" type="HFlowContainer" parent="Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+script = ExtResource("commands")
+
+[node name="Item" type="ItemList" parent="Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 112)
+size_flags_vertical = 3
+theme_override_fonts/font = SubResource("Font")
+script = ExtResource("choices")
+
+[node name="Amount" type="SpinBox" parent="Rows"]
+unique_name_in_owner = true
+rounded = true
+
+[node name="Quote" type="Label" parent="Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+autowrap_mode = 3
+
+[node name="Notice" type="Label" parent="Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Actions" type="HBoxContainer" parent="Rows"]
+
+[node name="Apply" type="Button" parent="Rows/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Bargain" type="Button" parent="Rows/Actions"]
+unique_name_in_owner = true
+visible = false
+theme_override_fonts/font = SubResource("Font")
+text = "値引き交渉"
+
+[node name="Back" type="Button" parent="Rows/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "戻る"

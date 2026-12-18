@@ -1,0 +1,149 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/tavern_game_panel.gd" id="game"]
+[ext_resource type="Script" path="res://src/ui/order_amount.gd" id="order"]
+
+[sub_resource type="SystemFont" id="Font"]
+font_names = PackedStringArray("Microsoft JhengHei", "Noto Sans CJK TC", "PingFang TC")
+
+[node name="GamesPanel" type="Control"]
+visible = false
+script = ExtResource("game")
+metadata/short = "金貨が最低 10 枚必要です。"
+metadata/cash = "金貨 %d"
+metadata/wager = "　賭け金 %d"
+metadata/seats = PackedStringArray("対戦相手１", "対戦相手２", "自分")
+metadata/ranks = PackedStringArray("役なし", "ワンペア", "ツーペア", "スリーカード", "フルハウス", "フォーカード", "ファイブカード")
+metadata/suits = PackedStringArray("♠", "♥", "♣", "♦")
+metadata/dealer = "親"
+metadata/player = "自分"
+metadata/accept = "決定"
+metadata/refuse = "上乗せを断る"
+metadata/hit = "引く"
+metadata/stand = "止める"
+metadata/roll = "振り直す"
+metadata/settle = "勝負"
+metadata/hold = "このサイコロを残す"
+metadata/rolls = "%d／%d 回目　サイコロを選ぶと残せます"
+metadata/again = "もう一度遊ぶ"
+metadata/leave = "戻る"
+
+[node name="Title" type="Label" parent="."]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+offset_left = 12
+offset_top = 6
+anchor_right = 0.4
+offset_bottom = 34
+
+[node name="Cash" type="Label" parent="."]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+horizontal_alignment = 2
+anchor_left = 0.4
+anchor_right = 1
+offset_right = -12
+offset_top = 6
+offset_bottom = 34
+
+[node name="Speech" type="Label" parent="."]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3
+offset_left = 12
+anchor_right = 1
+offset_right = -12
+offset_top = 34
+offset_bottom = 82
+
+[node name="Games" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+anchor_left = 0.12
+anchor_right = 0.88
+offset_top = 110
+offset_bottom = 166
+theme_override_constants/separation = 16
+
+[node name="Blackjack" type="Button" parent="Games"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+size_flags_horizontal = 3
+text = "ブラックジャック"
+
+[node name="Dice" type="Button" parent="Games"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+size_flags_horizontal = 3
+text = "サイコロ"
+
+[node name="Hands" type="Control" parent="."]
+unique_name_in_owner = true
+anchor_right = 1
+offset_left = 12
+offset_top = 88
+offset_bottom = 211
+
+[node name="Keep" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+theme_override_constants/separation = 4
+offset_left = 108
+offset_top = 164
+offset_right = 354
+offset_bottom = 204
+
+[node name="Bet" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+offset_left = 180
+anchor_right = 1
+offset_right = -12
+offset_top = 88
+offset_bottom = 128
+alignment = 2
+
+[node name="Limit" type="Label" parent="Bet"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+
+[node name="Stake" type="SpinBox" parent="Bet"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 0)
+min_value = 10
+script = ExtResource("order")
+
+[node name="Maximum" type="Button" parent="Bet"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "最大"
+
+[node name="Actions" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+anchor_left = 0.02
+anchor_right = 0.67
+anchor_top = 1
+anchor_bottom = 1
+offset_top = -53
+offset_bottom = -12
+theme_override_constants/separation = 12
+
+[node name="Apply" type="Button" parent="Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+size_flags_horizontal = 3
+
+[node name="Other" type="Button" parent="Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+size_flags_horizontal = 3
+
+[node name="Back" type="Button" parent="."]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+anchor_left = 0.72
+anchor_right = 0.98
+anchor_top = 1
+anchor_bottom = 1
+offset_top = -53
+offset_bottom = -12
+text = "戻る"

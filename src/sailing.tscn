@@ -1,0 +1,831 @@
+[gd_scene load_steps=36 format=3]
+
+[ext_resource type="Script" path="res://src/sailing.gd" id="1"]
+[ext_resource type="Script" path="res://src/sea_contacts.gd" id="2"]
+[ext_resource type="Script" path="res://src/naval_map.gd" id="3"]
+[ext_resource type="Script" path="res://src/naval_turn_panel.gd" id="4"]
+[ext_resource type="Script" path="res://src/naval_report.gd" id="report"]
+[ext_resource type="Script" path="res://src/ui/choice_list.gd" id="list"]
+[ext_resource type="PackedScene" path="res://src/duel_panel.tscn" id="5"]
+[ext_resource type="Script" path="res://src/scenario_options.gd" id="scenario_options"]
+[ext_resource type="PackedScene" path="res://src/equipment_panel.tscn" id="equipment"]
+[ext_resource type="PackedScene" path="res://src/fleet_manifest.tscn" id="fleet"]
+[ext_resource type="PackedScene" path="res://src/sea_orders.tscn" id="orders"]
+[ext_resource type="PackedScene" path="res://src/game_menu.tscn" id="game_menu"]
+[ext_resource type="PackedScene" path="res://src/save_slots.tscn" id="slots"]
+[ext_resource type="PackedScene" path="res://src/supply_port.tscn" id="supply_port"]
+[ext_resource type="Script" path="res://src/ui/command_strip.gd" id="commands"]
+[ext_resource type="Script" path="res://src/shore_panel.gd" id="shore"]
+[ext_resource type="Script" path="res://src/ui/order_amount.gd" id="amount"]
+
+[ext_resource type="Script" path="res://src/facility_dialogue.gd" id="stage"]
+
+[ext_resource type="Theme" path="res://src/port_chrome.tres" id="chrome"]
+
+[ext_resource type="Shader" path="res://src/ui/sailing_surface.gdshader" id="surface"]
+[ext_resource type="Script" path="res://src/ui/wind_rose.gd" id="wind_rose"]
+[ext_resource type="Script" path="res://src/ui/sailing_status.gd" id="fleet_status"]
+[ext_resource type="Script" path="res://src/ui/brass_frame.gd" id="brass_frame"]
+
+[ext_resource type="Script" path="res://src/ui/instrument_plate.gd" id="plate"]
+
+[sub_resource type="ShaderMaterial" id="SeaSurface"]
+resource_local_to_scene = true
+shader = ExtResource("surface")
+
+[sub_resource type="SystemFont" id="Font"]
+font_names = PackedStringArray("Microsoft JhengHei", "Noto Sans CJK TC", "PingFang TC")
+
+[sub_resource type="StyleBoxFlat" id="MeterTrack"]
+bg_color = Color(0.24, 0.14, 0.09, 1)
+border_width_top = 1
+border_width_bottom = 1
+border_color = Color(0.65, 0.44, 0.21, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_left = 2
+corner_radius_bottom_right = 2
+
+[sub_resource type="StyleBoxFlat" id="MeterFill"]
+bg_color = Color(0.06, 0.36, 0.41, 1)
+border_width_top = 1
+border_width_bottom = 1
+border_width_right = 2
+border_color = Color(0.9, 0.73, 0.41, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_left = 2
+corner_radius_bottom_right = 2
+
+[sub_resource type="StyleBoxLine" id="MeterRule"]
+color = Color(0.53, 0.38, 0.23, 0.65)
+
+[sub_resource type="StyleBox" id="InstrumentPaper"]
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_right = 8.0
+content_margin_bottom = 6.0
+script = ExtResource("brass_frame")
+paper_color = Color(1, 0.89, 0.68, 0.7)
+
+[sub_resource type="StyleBox" id="Nameplate"]
+content_margin_left = 16.0
+content_margin_right = 16.0
+content_margin_top = 2.0
+content_margin_bottom = 2.0
+script = ExtResource("plate")
+studs = true
+
+[sub_resource type="StyleBox" id="Enamel"]
+content_margin_left = 6.0
+content_margin_right = 6.0
+content_margin_top = 2.0
+content_margin_bottom = 2.0
+script = ExtResource("plate")
+
+[sub_resource type="StyleBox" id="Console"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+script = ExtResource("brass_frame")
+paper_color = Color(0.25, 0.14, 0.08, 0.95)
+
+[sub_resource type="Theme" id="DeckButtons"]
+Button/styles/normal = SubResource("Enamel")
+Button/colors/font_color = Color(1, 0.93, 0.75, 1)
+
+[sub_resource type="Theme" id="MeterTheme"]
+default_font = SubResource("Font")
+default_font_size = 13
+Label/colors/font_color = Color(0.13, 0.09, 0.07, 1)
+ProgressBar/styles/background = SubResource("MeterTrack")
+ProgressBar/styles/fill = SubResource("MeterFill")
+
+[node name="Sailing" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="WaterAndLand" type="Node2D" parent="."]
+show_behind_parent = true
+material = SubResource("SeaSurface")
+
+[node name="Ships" type="Node2D" parent="."]
+texture_filter = 2
+
+[node name="Heading" type="PanelContainer" parent="."]
+offset_left = 6.0
+offset_top = 5.0
+offset_right = 218.0
+mouse_filter = 2
+theme = ExtResource("chrome")
+theme_override_styles/panel = SubResource("InstrumentPaper")
+
+[node name="Log" type="VBoxContainer" parent="Heading"]
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Title" type="Label" parent="Heading/Log"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+text_overrun_behavior = 3
+theme_override_styles/normal = SubResource("Nameplate")
+theme_override_colors/font_color = Color(1, 0.92, 0.68, 1)
+vertical_alignment = 1
+
+[node name="Calendar" type="Label" parent="Heading/Log"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+
+[node name="Conditions" type="Label" parent="Heading/Log"]
+unique_name_in_owner = true
+visible = false
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.6, 0.1, 0.04, 1)
+horizontal_alignment = 1
+metadata/weather = PackedStringArray("", "嵐", "無風", "濃霧")
+metadata/rats = "ネズミ"
+metadata/scurvy = "壊血病"
+
+[node name="Rule" type="HSeparator" parent="Heading/Log"]
+mouse_filter = 2
+theme_override_styles/separator = SubResource("MeterRule")
+theme_override_constants/separation = 5
+
+[node name="FleetStatus" type="GridContainer" parent="Heading/Log"]
+unique_name_in_owner = true
+mouse_filter = 2
+theme = SubResource("MeterTheme")
+theme_override_constants/h_separation = 7
+theme_override_constants/v_separation = 2
+columns = 3
+script = ExtResource("fleet_status")
+gauge_labels = PackedStringArray("旋回力", "推進力", "耐久", "水夫", "士気")
+
+[node name="Navigation" type="PanelContainer" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -116.0
+offset_top = 5.0
+offset_right = -6.0
+mouse_filter = 2
+theme = ExtResource("chrome")
+theme_override_styles/panel = SubResource("InstrumentPaper")
+
+[node name="Readings" type="VBoxContainer" parent="Navigation"]
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Bearings" type="GridContainer" parent="Navigation/Readings"]
+mouse_filter = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 0
+columns = 3
+
+[node name="WindLabel" type="Label" parent="Navigation/Readings/Bearings"]
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+text = "風向"
+vertical_alignment = 1
+
+[node name="Wind" type="Label" parent="Navigation/Readings/Bearings"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="WindRose" type="Control" parent="Navigation/Readings/Bearings"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(25, 25)
+mouse_filter = 2
+script = ExtResource("wind_rose")
+
+[node name="CurrentLabel" type="Label" parent="Navigation/Readings/Bearings"]
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+text = "潮流"
+vertical_alignment = 1
+
+[node name="Current" type="Label" parent="Navigation/Readings/Bearings"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="CurrentRose" type="Control" parent="Navigation/Readings/Bearings"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(25, 25)
+mouse_filter = 2
+script = ExtResource("wind_rose")
+needle_color = Color(0.55, 0.9, 0.87, 1)
+
+[node name="CourseLabel" type="Label" parent="Navigation/Readings/Bearings"]
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+text = "針路"
+vertical_alignment = 1
+
+[node name="Course" type="Label" parent="Navigation/Readings/Bearings"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 2
+vertical_alignment = 1
+metadata/unset = "—"
+
+[node name="CourseRose" type="Control" parent="Navigation/Readings/Bearings"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(25, 25)
+mouse_filter = 2
+script = ExtResource("wind_rose")
+needle_color = Color(0.88, 0.9, 1, 1)
+
+[node name="Rule" type="HSeparator" parent="Navigation/Readings"]
+mouse_filter = 2
+theme_override_styles/separator = SubResource("MeterRule")
+theme_override_constants/separation = 2
+
+[node name="Travel" type="Label" parent="Navigation/Readings"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+metadata/format = "速力　%d ノット\n日数　%d"
+
+[node name="Coordinates" type="Label" parent="Navigation/Readings"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 10
+metadata/format = "船位 %d，%d"
+theme_override_styles/normal = SubResource("Enamel")
+theme_override_colors/font_color = Color(1, 0.92, 0.68, 1)
+horizontal_alignment = 1
+
+[node name="Stores" type="PanelContainer" parent="."]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = -42.0
+offset_right = 182.0
+offset_bottom = -5.0
+mouse_filter = 2
+theme = ExtResource("chrome")
+theme_override_styles/panel = SubResource("InstrumentPaper")
+
+[node name="Stats" type="Label" parent="Stores"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+vertical_alignment = 1
+metadata/format = "水 %.1f　食料 %.1f"
+
+[node name="Commands" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -315.0
+offset_right = -6.0
+offset_top = -50.0
+offset_bottom = -5.0
+grow_horizontal = 0
+theme = ExtResource("chrome")
+theme_override_styles/panel = SubResource("Console")
+
+[node name="Actions" type="HBoxContainer" parent="Commands"]
+alignment = 1
+theme = SubResource("DeckButtons")
+theme_override_constants/separation = 2
+
+[node name="Anchor" type="Button" parent="Commands/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+text = "%sに入る"
+
+[node name="Land" type="Button" parent="Commands/Actions"]
+unique_name_in_owner = true
+visible = false
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+metadata/land = "上陸"
+metadata/resume = "陸に戻る"
+
+[node name="Wait" type="Button" parent="Commands/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+text = "待機"
+
+[node name="Steer" type="Button" parent="Commands/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+text = "航行"
+
+[node name="Chart" type="Button" parent="Commands/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+text = "航海図"
+
+[node name="Items" type="Button" parent="Commands/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+text = "所持品"
+
+[node name="FleetCommand" type="Button" parent="Commands/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+text = "艦隊"
+
+[node name="Hail" type="Button" parent="Commands/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+text = "交渉"
+
+[node name="Opponents" type="Button" parent="Commands/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+text = "交戦"
+
+[node name="Save" type="Button" parent="Commands/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+text = "セーブ"
+
+[node name="Load" type="Button" parent="Commands/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+text = "ロード"
+
+[node name="System" type="Button" parent="Commands/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+text = "システム"
+
+[node name="Sighting" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 38.0
+grow_horizontal = 2
+horizontal_alignment = 1
+theme_override_fonts/font = SubResource("Font")
+theme_override_colors/font_color = Color(1, 0.92, 0.68, 1)
+theme_override_constants/outline_size = 4
+metadata/village = "集落を発見しました。"
+
+[node name="NoticeTimer" type="Timer" parent="Sighting"]
+unique_name_in_owner = true
+wait_time = 4.0
+one_shot = true
+
+[node name="Shore" type="CenterContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("chrome")
+script = ExtResource("shore")
+
+[node name="Landing" type="PanelContainer" parent="Shore"]
+custom_minimum_size = Vector2(436, 0)
+
+[node name="ShoreRows" type="VBoxContainer" parent="Shore/Landing"]
+
+[node name="ShoreText" type="Label" parent="Shore/Landing/ShoreRows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+autowrap_mode = 3
+metadata/landed = "艦隊は岸近くに停泊中です。水や宝を探したり、資材で応急修理を行えます。"
+metadata/village = "艦隊が集落に到着しました。"
+metadata/remaining = "食料の残り %d 樽。この船にはあと %d 樽積めます。"
+metadata/ship_suffix = "号"
+metadata/kinds = PackedStringArray("財宝", "先住民", "珍獣", "植物", "遺跡", "怪物", "自然", "先住民")
+
+[node name="LandingPoints" type="GridContainer" parent="Shore/Landing/ShoreRows"]
+unique_name_in_owner = true
+columns = 2
+theme_override_fonts/font = SubResource("Font")
+metadata/prompt = "上陸する場所を選んでください。"
+metadata/edges = PackedStringArray("北側左", "北側右", "東側上", "東側下", "南側右", "南側左", "西側下", "西側上")
+metadata/places = PackedStringArray("海岸", "乾地", "集落")
+metadata/format = "%s　%s　%d, %d"
+
+[node name="CancelLanding" type="Button" parent="Shore/Landing/ShoreRows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "上陸を取り消す"
+
+[node name="ShoreActions" type="GridContainer" parent="Shore/Landing/ShoreRows"]
+unique_name_in_owner = true
+columns = 2
+
+[node name="Survey" type="Button" parent="Shore/Landing/ShoreRows/ShoreActions"]
+size_flags_horizontal = 3
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Search" type="Button" parent="Shore/Landing/ShoreRows/ShoreActions"]
+size_flags_horizontal = 3
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Treat" type="Button" parent="Shore/Landing/ShoreRows/ShoreActions"]
+size_flags_horizontal = 3
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Raid" type="Button" parent="Shore/Landing/ShoreRows/ShoreActions"]
+size_flags_horizontal = 3
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="FieldRepair" type="Button" parent="Shore/Landing/ShoreRows/ShoreActions"]
+size_flags_horizontal = 3
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="StandBy" type="Button" parent="Shore/Landing/ShoreRows/ShoreActions"]
+size_flags_horizontal = 3
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+
+[node name="Relaunch" type="Button" parent="Shore/Landing/ShoreRows/ShoreActions"]
+size_flags_horizontal = 3
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "海に戻る"
+
+[node name="ShoreChoice" type="HBoxContainer" parent="Shore/Landing/ShoreRows"]
+unique_name_in_owner = true
+visible = false
+
+[node name="ConfirmShore" type="Button" parent="Shore/Landing/ShoreRows/ShoreChoice"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+size_flags_horizontal = 3
+metadata/answers = PackedStringArray("食料を %d 樽贈る", "食料を奪う", "探索を続ける", "残った食料を放棄", "上陸")
+
+[node name="CancelShore" type="Button" parent="Shore/Landing/ShoreRows/ShoreChoice"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+size_flags_horizontal = 3
+text = "キャンセル"
+
+[node name="ShoreRepair" type="VBoxContainer" parent="Shore/Landing/ShoreRows"]
+unique_name_in_owner = true
+visible = false
+
+[node name="RepairTarget" type="HBoxContainer" parent="Shore/Landing/ShoreRows/ShoreRepair"]
+
+[node name="RepairShip" type="OptionButton" parent="Shore/Landing/ShoreRows/ShoreRepair/RepairTarget"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+size_flags_horizontal = 3
+fit_to_longest_item = false
+text_overrun_behavior = 3
+
+[node name="RepairPart" type="OptionButton" parent="Shore/Landing/ShoreRows/ShoreRepair/RepairTarget"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+metadata/parts = PackedStringArray("船体", "舵", "帆")
+
+[node name="Materials" type="SpinBox" parent="Shore/Landing/ShoreRows/ShoreRepair/RepairTarget"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+suffix = "単位"
+script = ExtResource("amount")
+
+[node name="RepairActions" type="HBoxContainer" parent="Shore/Landing/ShoreRows/ShoreRepair"]
+
+[node name="ApplyRepair" type="Button" parent="Shore/Landing/ShoreRows/ShoreRepair/RepairActions"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("Font")
+text = "修理"
+
+[node name="EndRepair" type="Button" parent="Shore/Landing/ShoreRows/ShoreRepair/RepairActions"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("Font")
+text = "完了"
+
+[node name="ShoreLoad" type="HBoxContainer" parent="Shore/Landing/ShoreRows"]
+unique_name_in_owner = true
+visible = false
+
+[node name="Hold" type="OptionButton" parent="Shore/Landing/ShoreRows/ShoreLoad"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+size_flags_horizontal = 3
+fit_to_longest_item = false
+text_overrun_behavior = 3
+
+[node name="Barrels" type="SpinBox" parent="Shore/Landing/ShoreRows/ShoreLoad"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+suffix = "樽"
+script = ExtResource("amount")
+
+[node name="Stow" type="Button" parent="Shore/Landing/ShoreRows/ShoreLoad"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "積み込む"
+
+[node name="StopLoading" type="Button" parent="Shore/Landing/ShoreRows/ShoreLoad"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "完了"
+
+[node name="SupplyPort" parent="." instance=ExtResource("supply_port")]
+unique_name_in_owner = true
+
+[node name="Equipment" parent="." instance=ExtResource("equipment")]
+unique_name_in_owner = true
+
+[node name="FleetManifest" parent="." instance=ExtResource("fleet")]
+unique_name_in_owner = true
+
+[node name="SeaOrders" parent="." instance=ExtResource("orders")]
+unique_name_in_owner = true
+
+[node name="GameMenu" parent="." instance=ExtResource("game_menu")]
+unique_name_in_owner = true
+
+[node name="SaveSlots" parent="." instance=ExtResource("slots")]
+unique_name_in_owner = true
+
+[node name="Status" type="Label" parent="."]
+unique_name_in_owner = true
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 8.0
+grow_horizontal = 2
+horizontal_alignment = 1
+theme_override_fonts/font = SubResource("Font")
+theme_override_constants/outline_size = 4
+metadata/saved = "保存しました"
+metadata/save_failed = "保存できませんでした"
+metadata/missing_materials = "航海素材を読み込めません。"
+metadata/automatic = "自動航行　%s"
+metadata/stopped = "停船中"
+metadata/cruising = "針路固定　%s"
+metadata/blocked = "航路が塞がれたため停船しました。"
+
+[node name="EventStage" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+texture_repeat = 2
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("stage")
+
+[node name="Speech" type="Label" parent="EventStage"]
+theme_override_colors/font_color = Color(0.03, 0.02, 0.01, 1)
+theme_override_font_sizes/font_size = 16
+theme_override_fonts/font = SubResource("Font")
+autowrap_mode = 3
+
+[node name="Next" type="Button" parent="EventStage"]
+text = "▽"
+
+[node name="Message" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+theme = ExtResource("chrome")
+anchor_left = 0.12
+anchor_right = 0.88
+anchor_top = 0.34
+anchor_bottom = 0.7
+[node name="Rows" type="VBoxContainer" parent="Message"]
+[node name="Page" type="Label" parent="Message/Rows"]
+unique_name_in_owner = true
+autowrap_mode = 3
+vertical_alignment = 1
+size_flags_vertical = 3
+theme_override_fonts/font = SubResource("Font")
+metadata/voyage_ended = "航海はここで終わりです。"
+metadata/battle_event_failed = "海戦後のイベントを処理できず、開戦前の状態に戻しました。"
+metadata/sea_event_failed = "海上イベントを続行できません。"
+[node name="Next" type="Button" parent="Message/Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "続ける"
+
+[node name="ChoiceYes" type="Button" parent="Message/Rows"]
+unique_name_in_owner = true
+visible = false
+theme_override_fonts/font = SubResource("Font")
+text = "はい"
+
+[node name="ChoiceNo" type="Button" parent="Message/Rows"]
+unique_name_in_owner = true
+visible = false
+theme_override_fonts/font = SubResource("Font")
+text = "いいえ"
+
+[node name="ScenarioOptions" type="HBoxContainer" parent="Message/Rows"]
+unique_name_in_owner = true
+visible = false
+alignment = 1
+script = ExtResource("scenario_options")
+
+[node name="Contacts" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+anchor_left = 0.08
+anchor_top = 0.12
+anchor_right = 0.92
+anchor_bottom = 0.91
+theme = ExtResource("chrome")
+theme_override_fonts/font = SubResource("Font")
+script = ExtResource("2")
+metadata/choose_enemy = "交戦する艦隊を選んでください。"
+metadata/choose_fleet = "交渉する艦隊を選んでください。"
+metadata/fleet_details = "%s\n船 %d 隻　水夫 %d 人　大砲 %d 門"
+metadata/no_enemy_ships = "相手の艦隊に戦える船が残っていません。"
+metadata/cannot_deploy = "この艦隊を配置できません。"
+metadata/deployment = "陣形の確認　%s ／ %s"
+metadata/intercepted = "%s がこちらの艦隊を阻みました。"
+metadata/missing_combat = "海図と海戦の素材を再度取り込んでください。"
+metadata/missing_prelude = "開戦前のイベントを読み込めません。"
+
+[node name="ContactRows" type="VBoxContainer" parent="Contacts"]
+unique_name_in_owner = true
+[node name="ContactText" type="Label" parent="Contacts/ContactRows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+autowrap_mode = 3
+[node name="FleetList" type="ItemList" parent="Contacts/ContactRows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 110)
+size_flags_vertical = 3
+theme_override_fonts/font = SubResource("Font")
+[node name="Formation" type="Control" parent="Contacts/ContactRows"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+mouse_filter = 1
+script = ExtResource("3")
+contact_panel = NodePath("../..")
+
+[node name="NavalReport" type="HBoxContainer" parent="Contacts/ContactRows"]
+unique_name_in_owner = true
+visible = false
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+script = ExtResource("report")
+metadata/person = "%s・%s"
+metadata/profile = "%s\n統率 %d　航海術 %d　直感 %d\n知識 %d　勇気 %d　剣技 %d\n航海レベル %d　経験 %d\n戦闘レベル %d　経験 %d\n技能　%s"
+metadata/skills = PackedStringArray("交渉", "会計", "砲術", "地図作成", "測量")
+metadata/none = "なし"
+metadata/fleet = "提督　%s\n出撃 %d 隻　行動可能 %d 隻\n水夫 %d　総耐久 %d／%d\n大砲 %d 門　砲弾 %d"
+metadata/ship = "%s　%s\n%s　戦場位置 %s\n水夫 %d／%d　耐久 %d／%d\n旋回 %d　推進 %d\n大砲 %d 門　砲弾 %d"
+metadata/flagship = "旗艦"
+metadata/escort = "僚艦"
+metadata/orders = "%s　%s　%s　%s　%s　目標 %s"
+metadata/withdraw = "撤退"
+metadata/gather = "集結"
+metadata/scatter = "分散"
+metadata/offensive = "攻勢"
+metadata/defensive = "守勢"
+metadata/attack = "攻撃"
+metadata/evade = "回避"
+metadata/guns = "砲撃"
+metadata/board = "接舷"
+metadata/delegate = "各自判断"
+metadata/command = "提督指揮"
+
+[node name="ReportList" type="ItemList" parent="Contacts/ContactRows/NavalReport"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("Font")
+script = ExtResource("list")
+
+[node name="ReportDetails" type="Label" parent="Contacts/ContactRows/NavalReport"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.45
+theme_override_fonts/font = SubResource("Font")
+autowrap_mode = 3
+
+[node name="ContactActions" type="HBoxContainer" parent="Contacts/ContactRows"]
+[node name="SelectFleet" type="Button" parent="Contacts/ContactRows/ContactActions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+metadata/inspect = "艦隊を見る"
+metadata/hail = "交渉"
+metadata/formation = "陣形を見る"
+metadata/start_turn = "ターン開始"
+metadata/start_encounter = "迎撃"
+[node name="ContactsBack" type="Button" parent="Contacts/ContactRows/ContactActions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "戻る"
+
+[node name="Tactics" type="HBoxContainer" parent="Contacts/ContactRows"]
+unique_name_in_owner = true
+visible = false
+script = ExtResource("4")
+metadata/escort_name = "僚艦"
+metadata/enemy_ship_name = "%s 第%d号艦"
+metadata/accept = "受ける"
+metadata/fight = "交戦"
+metadata/round = "　第 %d ターン　移動力 %d　風向 %d　風力 %d"
+metadata/route_points = "%s　%s　移動力 %d／%d"
+metadata/movement_cost = "%s　消費 %d"
+metadata/finish_route = "経路を確定"
+metadata/undo_step = "一歩戻る"
+metadata/pivot = "その場で旋回"
+metadata/move_confirm = "%s　%s　残り移動力 %d"
+metadata/turn_left = "左旋回"
+metadata/turn_right = "右旋回"
+metadata/cancel_withdraw = "撤退を取り消す"
+metadata/fleet_withdraw = "全艦撤退"
+metadata/disperse = "分散"
+metadata/rally = "旗艦に集結"
+metadata/defend = "守りを固める"
+metadata/attack_stance = "攻勢に出る"
+metadata/evade = "回避"
+metadata/attack = "攻撃"
+metadata/prefer_boarding = "接舷優先"
+metadata/prefer_guns = "砲撃優先"
+metadata/choose_target = "攻撃目標の選択"
+metadata/delegate_target = "船長に目標選択を任せる"
+metadata/equip_prompt = "装備・解除する品を選んでください。"
+metadata/equipped = "%s（装備中）"
+metadata/duel = "一騎討ち"
+metadata/board = "接舷"
+metadata/capture_prompt = "新しい船長を選び、拿捕した船に名前をつけてください。"
+metadata/transfer_prompt = "物資を受け取る船と数量を選んでください。"
+metadata/duel_experience = "　一騎討ち経験 +%d"
+metadata/victory_experience = "　勝利経験 +%d"
+metadata/level = "　レベル %d　経験 %d"
+metadata/player_flagship_lost = "　味方の旗艦が戦闘不能です。"
+metadata/enemy_flagship_lost = "　敵の旗艦が戦闘不能です。"
+metadata/prize_gold = "\n獲得金貨 +%d"
+metadata/finish_settlement = "戦果の確認を終える"
+metadata/capture = "拿捕 %s　耐久 %d　水夫 %d"
+metadata/take_supplies = "補給物資を受け取る"
+metadata/cargo_number = "貨物番号 %d"
+metadata/supplies = "物資"
+metadata/take = "受け取る %s（%d）"
+metadata/next_ship = "\n次の船　%s　%s"
+metadata/round_done = "ターン終了。"
+metadata/duel_unavailable = "一騎討ちの素材を読み込めません。"
+metadata/duel_won = "提督同士の一騎討ちに勝ち、海戦に勝利しました。"
+metadata/duel_lost = "提督同士の一騎討ちに敗れ、海戦に敗北しました。"
+metadata/reinforcement_lost = "援軍の旗艦が戦闘不能です。"
+metadata/duel_timeout = "一騎討ちは十回戦を終えました。戦況 %d。"
+metadata/board_blocked = "　%s に接舷しました。"
+metadata/ship_movement = "%s　%s → %s　針路 %d"
+metadata/board_damage = "　%s に接舷。水夫が %d 人、耐久が %d 減少。"
+metadata/gun_damage = "　%s を砲撃。水夫が %d 人、耐久が %d 減少。"
+metadata/withdrew = "　撤退しました。"
+[node name="TacticCommands" type="HFlowContainer" parent="Contacts/ContactRows/Tactics"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("Font")
+script = ExtResource("commands")
+[node name="TacticChoice" type="OptionButton" parent="Contacts/ContactRows/Tactics"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+fit_to_longest_item = false
+theme_override_fonts/font = SubResource("Font")
+[node name="TacticSelect" type="Button" parent="Contacts/ContactRows/Tactics"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "選択"
+metadata/select = "選択"
+metadata/confirm = "決定"
+metadata/continue = "続ける"
+[node name="TacticBack" type="Button" parent="Contacts/ContactRows/Tactics"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "戻る"
+metadata/back = "戻る"
+metadata/leave = "遭遇を終了"
+
+[node name="SeaDuel" parent="." instance=ExtResource("5")]
+unique_name_in_owner = true
