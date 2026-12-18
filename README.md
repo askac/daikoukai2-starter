@@ -1,36 +1,80 @@
 # Daikoukai2 Starter
 
-自備 Steam 日文版《大航海時代 II》，在 Windows 上以 Godot 執行。這是非官方、仍在開發中的專案。六位主角都能開局，尚未驗證所有事件與結局都能走完。
+[English](#english) · [日本語](#日本語) · [繁體中文（台灣）](#繁體中文) &nbsp; | &nbsp; **[Windows x64 ZIP · Download / ダウンロード / 下載](https://github.com/askac/daikoukai2-starter/releases/latest)**
 
-## Windows 快速開始
+[![A fictional tavern scene showing a user translation in Traditional Chinese](docs/showcase/tavern-zh-TW.webp)](docs/showcase/tavern-zh-TW.webp)
 
-1. 準備好已安裝的 Steam 日文版。將此專案完整解壓縮到可寫入的獨立資料夾，例如 `D:\Games\Daikoukai2-Starter`。請和 Steam 安裝目錄分開。
-2. 在 Windows x64 雙擊 **[Play.cmd](Play.cmd)**。第一次需要連線下載約 269 MiB。工具會在專案的 `.runtime` 裡準備 Godot、專用 Python 環境與音樂工具。建議為下載、轉換與快取預留 3 GB。
-3. 看到「ゲーム素材の取り込み」時，保留「原版の日本語を使用」，按 **ゲームフォルダーを選んで取り込む**，選取含有 `Daikoukai2.exe` 的資料夾。匯入器只讀取素材，不執行或修改該程式。首次轉換會花幾分鐘。
-4. 在標題畫面選 **ゲーム開始**，選主角、輸入名字或保留預設值。方向鍵移動，Enter 確認，Esc 返回。以後直接開啟 `Play.cmd` 即可沿用快取。
+[Japanese example / 日本語の例 / 日文範例](docs/showcase/tavern-ja.webp) · [Traditional Chinese example / 繁体字中国語の例 / 繁中範例](docs/showcase/tavern-zh-TW.webp)
 
-**環境設定 → 語言/言語/Language** 可以一起切換遊戲文字和自製介面。初次預設使用日文。按「翻訳ファイル」可開啟本機翻譯資料夾，依[翻譯說明](docs/languages.md)另存自製 JSON 即可增加語言。圖片上的標題和字幕會保留匯入時的樣子。
+*Translation demo only. No language pack is included.*<br>
+*翻訳の使用例です。翻訳ファイルは同梱していません。*<br>
+*＊翻譯範例＊　自製酒館場景、虛構人物及示範台詞。未附繁中語言包。*
 
-配樂預設使用「現代アレンジ」，能在環境設定切回「オリジナル音源」。已安排 18 首現代配器，包含片頭與主選單。其餘曲目沿用原音。港口設施對話會依區域和地點選用 78 張新繪背景。
+## English
 
-## 日本語で始める
+Play with your own copy of [Uncharted Waters II on Steam (Japanese edition)](https://store.steampowered.com/app/628170/). This unofficial Godot project reads the installed game as a source of data. It leaves the original files untouched and never runs the original executable.
 
-1. Windows x64 と Steam 日本語版『大航海時代 II』をご用意ください。この非公式プロジェクトは開発中です。
-2. ZIP をゲーム本体とは別の書き込み可能なフォルダーに展開し、`Play.cmd` を起動します。初回のみ、実行環境と音源のダウンロードにインターネット接続が必要です。
-3. 「ゲームフォルダーを選んで取り込む」を押し、`Daikoukai2.exe` を含むフォルダーを選びます。元のプログラムは起動も変更もしません。
-4. タイトルで「ゲーム開始」を選びます。方向キーで移動し、Enter で決定、Esc で戻ります。次回も `Play.cmd` を使用します。
+### Start playing on Windows
 
-「環境設定」で音楽や言語を変更できます。「翻訳ファイル」で開いたフォルダーに自作の JSON を保存すると、言語一覧から選べます。画像内の文字は変わりません。
+1. Install the Japanese Steam edition. From [Releases](https://github.com/askac/daikoukai2-starter/releases/latest), choose the **Windows x64** ZIP under Assets. Extract the entire folder to a writable location outside your Steam installation. Allow about 3 GB of free space.
+2. Open **`START-HERE.html`** for the offline guide. Double-click **`Play.cmd`** to start. The first run downloads about 269 MiB for Godot, Python and audio tools. No separate setup is needed.
+3. To find your game, right-click it in your Steam Library and choose **Manage → Browse local files**. In the starter, keep **原版の日本語を使用**, click **ゲームフォルダーを選んで取り込む** and select the folder containing `Daikoukai2.exe`. The first import takes a few minutes.
+4. Select **ゲーム開始**, choose a captain and enter a name or keep the default. Use the arrow keys to move, Enter to confirm and Esc to go back. Run `Play.cmd` again to reuse your local import.
 
-## 本機資料與疑難排解
+**Music and artwork.** The project adds 78 illustrated interiors and 18 arrangements, including the opening and title menu. Open **環境設定** to switch between **現代アレンジ** and **オリジナル音源**. Other tracks use the original sound.
 
-- 玩家資料位於 `%APPDATA%\Godot\app_userdata\Daikoukai2 Starter\`。複製備份時請包含存檔、設定、`translations` 和 `steam`。匯入結果與譯稿只留在本機。
-- 匯入時若顯示資料格式不相容，先確認選取的是 Steam 日文版原始安裝資料夾。可從「素材一覧」重新匯入。完成檢查後才會啟用新快取。
-- 啟動環境出現問題時，在專案資料夾的命令提示字元執行 `Play.cmd -PrepareOnly` 可單獨檢查環境。關閉遊戲後，將 `.runtime` 改名為 `.runtime-backup` 並重開 `Play.cmd` 可重新下載。保留舊資料夾直到驗證成功。
-- 專案不附 Steam 遊戲、匯入的圖文音樂、字型、個人翻譯或存檔。隨附的音訊工具可從原始碼重建。請參閱[來源、相依套件與驗證方法](docs/materials.md)。
+**Language.** The game starts in Japanese. Under **環境設定 → 翻訳ファイル**, copy `translation-template.json` to a new file such as `English.json`. Keep the IDs and `ja` values intact. Fill in `text` and save as UTF-8. Select the filename under **語言/言語/Language**, then choose **戻る**. One file covers the game and the interface. Empty entries use Japanese. Text drawn into artwork stays as imported. The tavern illustration above uses invented dialogue and original portraits to demonstrate the feature.
 
-## 授權
+**Status.** All six opening routes have been tested. This is an early build, and full playthroughs of every route have yet to be verified.
 
-本專案自製程式碼與腳本採用 [MIT 授權](LICENSE)。[資源編解碼器](tools/resource_codecs/LICENSE)與 [ymfm](third_party/ymfm/LICENSE) 各自保留原授權。自製插畫、第三方套件、原遊戲素材及個人翻譯均不在本專案 MIT 授權範圍內。[來源與適用範圍](docs/materials.md)
+**License.** The project's own code and scripts use the [MIT license](LICENSE). [Resource codecs](tools/resource_codecs/LICENSE) and [ymfm](third_party/ymfm/LICENSE) retain their own notices. Artwork, other third-party components, game data and personal translations are outside the project license. The original game and personal translations are not distributed here.
 
-The [MIT license](LICENSE) covers the project's own code and scripts. Artwork, third-party components, game data and personal translations are outside its scope.
+## 日本語
+
+[Steam 日本語版『大航海時代 II』](https://store.steampowered.com/app/628170/?l=japanese)をお持ちの方向けの非公式プロジェクトです。お手元のゲームから素材を読み込み、Godot で動作します。元のプログラムは実行せず、インストール済みのファイルも変更しません。
+
+### Windows での遊び方
+
+1. Steam 日本語版をインストールします。[リリースページ](https://github.com/askac/daikoukai2-starter/releases/latest)の Assets から **Windows x64** 版の ZIP をダウンロードしてください。Steam のゲーム本体とは別の、書き込み可能な場所にすべて展開します。空き容量は 3 GB が目安です。
+2. **`START-HERE.html`** を開くと、オフラインで手順を確認できます。**`Play.cmd`** をダブルクリックしてください。初回は Godot、Python、音源ツールなどを自動でダウンロードします。通信量は約 269 MiB です。
+3. Steam のライブラリでゲームを右クリックし、**管理 → ローカルファイルを閲覧** で場所を確認します。取り込み画面では「原版の日本語を使用」のまま **ゲームフォルダーを選んで取り込む** を押し、`Daikoukai2.exe` があるフォルダーを指定します。初回の処理には数分かかります。
+4. **ゲーム開始** から主人公を選びます。名前はそのままでも、直接入力して変更しても構いません。方向キーで移動、Enter で決定、Esc で戻ります。次回も `Play.cmd` で起動できます。
+
+**音楽と背景**　施設の背景イラスト 78 枚と、オープニングやタイトルメニューを含む 18 曲のアレンジを追加しました。「環境設定」で「現代アレンジ」と「オリジナル音源」を切り替えられます。それ以外の曲には元の音源を使います。
+
+**言語**　初期設定は日本語です。「環境設定 → 翻訳ファイル」で `translation-template.json` を複製し、別名の JSON ファイルにします。ID と `ja` はそのままにし、`text` に訳文を入力して UTF-8 で保存します。「語言/言語/Language」でファイル名を選び、「戻る」を押すとゲームと操作画面の両方に反映されます。未訳の項目は日本語で表示されます。画像内の文字は変わりません。上の酒場の画像は、架空の人物と台詞を使った翻訳例です。
+
+**開発状況**　主人公 6 人の開始場面まで動作確認済みです。全ルートで最後まで進められるかは検証中です。
+
+**ライセンス**　本プロジェクト独自のコードとスクリプトには [MIT ライセンス](LICENSE)が適用されます。[リソースコーデック](tools/resource_codecs/LICENSE)と [ymfm](third_party/ymfm/LICENSE) はそれぞれのライセンスに従います。イラスト、外部のソフトウェア、原作の素材、個人の翻訳は本プロジェクトの MIT ライセンスの対象外です。原作のデータや個人の翻訳は配布していません。
+
+## 繁體中文
+
+這是給自備 [Steam 日文版《大航海時代 II》](https://store.steampowered.com/app/628170/?l=tchinese)的玩家使用的非官方專案。匯入器讀取本機遊戲素材，交由 Godot 執行，不啟動原程式，也不改動 Steam 安裝檔。
+
+### 在 Windows 開始遊玩
+
+1. 安裝 Steam 日文版。從 [Releases](https://github.com/askac/daikoukai2-starter/releases/latest) 的 Assets 下載 **Windows x64** 玩家版 ZIP，完整解壓縮到 Steam 遊戲目錄以外、可以寫入的資料夾。建議預留 3 GB。
+2. 雙擊 **`START-HERE.html`** 可離線閱讀圖文說明。雙擊 **`Play.cmd`** 即可啟動。第一次會自動下載 Godot、專用 Python 和音樂工具，約 269 MiB。
+3. 在 Steam 收藏庫對遊戲按右鍵，選 **管理 → 瀏覽本機檔案**，記下開啟的位置。回到匯入畫面，保留「原版の日本語を使用」，按 **ゲームフォルダーを選んで取り込む**，選取含有 `Daikoukai2.exe` 的資料夾。首次匯入需等幾分鐘。
+4. 選 **ゲーム開始**，選擇主角，直接輸入名字或保留預設值。用方向鍵移動，Enter 確認，Esc 返回。以後直接開啟 `Play.cmd` 就能沿用快取。
+
+**音樂與畫面**　提供 78 張設施背景及 18 首現代配器，包含片頭和主選單。在「環境設定」可切換「現代アレンジ」和「オリジナル音源」，其餘曲目沿用原音。
+
+**自製語言**　預設是日文。在「環境設定 → 翻訳ファイル」複製 `translation-template.json`，另存成 `zh-TW.json` 或其他自訂檔名。保留 ID 和 `ja`，只填 `text`，用 UTF-8 儲存。在「語言/言語/Language」選好語言，再按「戻る」即可一起切換遊戲文字和介面。空白項目沿用日文，底圖上的文字保持原樣。上方酒館圖使用自寫台詞和原創頭像，展示自製翻譯效果。[格式與範例](docs/languages.md)
+
+**開發進度**　六位主角都已測試開局。這是早期版本，尚未驗證所有路線與結局都能走完。
+
+**授權**　自製程式碼和腳本採用 [MIT 授權](LICENSE)。[資源編解碼器](tools/resource_codecs/LICENSE)和 [ymfm](third_party/ymfm/LICENSE) 各自保留原授權。插畫、其他第三方元件、原遊戲與個人翻譯均不在本專案 MIT 授權範圍內。專案不提供原遊戲資料和個人譯稿。
+
+## Local files · 保存先 · 本機資料
+
+```text
+%APPDATA%\Godot\app_userdata\Daikoukai2 Starter\
+```
+
+- Back up this folder to keep saves, imports, settings and translations. For setup diagnostics, run `Play.cmd -PrepareOnly`.
+- セーブデータ、取り込んだ素材、設定、翻訳を残すには、このフォルダーをバックアップしてください。環境の確認には `Play.cmd -PrepareOnly` を使います。
+- 備份此資料夾即可保留存檔、已匯入的素材、設定和譯稿。可執行 `Play.cmd -PrepareOnly` 單獨檢查啟動環境。
+
+[Blank JSON / 空の例 / 空白範例](docs/language-placeholder.json) · [Sources and build notes / 素材とビルド / 來源與建置](docs/materials.md)

@@ -8,6 +8,7 @@
 - [音訊工具](../tools/ym2203_render.cpp)使用 [ymfm 原始碼](https://github.com/aaronsgiles/ymfm/tree/7c14828549bcfc0fde5347aa32518eb25386d68b)。隨附 YM2203 所需原始碼與 [BSD 3-Clause 聲明](../third_party/ymfm/LICENSE)。隨附的 `tools/ym2203-render.exe` 也包含此元件。
 - [港口設施背景](../art/rooms/)、[黃銅窗框](../src/ui/brass-frame.png)與[港口裝飾圖](../src/ui/harbor-engravings.png)為專案插畫，另行管理，未納入程式碼的 MIT 授權。設施背景以生成式繪圖製作，按區域與設施分成 78 張 WebP，由本機匯入資料決定使用哪一張。
 - [日文介面](../src/ui/ja.json)供自製操作畫面使用。[空白範例](language-placeholder.json)只示範 JSON 結構。玩家使用自己的安裝資料在本機產生完整對照表。
+- README 的[日文](showcase/tavern-ja.webp)與[繁中](showcase/tavern-zh-TW.webp)示範用本專案的酒館背景、對話介面、AI 生成的虛構人物和自寫台詞製作。擷取時未載入原遊戲資料或玩家的譯稿。這組宣傳圖片不含在 Windows 玩家包內，與其他插畫一樣不適用於程式碼的 MIT 授權。
 
 ## 初次啟動會下載的元件
 
@@ -39,6 +40,14 @@ Godot 的 `user://` 對應 Windows 的 `%APPDATA%\Godot\app_userdata\Daikoukai2 
 遊戲原始程式、匯出的圖像與文字、依樂譜產生的原音及現代配器、玩家譯稿與存檔均未隨專案提供，也不在本專案的 MIT 授權範圍內。請勿將這些資料提交至 Git。
 
 ## 開發者驗證
+
+### Windows 玩家包
+
+在專案目錄執行 `python -B tools/build_release.py`。建置需要 Git 和 Python 標準函式庫。版本取自已提交的 `project.godot`，封裝器只從同一個 Git 提交取檔。輸出為 `dist/Daikoukai2-Starter-v<版本>-windows-x64.zip`，檔案註解記錄來源提交，主控台會顯示 SHA-256。若輸出位置已有不同內容的同名檔案，請另選 `--out` 目錄。
+
+玩家解壓縮後，最上層是 `Play.cmd`、[三語離線指南](START-HERE.html) 與 `app`。遊戲程式、工具、插畫與授權聲明都在 `app` 內。首次啟動仍須下載上列元件。玩家包的專用執行環境位於 `app/.runtime`，原始碼目錄直接啟動時則位於 `.runtime`。
+
+### 音訊工具與自動測試
 
 玩家直接使用 `Play.cmd` 即可。要自行重建音訊工具，可在 Visual Studio 2022 的 x64 Native Tools Command Prompt 執行下列指令。
 

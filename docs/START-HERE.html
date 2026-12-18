@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Daikoukai2 Starter · Player guide</title>
+<style>
+* { box-sizing: border-box }
+:root { --navy:#102f40; --ink:#173d4c; --brass:#efcd88; --paper:#fffcf5; --rule:#ddd3bf; --accent:#8b4d20 }
+body { margin:0; color:#243d45; background:var(--paper); font:17px/1.65 "Segoe UI","Yu Gothic UI","Microsoft JhengHei","Noto Sans CJK TC",sans-serif }
+.frame { width:min(1100px,91%); margin:auto }
+header { background:var(--navy); color:white }
+header .frame,nav,.brand { display:flex; align-items:center }
+header .frame { justify-content:space-between; gap:12px; min-height:70px }
+.brand { font: bold 23px Georgia,serif; letter-spacing:.5px; gap:11px }
+.brand svg { width:36px; color:var(--brass) }
+nav { align-self:stretch; gap:clamp(12px,2vw,28px); justify-content:center }
+nav a { color:#eff4f3; font-size:15px; text-decoration:none; padding:12px 2px; height:100%; display:flex; align-items:center; border-bottom:3px solid transparent }
+nav a[aria-current],nav a:hover { color:var(--brass); border-bottom-color:var(--brass) }
+a { color:#0c6476; text-underline-offset:.21em }
+:focus-visible { outline:3px solid #c88027; outline-offset:4px }
+.hero { background:#103747; position:relative; isolation:isolate; border-bottom:4px solid #c49651; color:white }
+.hero img,.hero::after { position:absolute; inset:0; width:100%; height:100%; z-index:-1 }
+.hero img { object-fit:cover; object-position:center 43% }
+.hero::after { content:""; background:linear-gradient(90deg,#042131f2 0%,#092e40d9 28%,#092d3f80 52%,transparent 83%) }
+.hero .frame { padding-block:38px 43px }
+.hero span { color:#ffe1a6; font-size:13px; font-weight:700; letter-spacing:.16em }
+h1,h2,h3,p { margin:0 }
+h1,h2 { font-family:Georgia,"Yu Mincho","PMingLiU","Noto Serif CJK TC",serif }
+h1 { font-size:clamp(34px,4.5vw,54px); line-height:1.22; margin:7px 0 10px; text-wrap:balance }
+.hero p { max-width:500px; font-size:18px; color:#fffdf5; text-wrap:balance }
+.columns { display:grid; grid-template-columns:1.85fr 1fr; gap:clamp(24px,5vw,70px); padding-block:36px 40px }
+h2 { font-size:26px; line-height:1.35; color:var(--ink); margin-bottom:18px }
+h3 { font-size:20px; line-height:1.4; color:var(--navy); margin-bottom:5px }
+ol { list-style:none; counter-reset:step; margin:0; padding:0 }
+li { position:relative; counter-increment:step; padding:0 0 24px 56px }
+li:last-child { padding-bottom:0 }
+li::before { content:counter(step); position:absolute; left:0; top:0; width:36px; height:36px; border-radius:50%; color:var(--paper); background:var(--ink); text-align:center; font: bold 20px/36px Georgia,serif; box-shadow:0 0 0 3px var(--paper),0 0 0 4px #ceaa70 }
+li:not(:last-child)::after { content:""; position:absolute; left:17px; top:44px; height:calc(100% - 52px); border-left:2px dotted #c1a67b }
+p+p { margin-top:8px }
+strong { color:#164f5f }
+code,kbd { font:.92em Consolas,"Cascadia Mono",monospace }
+code { color:#713e21; background:#f4e9d5; padding:2px 5px; border-radius:3px; overflow-wrap:anywhere }
+h3 code { font-size:1em; font-weight:bold }
+aside { min-width:0 }
+.controls { padding:20px 23px; background:#f4eedf; border-top:3px solid #bd8a48; margin-bottom:26px }
+.controls h2 { margin-bottom:7px }
+dl { margin:0 }
+dl>div { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 0 }
+dl>div+div { border-top:1px solid var(--rule) }
+dd { margin:0; display:flex; gap:4px }
+kbd { display:inline-block; color:var(--ink); border:1px solid #bfaf92; background:#fffdf6; min-width:24px; padding:3px 5px; border-radius:4px; border-bottom-width:3px; text-align:center }
+.help h2 { margin-bottom:10px }
+details { border-top:1px solid var(--rule); padding:11px 0; font-size:16px }
+details:last-child { border-bottom:1px solid var(--rule) }
+summary { cursor:pointer; font-weight:650; color:var(--ink); display:flex; justify-content:space-between; gap:10px; list-style:none }
+summary::-webkit-details-marker { display:none }
+summary::after { content:"+"; color:var(--accent); font-size:20px; line-height:1.25 }
+details[open] summary::after { content:"−" }
+details p { padding-top:9px }
+details code { font-size:.9em }
+footer { padding:19px 0 28px; border-top:1px solid var(--rule); font-size:14px; color:#546464 }
+@media(max-width:820px) {
+  .columns { grid-template-columns:1fr }
+  .hero::after { background:linear-gradient(90deg,#092c3eee,#092c3e80 77%,#092c3e30) }
+  .hero p { max-width:420px }
+  .hero .frame { padding-block:32px }
+}
+@media(max-width:580px) {
+  body { font-size:16px }
+  header .frame { flex-direction:column; padding-top:12px; gap:0 }
+  .brand { font-size:21px }
+  nav { gap:22px }
+  .frame { width:89% }
+  .hero p { font-size:16px }
+  .hero .frame { padding-block:26px }
+  li { padding-left:45px }
+  li::before { width:30px; height:30px; line-height:30px; font-size:18px }
+  li:not(:last-child)::after { left:14px; top:38px; height:calc(100% - 46px) }
+  .columns { padding-block:26px }
+  h3 { font-size:18px }
+}
+@media print {
+  nav,.hero img,.hero::after { display:none }
+  header,.hero,.hero p,.brand,.hero span { background:white; color:black }
+  .columns { display:block }
+  aside { margin-top:1em }
+  details { break-inside:avoid }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="frame">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor">
+        <circle cx="20" cy="20" r="14.8"/><circle cx="20" cy="20" r="12.8" stroke-dasharray="1 3"/>
+        <path d="M9 9 31 31M9 31 31 9"/>
+        <path fill="#132e3b" d="m20 1 3.6 15.4L39 20l-15.4 3.6L20 39l-3.6-15.4L1 20l15.4-3.6Z"/>
+        <path fill="currentColor" d="m20 1 0 19-3.6-3.6ZM39 20H20l3.6-3.6ZM20 39V20l3.6 3.6ZM1 20h19l-3.6 3.6Z"/>
+      </svg>
+      Daikoukai2 Starter
+    </div>
+    <nav aria-label="Language">
+      <a href="#en" lang="en">English</a>
+      <a href="#ja" lang="ja">日本語</a>
+      <a href="#zh-TW" lang="zh-TW">繁體中文</a>
+    </nav>
+  </div>
+</header>
+<main>
+<article lang="en" id="en">
+  <div class="hero">
+    <img src="../art/rooms/0/dock.webp" alt="">
+    <div class="frame">
+      <span>WINDOWS x64</span>
+      <h1>Your first voyage</h1>
+      <p>Install the Japanese Steam edition of Uncharted Waters II first. Allow 3 GB of free disk space.</p>
+    </div>
+  </div>
+  <div class="frame columns">
+    <section>
+      <h2>Getting started</h2>
+      <ol>
+        <li>
+          <h3>Extract the whole ZIP</h3>
+          <p>In File Explorer, right-click the ZIP and select <strong>Extract All</strong>. Choose a folder outside the Steam game folder. Keep <code>Play.cmd</code>, this guide and the <code>app</code> folder together.</p>
+        </li>
+        <li>
+          <h3>Double-click <code>Play.cmd</code></h3>
+          <p>Leave the window open. On the first run, the starter downloads about 269 MiB of tools. This may take a few minutes. The game window opens automatically.</p>
+        </li>
+        <li>
+          <h3>Choose your Steam game folder</h3>
+          <p>In your Steam Library, right-click the game and select <strong>Manage → Browse local files</strong>. Note the folder that contains <code>Daikoukai2.exe</code>.</p>
+          <p>Back in the starter, keep <strong lang="ja">原版の日本語を使用</strong>. Click <strong lang="ja">ゲームフォルダーを選んで取り込む</strong> and select that folder. The starter reads the game data and prepares the music. Wait for the opening scene.</p>
+        </li>
+        <li>
+          <h3>Choose your captain</h3>
+          <p>Press Enter to skip the opening. Choose <strong lang="ja">ゲーム開始</strong> and a captain. Enter a name or keep the default. Next time, double-click <code>Play.cmd</code> to play.</p>
+        </li>
+      </ol>
+    </section>
+    <aside>
+      <section class="controls">
+        <h2>Controls</h2>
+        <dl>
+          <div><dt>Move</dt><dd><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></dd></div>
+          <div><dt>Confirm</dt><dd><kbd>Enter</kbd></dd></div>
+          <div><dt>Back</dt><dd><kbd>Esc</kbd></dd></div>
+        </dl>
+      </section>
+      <section class="help">
+        <h2>Need help?</h2>
+        <details>
+          <summary>Is a translation included?</summary>
+          <p>The game starts in Japanese. To add your own translation, open <strong>環境設定 → 翻訳ファイル</strong>. Copy <code>translation-template.json</code> to <code>English.json</code> or another name. Edit only <code>text</code>, save as UTF-8, then select the filename under <strong>語言/言語/Language</strong> and press <strong>戻る</strong>.</p>
+          <p>Blank entries keep the Japanese text. The <a href="language-placeholder.json">blank example</a> shows the format. The guide language only changes this page.</p>
+        </details>
+        <details>
+          <summary>How do I change the music?</summary>
+          <p>Open <strong>環境設定</strong>. Select <strong>現代アレンジ</strong> for the new arrangements or <strong>オリジナル音源</strong> for the original sound.</p>
+        </details>
+        <details>
+          <summary>Where are my saves?</summary>
+          <p>Press <kbd>Win</kbd> + <kbd>R</kbd> and paste the path below. Back up this entire folder to keep your saves, settings, imported game data and translations.</p>
+          <p><code>%APPDATA%\Godot\app_userdata\Daikoukai2 Starter\</code></p>
+        </details>
+        <details>
+          <summary>The game does not start</summary>
+          <p>Check that you extracted all files and have an internet connection for the first run. If the import fails, select the folder containing <code>Daikoukai2.exe</code> from the Japanese Steam edition.</p>
+          <p>For a fresh download of the tools, close the starter, rename the <code>.runtime</code> folder inside <code>app</code> to <code>.runtime-backup</code> and reopen <code>Play.cmd</code>. Your saves are stored separately.</p>
+        </details>
+      </section>
+    </aside>
+  </div>
+  <footer class="frame">Unofficial project in development. The original game and translation files are not included. The starter reads your game files without changing or running them.</footer>
+</article>
+<article lang="ja" id="ja">
+  <div class="hero">
+    <img src="../art/rooms/0/dock.webp" alt="">
+    <div class="frame">
+      <span>WINDOWS x64</span>
+      <h1>はじめての起動</h1>
+      <p>Steam 日本語版『大航海時代 II』を先にインストールしてください。空き容量は 3 GB が目安です。</p>
+    </div>
+  </div>
+  <div class="frame columns">
+    <section>
+      <h2>ゲームを始めるまでの 4 ステップ</h2>
+      <ol>
+        <li>
+          <h3>ZIP をすべて展開する</h3>
+          <p>エクスプローラーで ZIP を右クリックし、<strong>「すべて展開」</strong>を選びます。Steam のゲーム本体とは別の場所に展開し、<code>Play.cmd</code>、このガイド、<code>app</code> フォルダーを同じ場所に置いてください。</p>
+        </li>
+        <li>
+          <h3><code>Play.cmd</code> をダブルクリックする</h3>
+          <p>初回は約 269 MiB のツールを自動でダウンロードします。ゲーム画面が開くまで、黒いウィンドウを閉じずにお待ちください。</p>
+        </li>
+        <li>
+          <h3>Steam のゲームフォルダーを選ぶ</h3>
+          <p>Steam のライブラリでゲームを右クリックし、<strong>「管理 → ローカルファイルを閲覧」</strong>を選択します。<code>Daikoukai2.exe</code> があるフォルダーの場所を確認します。</p>
+          <p>取り込み画面に戻り、「原版の日本語を使用」のまま<strong>「ゲームフォルダーを選んで取り込む」</strong>を押します。先ほどのフォルダーを選ぶと、素材の読み込みと音楽の準備が始まります。オープニングまで数分お待ちください。</p>
+        </li>
+        <li>
+          <h3>主人公を選ぶ</h3>
+          <p>Enter キーでオープニングをスキップできます。<strong>「ゲーム開始」</strong>を選び、主人公を決めます。名前はそのままでも、直接入力して変更しても構いません。次回も <code>Play.cmd</code> で起動できます。</p>
+        </li>
+      </ol>
+    </section>
+    <aside>
+      <section class="controls">
+        <h2>基本操作</h2>
+        <dl>
+          <div><dt>移動</dt><dd><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></dd></div>
+          <div><dt>決定</dt><dd><kbd>Enter</kbd></dd></div>
+          <div><dt>戻る</dt><dd><kbd>Esc</kbd></dd></div>
+        </dl>
+      </section>
+      <section class="help">
+        <h2>よくある質問</h2>
+        <details>
+          <summary>ほかの言語で遊べますか？</summary>
+          <p>初期設定は日本語です。翻訳ファイルは同梱していません。<strong>「環境設定 → 翻訳ファイル」</strong>で <code>translation-template.json</code> を複製し、別名で保存してください。<code>text</code> に訳文を入れ、UTF-8 で保存します。<strong>「語言/言語/Language」</strong>でファイル名を選び、「戻る」を押すと反映されます。</p>
+          <p>空欄は日本語で表示されます。<a href="language-placeholder.json">空のサンプル</a>で形式を確認できます。このガイドの言語を変更してもゲームの言語は変わりません。</p>
+        </details>
+        <details>
+          <summary>音楽を切り替えたい</summary>
+          <p><strong>「環境設定」</strong>で「現代アレンジ」か「オリジナル音源」を選んでください。</p>
+        </details>
+        <details>
+          <summary>セーブデータの保存先は？</summary>
+          <p><kbd>Win</kbd> + <kbd>R</kbd> を押し、下のパスを貼り付けます。このフォルダーごとバックアップすると、セーブデータ、設定、取り込んだ素材、翻訳をまとめて保存できます。</p>
+          <p><code>%APPDATA%\Godot\app_userdata\Daikoukai2 Starter\</code></p>
+        </details>
+        <details>
+          <summary>ゲームが起動しないときは？</summary>
+          <p>ZIP をすべて展開したか、初回のダウンロード中にネットに接続していたかを確認してください。取り込みに失敗した場合は、Steam 日本語版の <code>Daikoukai2.exe</code> があるフォルダーを選び直します。</p>
+          <p>ツールを再取得するには、ゲームを閉じてから <code>app</code> 内の <code>.runtime</code> を <code>.runtime-backup</code> に改名し、<code>Play.cmd</code> を再度実行してください。セーブデータは別の場所にあります。</p>
+        </details>
+      </section>
+    </aside>
+  </div>
+  <footer class="frame">開発中の非公式プロジェクトです。ゲーム本体や翻訳ファイルは同梱していません。Steam 版のファイルは読み取り専用で扱い、元のプログラムは起動しません。</footer>
+</article>
+<article lang="zh-TW" id="zh-TW">
+  <div class="hero">
+    <img src="../art/rooms/0/dock.webp" alt="">
+    <div class="frame">
+      <span>WINDOWS x64</span>
+      <h1>第一次啟動</h1>
+      <p>請先安裝 Steam 日文版《大航海時代 II》，並預留約 3 GB 的磁碟空間。</p>
+    </div>
+  </div>
+  <div class="frame columns">
+    <section>
+      <h2>四個步驟開始遊戲</h2>
+      <ol>
+        <li>
+          <h3>完整解壓縮</h3>
+          <p>在檔案總管對 ZIP 按右鍵，選<strong>「解壓縮全部」</strong>。請解壓縮到 Steam 遊戲資料夾以外的位置，讓 <code>Play.cmd</code>、這份說明和 <code>app</code> 資料夾放在一起。</p>
+        </li>
+        <li>
+          <h3>雙擊 <code>Play.cmd</code></h3>
+          <p>第一次啟動會自動下載約 269 MiB 的工具，可能要等幾分鐘。請先讓黑色視窗保持開啟，完成後遊戲視窗會自動出現。</p>
+        </li>
+        <li>
+          <h3>選擇 Steam 遊戲資料夾</h3>
+          <p>在 Steam 收藏庫對遊戲按右鍵，選<strong>「管理 → 瀏覽本機檔案」</strong>。記下這個資料夾的位置，裡面應該有 <code>Daikoukai2.exe</code>。</p>
+          <p>回到匯入畫面，保留「原版の日本語を使用」，按<strong lang="ja">「ゲームフォルダーを選んで取り込む」</strong>，選擇剛才的資料夾。程式會讀取素材並製作配樂，等幾分鐘就會看到片頭。</p>
+        </li>
+        <li>
+          <h3>選主角，取名字</h3>
+          <p>按 Enter 可跳過片頭。選<strong lang="ja">「ゲーム開始」</strong>，挑選主角，直接輸入名字或保留原名。以後雙擊 <code>Play.cmd</code> 就能繼續玩。</p>
+        </li>
+      </ol>
+    </section>
+    <aside>
+      <section class="controls">
+        <h2>基本操作</h2>
+        <dl>
+          <div><dt>移動</dt><dd><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></dd></div>
+          <div><dt>確認</dt><dd><kbd>Enter</kbd></dd></div>
+          <div><dt>返回</dt><dd><kbd>Esc</kbd></dd></div>
+        </dl>
+      </section>
+      <section class="help">
+        <h2>常見問題</h2>
+        <details>
+          <summary>有附中文版嗎？</summary>
+          <p>遊戲預設為日文，沒有附贈中文語言包。想自己翻譯，可在<strong>「環境設定 → 翻訳ファイル」</strong>複製 <code>translation-template.json</code>，把副本改名為 <code>zh-TW.json</code>。只填 <code>text</code>，用 UTF-8 儲存。在<strong>「語言/言語/Language」</strong>選「繁體中文」，按「戻る」套用。</p>
+          <p>沒翻的地方會顯示日文。可參考<a href="language-placeholder.json">空白格式範例</a>。切換本頁語言只會改變這份說明。</p>
+        </details>
+        <details>
+          <summary>怎麼切換配樂？</summary>
+          <p>開啟<strong>「環境設定」</strong>，選「現代アレンジ」聽新配器，選「オリジナル音源」聽原音。</p>
+        </details>
+        <details>
+          <summary>存檔放在哪裡？</summary>
+          <p>按 <kbd>Win</kbd> + <kbd>R</kbd>，貼上下方路徑並按 Enter。備份整個資料夾，就能保留存檔、設定、匯入的素材和自製翻譯。</p>
+          <p><code>%APPDATA%\Godot\app_userdata\Daikoukai2 Starter\</code></p>
+        </details>
+        <details>
+          <summary>打不開遊戲怎麼辦？</summary>
+          <p>請先確認已完整解壓縮，且第一次啟動時可以上網。若匯入失敗，請確認選到的是 Steam 日文版中有 <code>Daikoukai2.exe</code> 的那一層資料夾。</p>
+          <p>需要重新下載工具時，請先關閉遊戲，將 <code>app</code> 裡的 <code>.runtime</code> 改名為 <code>.runtime-backup</code>，再雙擊 <code>Play.cmd</code>。存檔保存在另一個位置。</p>
+        </details>
+      </section>
+    </aside>
+  </div>
+  <footer class="frame">本專案為開發中的非官方作品，未附原遊戲與翻譯檔。啟動工具只讀取 Steam 版的遊戲資料，不執行或改動原程式。</footer>
+</article>
+</main>
+<script>
+const panels = document.querySelectorAll("article");
+const links = document.querySelectorAll("nav a");
+function showLanguage() {
+  const requested = location.hash.slice(1);
+  const browser = navigator.language.split("-")[0];
+  const language = Array.from(panels).some(item => item.id === requested)
+    ? requested : browser === "zh" ? "zh-TW" : browser === "ja" ? "ja" : "en";
+  document.documentElement.lang = language;
+  for (const panel of panels) {
+    panel.hidden = panel.id !== language;
+    if (!panel.hidden) document.title = panel.querySelector("h1").textContent + " · Daikoukai2 Starter";
+  }
+  for (const link of links) {
+    if (link.lang === language) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", showLanguage);
+showLanguage();
+</script>
+</body>
+</html>

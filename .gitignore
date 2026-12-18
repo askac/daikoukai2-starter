@@ -51,6 +51,8 @@ __pycache__/
 !/src/ui/harbor-engravings.png
 *.webp
 !/art/rooms/*/*.webp
+!/docs/showcase/tavern-ja.webp
+!/docs/showcase/tavern-zh-TW.webp
 *.log
 .DS_Store
 Thumbs.db
