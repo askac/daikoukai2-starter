@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import io
 import json
+import posixpath
 from pathlib import Path
 import re
 import subprocess
@@ -20,6 +21,7 @@ REQUIRED = {
     'tools/resource_codecs/LICENSE', 'tools/ym2203-render.exe', 'tools/runtime.json',
     'tools/start.ps1', 'tools/starter.py', 'tools/check_audio.py', 'tools/check_starter.gd',
     'tools/import_steam.py', 'docs/language-placeholder.json',
+    'docs/translation.html', 'docs/scene.md', 'docs/showcase/language-settings.webp',
 }
 # Include the runtime only. Screenshots and development tools stay in the source tree.
 RUNTIME = re.compile(r'src/(?:ui/)?[\w-]+\.(?:gd|tscn|tres|gdshader)'
@@ -58,6 +60,10 @@ def build(out):
         blank = json.loads(source.read('docs/language-placeholder.json'))
         if not blank or any(row != {'ja': '', 'text': ''} for row in blank.values()):
             raise ValueError('The example must contain blank entries only')
+        scene, = re.findall(r'^```json\s*\n(.+?)^```\s*$', source.read('docs/scene.md').decode(), re.M | re.S)
+        practice = json.loads(scene)
+        if not practice or any(not key.startswith('DEMO/') or row.get('text') != '' for key, row in practice.items()):
+            raise ValueError('The exercise must contain fictional IDs and no translations')
         folder = f'Daikoukai2-Starter-v{version}'
         output = out / f'{folder}-windows-x64.zip'
         files = {}
@@ -68,13 +74,18 @@ def build(out):
             data = source.read(name)
             if name == GUIDE:
                 # The source guide is in docs/. In the player ZIP it sits beside Play.cmd.
-                data = data.replace(b'../art/rooms/', b'app/art/rooms/').replace(
-                    b'href="language-placeholder.json"', b'href="app/docs/language-placeholder.json"')
+                data = data.replace(b'../art/rooms/', b'app/art/rooms/')
+                for resource in REQUIRED:
+                    if resource.startswith('docs/') and resource != GUIDE:
+                        name_bytes = resource.removeprefix('docs/').encode()
+                        data = data.replace(b'="' + name_bytes, b'="app/docs/' + name_bytes)
             files[folder + '/' + target] = data
-    links = re.findall(r'(?:src|href)="([^"#]+)"', files[folder + '/START-HERE.html'].decode())
-    for path in links:
-        if not path.startswith('https://') and folder + '/' + path not in files:
-            raise ValueError(f'Missing guide resource: {path}')
+    for page, data in files.items():
+        if page.endswith('.html'):
+            for link in re.findall(r'(?:src|href)="([^"#]+)', data.decode()):
+                target = posixpath.normpath(posixpath.join(posixpath.dirname(page), link))
+                if target not in files:
+                    raise ValueError(f'Missing local resource in {page}: {link}')
     package = io.BytesIO()
     with ZipFile(package, 'w') as archive:
         archive.comment = commit.encode('ascii')

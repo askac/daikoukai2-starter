@@ -2,6 +2,8 @@
 
 [English](#english) · [日本語](#日本語) · [繁體中文（台灣）](#繁體中文) &nbsp; | &nbsp; **[Windows x64 ZIP · Download / ダウンロード / 下載](https://github.com/askac/daikoukai2-starter/releases/latest)**
 
+[Translation how-to](docs/languages.md#english) · [翻訳の使い方](docs/languages.md#日本語) · [如何套用翻譯](docs/languages.md#繁體中文) · [Muse Code / Codex CLI](docs/story-translation.md)
+
 [![A fictional tavern scene showing a user translation in Traditional Chinese](docs/showcase/tavern-zh-TW.webp)](docs/showcase/tavern-zh-TW.webp)
 
 [Japanese example / 日本語の例 / 日文範例](docs/showcase/tavern-ja.webp) · [Traditional Chinese example / 繁体字中国語の例 / 繁中範例](docs/showcase/tavern-zh-TW.webp)
@@ -23,7 +25,9 @@ Play with your own copy of [Uncharted Waters II on Steam (Japanese edition)](htt
 
 **Music and artwork.** The project adds 78 illustrated interiors and 18 arrangements, including the opening and title menu. Open **環境設定** to switch between **現代アレンジ** and **オリジナル音源**. Other tracks use the original sound.
 
-**Language.** The game starts in Japanese. Under **環境設定 → 翻訳ファイル**, copy `translation-template.json` to a new file such as `English.json`. Keep the IDs and `ja` values intact. Fill in `text` and save as UTF-8. Select the filename under **語言/言語/Language**, then choose **戻る**. One file covers the game and the interface. Empty entries use Japanese. Text drawn into artwork stays as imported. The tavern illustration above uses invented dialogue and original portraits to demonstrate the feature.
+**Translations.** If you already have a JSON translation, open **環境設定 → 翻訳ファイル** and copy it into the folder that opens. Select it under **語言/言語/Language** and press **戻る**. The app remembers your choice and applies it to the first menu and the story. Untranslated lines stay in Japanese. [Illustrated instructions](docs/languages.md#english)
+
+**Make your own.** Open `START-HERE.html` and follow **Translate a scene**. You can edit the JSON yourself or try the [fictional scene and prompts for Muse Code and Codex CLI](docs/story-translation.md#english). The offline page works without either agent.
 
 **Status.** All six opening routes have been tested. This is an early build, and full playthroughs of every route have yet to be verified.
 
@@ -42,7 +46,9 @@ Play with your own copy of [Uncharted Waters II on Steam (Japanese edition)](htt
 
 **音楽と背景**　施設の背景イラスト 78 枚と、オープニングやタイトルメニューを含む 18 曲のアレンジを追加しました。「環境設定」で「現代アレンジ」と「オリジナル音源」を切り替えられます。それ以外の曲には元の音源を使います。
 
-**言語**　初期設定は日本語です。「環境設定 → 翻訳ファイル」で `translation-template.json` を複製し、別名の JSON ファイルにします。ID と `ja` はそのままにし、`text` に訳文を入力して UTF-8 で保存します。「語言/言語/Language」でファイル名を選び、「戻る」を押すとゲームと操作画面の両方に反映されます。未訳の項目は日本語で表示されます。画像内の文字は変わりません。上の酒場の画像は、架空の人物と台詞を使った翻訳例です。
+**翻訳の使い方**　お手元の翻訳 JSON を「環境設定 → 翻訳ファイル」で開くフォルダーにコピーします。「語言/言語/Language」で選んで「戻る」を押してください。次回は最初のメニューから選んだ言語で表示されます。未訳の箇所は日本語のままです。[画面付きの手順](docs/languages.md#日本語)
+
+**自分で翻訳するには**　`START-HERE.html` の「場面ごとに翻訳」から始めます。手作業で訳すことも、[架空の物語と Muse Code・Codex CLI の指示例](docs/story-translation.md#日本語)で練習することもできます。オフラインツールだけなら AI の導入は不要です。
 
 **開発状況**　主人公 6 人の開始場面まで動作確認済みです。全ルートで最後まで進められるかは検証中です。
 
@@ -61,7 +67,9 @@ Play with your own copy of [Uncharted Waters II on Steam (Japanese edition)](htt
 
 **音樂與畫面**　提供 78 張設施背景及 18 首現代配器，包含片頭和主選單。在「環境設定」可切換「現代アレンジ」和「オリジナル音源」，其餘曲目沿用原音。
 
-**自製語言**　預設是日文。在「環境設定 → 翻訳ファイル」複製 `translation-template.json`，另存成 `zh-TW.json` 或其他自訂檔名。保留 ID 和 `ja`，只填 `text`，用 UTF-8 儲存。在「語言/言語/Language」選好語言，再按「戻る」即可一起切換遊戲文字和介面。空白項目沿用日文，底圖上的文字保持原樣。上方酒館圖使用自寫台詞和原創頭像，展示自製翻譯效果。[格式與範例](docs/languages.md)
+**已有翻譯檔**　開啟「環境設定 → 翻訳ファイル」，把自己的 JSON 複製到跳出的資料夾。展開「語言/言語/Language」，選好語言後按「戻る」。下次啟動時，主選單和劇情都會沿用這個設定。未翻的地方保留日文。[看圖解與換電腦步驟](docs/languages.md#繁體中文)
+
+**想自己翻譯**　從 `START-HERE.html` 開啟「分場翻譯」，可以手動譯稿，也可以用[《第二盞燈》與 Muse Code、Codex CLI 提示詞](docs/story-translation.md#繁體中文)練習。使用離線頁面不需要安裝 AI 工具。
 
 **開發進度**　六位主角都已測試開局。這是早期版本，尚未驗證所有路線與結局都能走完。
 

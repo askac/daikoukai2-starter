@@ -16,10 +16,23 @@ import import_steam
 from import_main_rules import extract
 from import_scenarios import BANKS
 from steam_resources import GAME, ROOT_FILES, pe_resources, read_game, sectors, unpack_resource
-from steam_text import LinkedText, Text, checked_edit, personal_edits
+from steam_text import LinkedText, Text, TOKENS, checked_edit, personal_edits
 
 
 class SteamTextTests(unittest.TestCase):
+    def test_offline_translation_guide_uses_game_format(self):
+        docs = Path(__file__).resolve().parents[1] / 'docs'
+        page = (docs / 'translation.html').read_text(encoding='utf-8')
+        self.assertIn(f'const tokens = /{TOKENS.pattern}/g', page)
+        scene = (docs / 'scene.md').read_text(encoding='utf-8')
+        exercise = json.loads(scene.split('```json\n')[1].split('```')[0])
+        self.assertTrue(exercise)
+        for key, entry in exercise.items():
+            self.assertTrue(key.startswith('DEMO/'))
+            self.assertTrue(entry['ja'])
+            self.assertEqual(checked_edit(key, entry['ja'], entry), '')
+        self.assertEqual(len(exercise['DEMO/choice']['ja'].splitlines()), 2)
+
     def test_japanese_default_and_partial_edit(self):
         menu = b'\x00\x02\x09\x02' + '\u3042'.encode('cp932') + b'\0B\0'
         key = 'MENU.DAT/0/1'

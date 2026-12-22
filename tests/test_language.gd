@@ -2,6 +2,7 @@ extends "res://tests/test_sea_orders.gd"
 
 const Language := preload("res://src/game_language.gd")
 const START := "UI/main/Start/Actions/ChooseCaptain:text"
+const BACK := "UI/settings_panel/Panel/Margin/Rows/AudioBack:text"
 const GIVEN := "DATA1/3/0/0"
 const CITY := "DATA1/12/0/4"
 const SAMPLE := "Harbor.json"
@@ -75,6 +76,23 @@ func invalid_files() -> void:
 			"A rejected translation changed the previous text")
 
 
+func check_startup_translation(expected: String) -> void:
+	# Add the session and the first UI together, as Godot does on normal startup.
+	# A later change_scene_to_file would miss the race with the autoload's _ready.
+	check(session.change_language(Language.JAPANESE), "Cannot reset the live session")
+	var startup := Node.new()
+	var fresh = session.get_script().new()
+	fresh.save_directory = session.save_directory
+	fresh.language.directory = lang.directory
+	startup.add_child(fresh)
+	var panel := preload("res://src/settings_panel.tscn").instantiate()
+	startup.add_child(panel)
+	root.add_child(startup)
+	check(fresh.language.current == SAMPLE, "Startup did not restore the saved selection")
+	check(panel.get_node("%AudioBack").text == expected, "First screen missed the saved language")
+	startup.free()
+
+
 func _run() -> void:
 	session = root.get_node("GameSession")
 	lang = session.language
@@ -99,10 +117,11 @@ func _run() -> void:
 			"The Chinese selection did not use the local translation")
 	check(session.change_language(Language.JAPANESE), "Cannot return to Japanese")
 	var edits := {}
-	for key in [START, GIVEN, CITY, FIGUREHEAD, "UI/port/Bar/Row/MenuButton:text", "UI/fleet_book:@roles/1"]:
+	for key in [START, BACK, GIVEN, CITY, FIGUREHEAD, "UI/port/Bar/Row/MenuButton:text", "UI/fleet_book:@roles/1"]:
 		edits[key] = lang.template[key].duplicate()
 	edits["DATA1/3/0/13"] = {"ja": "", "text": ""}
 	edits[START].text = "Embark"
+	edits[BACK].text = "Return to chart"
 	edits[GIVEN].text = "Marin"
 	edits[CITY].text = "Test Harbor"
 	edits[FIGUREHEAD].text = "Sea monster"
@@ -154,5 +173,6 @@ func _run() -> void:
 	check(lang.current == SAMPLE, "The chosen language was not saved")
 	check(lang.prepare_folder() and FileAccess.get_file_as_string(lang.directory.path_join(Language.Cache.TEMPLATE)) == template,
 			"The personal template was replaced")
+	check_startup_translation(edits[BACK].text)
 	print("Language, name, menu, street and voyage checks: ", failures, " failures")
 	quit(int(failures > 0))

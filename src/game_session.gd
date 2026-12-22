@@ -91,7 +91,8 @@ var steam_cache := SteamCache.new()
 var language := Language.new()
 
 
-func _ready() -> void:
+# The startup menu enters the tree before autoloads receive _ready().
+func _enter_tree() -> void:
 	steam_cache.restore()
 	load_settings()
 	get_tree().node_added.connect(language.translate_node)

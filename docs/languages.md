@@ -1,6 +1,78 @@
-# 自製語言檔
+# Use a translation · 翻訳の使い方 · 套用翻譯
 
-從標題或遊戲內開啟「環境設定」，使用 **語言/言語/Language** 同時切換遊戲文字與自製介面。日文原文隨本機匯入建立，無須另外安裝日文檔。每份自製語言使用一個 UTF-8 JSON 檔，可以只翻譯一個按鈕就開始測試。
+[English](#english) · [日本語](#日本語) · [繁體中文（台灣）](#繁體中文) · [Muse Code / Codex CLI](story-translation.md)
+
+![Settings in v0.1.1 with a local zh-TW.json, showing the language list and the folder button](showcase/language-settings.webp)
+
+## English
+
+**Already have a translation?** One UTF-8 JSON file can cover the game and its interface. No translation pack is included. You do not need an AI account to install or edit a file.
+
+1. Extract the [Windows player ZIP](https://github.com/askac/daikoukai2-starter/releases/latest) and run **Play.cmd**. If asked to import, keep **原版の日本語を使用** and select the folder containing your own Japanese Steam copy of `Daikoukai2.exe`. An existing import on the same Windows account can be reused.
+2. Press Enter to skip the intro. Choose **環境設定 → 翻訳ファイル**. This opens the translations folder. You can also paste the path below into **Win + R**.
+3. Copy the JSON file directly into that folder. Keep a backup outside it. Leave `translation-template.json` untouched. The file `zh-TW.json` appears as **繁體中文**. Other filenames appear without the extension.
+4. Open **語言/言語/Language**, choose your file and press **戻る**. The title menu reloads. Open the list again after adding a file. Reselect the same entry after editing it. Choose **日本語** to switch back.
+
+```text
+%APPDATA%\Godot\app_userdata\Daikoukai2 Starter\translations\
+```
+
+**New to translation?** Try the [one-button example](#trialjson). [Translate by scene](story-translation.md#english) when you want to work on dialogue. Missing entries use Japanese. Text drawn into artwork stays in the original image.
+
+**Updates and troubleshooting.** Extract a new version into a separate folder. The first launch of that folder prepares its tools. Version 0.1.1 restores the first menu in your selected language. On 0.1.0, reselect the language and press **戻る** if the first menu stays Japanese. On a different PC, import the game there before copying your JSON. If your file is missing, check for a hidden `.txt` extension. If it is rejected, compare the indicated ID, `ja`, control codes and choice lines with a fresh template.
+
+## 日本語
+
+**手元に翻訳ファイルがある場合**　UTF-8 の JSON 一つでゲームの文章と操作画面を一緒に切り替えられます。翻訳ファイルは同梱していません。導入や手作業での編集に AI アカウントは不要です。
+
+1. [Windows 版 ZIP](https://github.com/askac/daikoukai2-starter/releases/latest) を展開して **Play.cmd** を実行します。取り込み画面では「原版の日本語を使用」のまま、ご自身の Steam 日本語版の `Daikoukai2.exe` があるフォルダーを選びます。同じ Windows ユーザーで取り込み済みならそのまま進めます。
+2. Enter でオープニングを飛ばし、**「環境設定 → 翻訳ファイル」** を押します。下のパスを **Win + R** で開くこともできます。
+3. 開いたフォルダーの直下に訳稿をコピーします。バックアップは別の場所に保存し、`translation-template.json` は残しておきます。`zh-TW.json` は「繁體中文」、その他は拡張子を除いたファイル名で表示されます。
+4. **「語言/言語/Language」** を開き、言語を選んで **「戻る」** を押します。追加後は一覧を開き直し、編集後は同じ項目をもう一度選びます。「日本語」を選ぶと原文に戻ります。
+
+```text
+%APPDATA%\Godot\app_userdata\Daikoukai2 Starter\translations\
+```
+
+**初めて訳す場合**　まずは[ボタン一つの例](#trialjson)で動作を確認できます。[台詞を場面ごとに翻訳する手順](story-translation.md#日本語)もあります。未訳の箇所は日本語で表示されます。画像に描かれた文字は変わりません。
+
+**更新とトラブル対応**　新版は別のフォルダーに展開してください。初回はそのフォルダー用にツールを準備します。0.1.1 では起動直後のメニューにも保存した言語が反映されます。0.1.0 でメニューが日本語のままなら、同じ言語を選び直して「戻る」を押します。別の PC ではゲームを取り込んでから訳稿をコピーしてください。表示されない場合は拡張子が `.json.txt` になっていないか確認します。エラーが出たら、該当 ID の `ja`、制御記号、選択肢の行を新しいひな形と照合してください。
+
+## 繁體中文
+
+**已經有譯稿**　準備一份 UTF-8 的 JSON，就能一起切換劇情和自製介面。玩家包沒有附繁中譯稿。要套用檔案或自己編輯都不需要 AI 帳號。
+
+1. 解壓縮 [Windows 玩家包](https://github.com/askac/daikoukai2-starter/releases/latest)，雙擊 **Play.cmd**。第一次匯入時保留「原版の日本語を使用」，選擇自備 Steam 日文版中有 `Daikoukai2.exe` 的資料夾。若已匯入，直接進主選單。
+2. 按 Enter 跳過片頭，開啟 **「環境設定 → 翻訳ファイル」**。也可以按 **Win + R**，貼上下方路徑後按 Enter。
+3. 把譯稿直接複製進這個資料夾。備份請放在別處，保留原有的 `translation-template.json`。`zh-TW.json` 會顯示為「繁體中文」，其他檔名會去掉副檔名後顯示。
+4. 回到遊戲展開 **「語言/言語/Language」**，選擇「繁體中文」或自己的檔名，再按 **「戻る」**。主選單會重新載入。新增檔案後重開下拉選單，改稿後重新選同一項就能重讀。選「日本語」即可切回日文。
+
+```text
+%APPDATA%\Godot\app_userdata\Daikoukai2 Starter\translations\
+```
+
+**更新版本或換電腦**　新版解壓縮到新資料夾，首次會為該資料夾準備工具。同一台電腦和 Windows 帳號會共用譯稿、存檔和語言設定。v0.1.1 會直接用上次的語言顯示主選單。v0.1.0 若重開後只有主選單跑回日文，重新選一次語言再按「戻る」。換電腦時，先在新電腦匯入自備遊戲，再複製自己的譯稿。
+
+**找不到檔案或套用失敗**　確認檔案沒有放到子資料夾、遊戲安裝目錄或解壓縮目錄，也沒有多出 `.txt`。範本本身不列入選單。如果畫面顯示出錯的 ID，對照新版範本檢查原文、替換碼及選項行數。檢查失敗會保留目前語言。
+
+要練習劇情翻譯，可以開啟[分場翻譯與 Muse Code、Codex CLI 提示詞](story-translation.md#繁體中文)。
+
+## Trial.json
+
+Save the following as `Trial.json`, choose **Trial**, then press **戻る**. Only the start button changes to **Start game**.
+
+次の例を `Trial.json` として保存し、「Trial」→「戻る」を選ぶと、開始ボタンだけが **Start game** に変わります。
+
+將下方內容存成 `Trial.json`，選「Trial」再按「戻る」。只有主選單的「ゲーム開始」會變成 **Start game**。
+
+```json
+{
+  "UI/main/Start/Actions/ChooseCaptain:text": {
+    "ja": "ゲーム開始",
+    "text": "Start game"
+  }
+}
+```
 
 ## 建立第一份譯稿
 
@@ -13,16 +85,7 @@
 
 ## 格式
 
-[空白範例](language-placeholder.json)示範了四種 ID，不含遊戲原文。填寫時請從本機範本取得正確的 `ja`。例如將下方內容單獨存成 `English.json`，就能把自製介面的開始按鈕改為「Start game」。
-
-```json
-{
-  "UI/main/Start/Actions/ChooseCaptain:text": {
-    "ja": "ゲーム開始",
-    "text": "Start game"
-  }
-}
-```
+[空白範例](language-placeholder.json)示範了四種 ID，不含遊戲原文。填寫時請從本機範本取得正確的 `ja`。
 
 | 本機範本中的 ID 前綴 | 內容 |
 | --- | --- |

@@ -47,6 +47,8 @@ Godot 的 `user://` 對應 Windows 的 `%APPDATA%\Godot\app_userdata\Daikoukai2 
 
 玩家解壓縮後，最上層是 `Play.cmd`、[三語離線指南](START-HERE.html) 與 `app`。遊戲程式、工具、插畫與授權聲明都在 `app` 內。首次啟動仍須下載上列元件。玩家包的專用執行環境位於 `app/.runtime`，原始碼目錄直接啟動時則位於 `.runtime`。
 
+[分場翻譯](translation.html)與[虛構練習〈第二盞燈〉](scene.md)放在玩家包的 `app/docs/`。[設定畫面](showcase/language-settings.webp)只顯示專案介面和可選語言名稱。這三份檔案都不含玩家譯稿。離線頁面讀取使用者選擇的檔案，匯出工作副本。Muse Code 和 Codex CLI 由玩家自行選用，啟動器不會安裝或執行它們。
+
 ### 音訊工具與自動測試
 
 玩家直接使用 `Play.cmd` 即可。要自行重建音訊工具，可在 Visual Studio 2022 的 x64 Native Tools Command Prompt 執行下列指令。
