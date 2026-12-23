@@ -97,14 +97,19 @@ def environment(folder):
                 OPENBLAS_NUM_THREADS='1', OMP_NUM_THREADS='1')
 
 
-def probe(folder, env):
+def probe(folder, env, root=ROOT):
     print('Checking the game, tools, sound bank and audio pipeline...')
-    for command in (
-        [env['DAIKOUKAI2_PYTHON'], '-E', '-s', '-B', '-X', 'utf8', TOOLS / 'check_audio.py'],
-        [folder / 'godot.exe', '--headless', '--audio-driver', 'Dummy', '--path', ROOT,
-         '--script', 'res://tools/check_starter.gd'],
-    ):
-        subprocess.run(command, env=env, cwd=ROOT, check=True, timeout=120)
+    with tempfile.TemporaryDirectory() as temp:
+        report = Path(temp) / 'check.json'
+        for command in (
+            [env['DAIKOUKAI2_PYTHON'], '-E', '-s', '-B', '-X', 'utf8', root / 'tools/check_audio.py'],
+            [folder / 'godot.exe', '--headless', '--audio-driver', 'Dummy', '--path', root,
+             '--log-file', Path(temp) / 'check.log', '--script', 'res://tools/check_starter.gd', '--', report],
+        ):
+            subprocess.run(command, env=env, cwd=root, check=True, timeout=120)
+        if not report.is_file() or json.loads(report.read_bytes()) != {'starter': True}:
+            raise ValueError('The game did not complete its startup checks')
+    print('Starter scene and image checks passed.')
 
 
 def inventory(folder):
@@ -119,14 +124,16 @@ def inventory(folder):
     return {str(file.relative_to(folder)): digest(file) for file in files}
 
 
-def installed():
-    if not ACTIVE.is_file():
+def installed(root=None):
+    active = ACTIVE if root is None else root / '.runtime/active.json'
+    spec = SPEC if root is None else root / 'tools/runtime.json'
+    if not active.is_file():
         return None
     try:
-        info = json.loads(ACTIVE.read_bytes())
-        if info['spec'] != digest(SPEC) or not re.fullmatch(r'win-[a-z0-9_]+', info['folder']):
+        info = json.loads(active.read_bytes())
+        if info['spec'] != digest(spec) or not re.fullmatch(r'win-[a-z0-9_]+', info['folder']):
             return None
-        folder = RUNTIME / info['folder']
+        folder = active.parent / info['folder']
         if info['location'] != str(folder):
             return None
         if inventory(folder) != info['files']:

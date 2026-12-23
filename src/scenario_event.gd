@@ -33,7 +33,7 @@ const SUMMONS_HEARD := 17
 const ROYAL_MISSION := 18
 const MISSION_BLOCK := 30 # MAIN 0x2EBA7 reads the low byte of this common word.
 const BATTLE_OPPONENT := 60 # MAIN 0x150A7 writes both banks before battle.
-const MAX_GOLD := 600000000 # MAIN 0x3668A, upper bound for the signed cash addition.
+const MAX_GOLD := Bank.MAX_GOLD # MAIN 0x3668A, upper bound for the signed cash addition.
 # Byte writes in the Lisbon scripts, keyed by [data group, record, offset].
 const STORY_BYTES := {
 	"7/0/2": "scripted_hull", "7/0/3": "scripted_max_hull",
@@ -225,8 +225,9 @@ static func _operand(value: Variant, kind: String) -> bool:
 
 # SNDT group 3 uses the 50-byte sailor records. Keep changes by sailor ID
 # so a later duel or script sees the same character after a rename or promotion.
-const PERSON_BYTES := {26: "portrait", 28: "leadership", 29: "seamanship", 30: "knowledge", 31: "intuition",
-		32: "courage", 33: "strength", 34: "charm", 35: "challenge_stat", 36: "sailing_level", 37: "sword_level", 43: "loyalty", 44: "fleet", 45: "port", 46: "role", 48: "skill_flags", 49: "flags"}
+const PERSON_BYTES := {26: "portrait", 27: "service_flags", 28: "leadership", 29: "seamanship", 30: "knowledge", 31: "intuition",
+		32: "courage", 33: "strength", 34: "charm", 35: "challenge_stat", 36: "sailing_level", 37: "sword_level",
+		42: "age", 43: "loyalty", 44: "fleet", 45: "port", 46: "role", 47: "disposition", 48: "skill_flags", 49: "flags"}
 const PERSON_NAMES := {0: "name", 13: "surname"}
 
 static func valid_people(value: Variant) -> bool:
@@ -240,6 +241,9 @@ static func valid_people(value: Variant) -> bool:
 			var entry_value = value[id][field]
 			if field in PERSON_NAMES.values():
 				if not entry_value is String or entry_value.strip_edges().is_empty():
+					return false
+			elif field == "name_pair":
+				if not _in_range(entry_value, Traffic.Replacements.NAME_PAIRS) or not value[id].has_all(["name", "surname"]):
 					return false
 			elif field in ["sword_experience", "sailing_experience"]:
 				if not _in_range(entry_value, 65536):

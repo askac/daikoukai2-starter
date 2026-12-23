@@ -152,6 +152,7 @@ func _refresh() -> void:
 			Info.DISCOVERIES: _discoveries()
 			Info.LOG: _logbook()
 	%Entries.visible = %Entries.item_count > 0
+	$Page/Actions.size_flags_vertical = SIZE_FILL if %Entries.visible else SIZE_EXPAND | SIZE_SHRINK_END
 
 
 func _profile(id: int) -> void:

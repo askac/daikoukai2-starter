@@ -24,6 +24,8 @@ func read(story: Dictionary, slot: String, key: String) -> Variant:
 	if key in ["x", "y"] and fleet.get("ships", []).is_empty() and fleet.admiral == story.get("flagship", {}).get("captain_id", -1):
 		if story.has("voyage"):
 			return story.voyage[key]
+		if story.get("mooring", {}).get("port", -1) == current_port and current_port >= 0:
+			return int(story.mooring[key])
 		var ports: Array = world.get("ports", [])
 		if current_port >= 0 and current_port < ports.size():
 			var harbor: Dictionary = ports[current_port]

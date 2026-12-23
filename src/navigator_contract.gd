@@ -24,8 +24,9 @@ static func person(story: Dictionary, id: int, admiral := false) -> Dictionary:
 	return sailor
 
 
-static func disposition(id: int) -> int:
-	return int(Records.initial([3, id, DISPOSITION], 8, -1))
+static func disposition(id: int, story := {}) -> int:
+	var sailor: Dictionary = story.get("people", {}).get(str(id), {})
+	return int(sailor.get("disposition", Records.initial([3, id, DISPOSITION], 8, -1)))
 
 
 # MAIN 0x16D27, 0x16DB5 and 0x16E15 first collect everyone in town, then split the venues.
@@ -49,7 +50,7 @@ static func visitors(story: Dictionary, world: Dictionary, captain: int, city: i
 			if (not (int(state.get("flags", design.flags)) & 0x10 or state.has("port_wait"))
 					or state.get("x", design.position[0]) != position[0] or state.get("y", design.position[1]) != position[1]):
 				continue
-		if bool(disposition(id) & AT_TAVERN) == inn:
+		if bool(disposition(id, story) & AT_TAVERN) == inn:
 			result.elsewhere = true
 		else:
 			result.people.append(id)
@@ -71,8 +72,8 @@ static func buy_drink(story: Dictionary, city: int) -> bool:
 
 static func treat(story: Dictionary, captain: int, id: int) -> Dictionary:
 	var sailor := person(story, id)
-	var flags := disposition(id)
-	var match_type := ((flags ^ disposition(captain)) & 3) == 0
+	var flags := disposition(id, story)
+	var match_type := ((flags ^ disposition(captain, story)) & 3) == 0
 	var gain := (18 if match_type else 6) * (2 if flags & 0x40 else 1)
 	var loyalty := mini(100, int(sailor.loyalty) + gain)
 	Event.write_person(story, str(id), "loyalty", loyalty)

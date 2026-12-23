@@ -1,9 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://src/port_counter_panel.gd" id="counter"]
 [ext_resource type="Theme" path="res://src/port_chrome.tres" id="chrome"]
+[ext_resource type="Theme" path="res://src/ui/port_buttons.tres" id="buttons"]
 [ext_resource type="Script" path="res://src/ui/command_strip.gd" id="commands"]
 [ext_resource type="Script" path="res://src/ui/choice_list.gd" id="choices"]
+[ext_resource type="Script" path="res://src/ui/order_amount.gd" id="amount"]
 
 [sub_resource type="SystemFont" id="Font"]
 font_names = PackedStringArray("Microsoft JhengHei", "Noto Sans CJK TC", "PingFang TC")
@@ -29,6 +31,7 @@ metadata/higher = "かないませんね。もう少し上乗せしましょう�
 metadata/firm = "これ以上は出せませんよ。"
 
 [node name="Rows" type="VBoxContainer" parent="."]
+theme = ExtResource("buttons")
 
 [node name="Cash" type="Label" parent="Rows"]
 unique_name_in_owner = true
@@ -47,9 +50,19 @@ size_flags_vertical = 3
 theme_override_fonts/font = SubResource("Font")
 script = ExtResource("choices")
 
-[node name="Amount" type="SpinBox" parent="Rows"]
+[node name="Payment" type="HBoxContainer" parent="Rows"]
+theme_override_constants/separation = 8
+
+[node name="Amount" type="SpinBox" parent="Rows/Payment"]
 unique_name_in_owner = true
+size_flags_horizontal = 3
+alignment = 2
 rounded = true
+script = ExtResource("amount")
+
+[node name="Maximum" type="Button" parent="Rows/Payment"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
 
 [node name="Quote" type="Label" parent="Rows"]
 unique_name_in_owner = true
@@ -58,21 +71,26 @@ autowrap_mode = 3
 
 [node name="Notice" type="Label" parent="Rows"]
 unique_name_in_owner = true
+autowrap_mode = 3
 theme_override_fonts/font = SubResource("Font")
 
 [node name="Actions" type="HBoxContainer" parent="Rows"]
+theme_override_constants/separation = 8
 
 [node name="Apply" type="Button" parent="Rows/Actions"]
 unique_name_in_owner = true
+size_flags_horizontal = 3
 theme_override_fonts/font = SubResource("Font")
 
 [node name="Bargain" type="Button" parent="Rows/Actions"]
 unique_name_in_owner = true
+size_flags_horizontal = 3
 visible = false
 theme_override_fonts/font = SubResource("Font")
 text = "値引き交渉"
 
 [node name="Back" type="Button" parent="Rows/Actions"]
 unique_name_in_owner = true
+size_flags_horizontal = 3
 theme_override_fonts/font = SubResource("Font")
 text = "戻る"

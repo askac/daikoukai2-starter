@@ -14,7 +14,12 @@ func _check() -> void:
 		printerr("This runtime cannot load the game session or the local importer.")
 		quit(1)
 		return
-	for path in [Cache.SCENE, Cache.MENU, "res://src/port.tscn", "res://src/sailing.tscn"]:
+	if session.language.extra_text.is_empty():
+		printerr("Cannot load supplemental interface text.")
+		quit(1)
+		return
+	for path in [Cache.SCENE, Cache.MENU, "res://src/port.tscn", "res://src/sailing.tscn",
+			"res://src/settings_panel.tscn", "res://src/ui/update_panel.tscn"]:
 		var scene := load(path) as PackedScene
 		if not scene or not scene.can_instantiate():
 			printerr("Cannot load ", path)
@@ -25,5 +30,17 @@ func _check() -> void:
 		printerr("Missing or unreadable room art.")
 		quit(1)
 		return
-	print("Starter scene and image checks passed.")
+	# The windowed Windows build may have no console. Confirm that this
+	# script reached the end even when the engine exits successfully.
+	var args := OS.get_cmdline_user_args()
+	if not args.is_empty():
+		var report := FileAccess.open(args[0], FileAccess.WRITE)
+		if not report:
+			printerr("Cannot write the startup check report.")
+			quit(1)
+			return
+		report.store_string(JSON.stringify({"starter": true}))
+		report.close()
+	else:
+		print("Starter scene and image checks passed.")
 	quit(0)

@@ -1,8 +1,9 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://src/dock_supplies.gd" id="1"]
 [ext_resource type="Script" path="res://src/ui/command_strip.gd" id="commands"]
 [ext_resource type="Theme" path="res://src/port_chrome.tres" id="chrome"]
+[ext_resource type="Theme" path="res://src/ui/port_buttons.tres" id="buttons"]
 [ext_resource type="Script" path="res://src/ui/order_amount.gd" id="order_amount"]
 [ext_resource type="Script" path="res://src/ui/choice_list.gd" id="choices"]
 [sub_resource type="SystemFont" id="Font"]
@@ -19,6 +20,7 @@ script = ExtResource("1")
 metadata/resources = PackedStringArray("水", "食料", "資材", "弾薬")
 
 [node name="Rows" type="VBoxContainer" parent="."]
+theme = ExtResource("buttons")
 theme_override_constants/separation = 8
 
 [node name="Header" type="HBoxContainer" parent="Rows"]

@@ -1,10 +1,11 @@
-[gd_scene load_steps=31 format=3]
+[gd_scene load_steps=32 format=3]
 
 [ext_resource type="Script" path="res://src/port.gd" id="1"]
 [ext_resource type="Script" path="res://src/facility_dialogue.gd" id="2"]
 [ext_resource type="StyleBox" path="res://src/ui/brass_frame.tres" id="brass"]
 [ext_resource type="Script" path="res://src/ui/port_hud.gd" id="hud"]
 [ext_resource type="Theme" path="res://src/port_chrome.tres" id="chrome"]
+[ext_resource type="Theme" path="res://src/ui/port_buttons.tres" id="buttons"]
 
 [ext_resource type="PackedScene" path="res://src/duel_panel.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://src/dock_supplies.tscn" id="4"]
@@ -31,6 +32,7 @@
 [ext_resource type="Script" path="res://src/scenario_options.gd" id="scenario_options"]
 
 [ext_resource type="Script" path="res://src/ui/order_amount.gd" id="order_amount"]
+[ext_resource type="PackedScene" path="res://src/ui/amount_pad.tscn" id="amount_pad"]
 
 [sub_resource type="ShaderMaterial" id="RoomSoftFocus"]
 shader = ExtResource("room_blur")
@@ -39,13 +41,6 @@ shader = ExtResource("room_blur")
 font_names = PackedStringArray("Microsoft JhengHei", "Noto Sans CJK TC", "PingFang TC")
 
 [sub_resource type="StyleBoxEmpty" id="ArrowStyle"]
-
-[sub_resource type="StyleBoxFlat" id="DockPanel"]
-bg_color = Color(0.1, 0.14, 0.19, 1)
-content_margin_left = 4.0
-content_margin_right = 4.0
-content_margin_top = 4.0
-content_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxFlat" id="Navy"]
 bg_color = Color(0.035, 0.09, 0.14, 0.96)
@@ -353,27 +348,41 @@ theme_override_fonts/font = SubResource("Font")
 text = "%sに入る"
 metadata/place_names = {"dock": "出港所", "manor": "屋敷"}
 
-[node name="Menu" type="CenterContainer" parent="."]
+[node name="Menu" type="MarginContainer" parent="."]
 visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_bottom = 8
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_right = 8
 
 [node name="Panel" type="PanelContainer" parent="Menu"]
 theme = ExtResource("chrome")
-custom_minimum_size = Vector2(212, 0)
+size_flags_horizontal = 8
+size_flags_vertical = 8
 layout_mode = 2
 
 [node name="Actions" type="VBoxContainer" parent="Menu/Panel"]
-theme_override_constants/separation = 1
+theme = ExtResource("buttons")
+theme_override_constants/separation = 3
 layout_mode = 2
 
-[node name="Resume" type="Button" parent="Menu/Panel/Actions"]
+[node name="Books" type="HBoxContainer" parent="Menu/Panel/Actions"]
+visible = false
 unique_name_in_owner = true
-layout_mode = 2
+
+[node name="Information" type="Button" parent="Menu/Panel/Actions/Books"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
 theme_override_fonts/font = SubResource("Font")
-text = "キャンセル"
+
+[node name="Management" type="Button" parent="Menu/Panel/Actions/Books"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("Font")
 
 [node name="Save" type="Button" parent="Menu/Panel/Actions"]
 unique_name_in_owner = true
@@ -408,15 +417,21 @@ visible = false
 theme_override_fonts/font = SubResource("Font")
 text = "航海図"
 
+[node name="FleetCommand" type="Button" parent="Menu/Panel/Actions"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+text = "艦隊"
+
 [node name="Items" type="Button" parent="Menu/Panel/Actions"]
 unique_name_in_owner = true
 theme_override_fonts/font = SubResource("Font")
 text = "所持品"
 
-[node name="FleetCommand" type="Button" parent="Menu/Panel/Actions"]
+[node name="Wait" type="Button" parent="Menu/Panel/Actions"]
 unique_name_in_owner = true
+visible = false
 theme_override_fonts/font = SubResource("Font")
-text = "艦隊"
+text = "一時間待つ"
 
 [node name="SystemRow" type="HBoxContainer" parent="Menu/Panel/Actions"]
 
@@ -440,10 +455,10 @@ visible = false
 theme_override_fonts/font = SubResource("Font")
 text = "旧形式の港内位置を読み込む"
 
-[node name="Wait" type="Button" parent="Menu/Panel/Actions"]
+[node name="Resume" type="Button" parent="Menu/Panel/Actions"]
 unique_name_in_owner = true
-visible = false
-text = "一時間待つ"
+theme_override_fonts/font = SubResource("Font")
+text = "キャンセル"
 
 [node name="Doors" type="Label" parent="Menu/Panel/Actions"]
 theme_override_font_sizes/font_size = 13
@@ -472,6 +487,8 @@ metadata/port_materials = "tools/import_port.py で %s の港の素材を準備�
 unique_name_in_owner = true
 visible = false
 theme = ExtResource("chrome")
+size_flags_horizontal = 4
+size_flags_vertical = 4
 
 [node name="Row" type="HBoxContainer" parent="Menu/PortMap"]
 theme_override_constants/separation = 12
@@ -483,6 +500,7 @@ size_flags_vertical = 0
 theme_override_fonts/font = SubResource("Font")
 
 [node name="Key" type="VBoxContainer" parent="Menu/PortMap/Row"]
+theme = ExtResource("buttons")
 custom_minimum_size = Vector2(116, 0)
 
 [node name="MapTitle" type="Label" parent="Menu/PortMap/Row/Key"]
@@ -582,15 +600,13 @@ visible = false
 alignment = 1
 script = ExtResource("scenario_options")
 
-[node name="PalaceServices" type="HBoxContainer" parent="Dialogue"]
+[node name="PalaceServices" type="HFlowContainer" parent="Dialogue"]
 unique_name_in_owner = true
 visible = false
-anchor_left = 0.5
-anchor_right = 0.5
-anchor_top = 0.5
-anchor_bottom = 0.5
-grow_horizontal = 2
-alignment = 1
+custom_minimum_size = Vector2(0, 32)
+theme = ExtResource("buttons")
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
 theme_override_fonts/font = SubResource("Font")
 script = ExtResource("scenario_options")
 metadata/country_report = "%s　支持率 %d％　工業 %d　商業 %d"
@@ -619,107 +635,144 @@ text = "決定"
 [node name="Back" type="Button" parent="Dialogue/RoyalShip"]
 text = "キャンセル"
 
-[node name="GuildServices" type="HBoxContainer" parent="Dialogue"]
+[node name="ShopServices" type="HFlowContainer" parent="Dialogue"]
 unique_name_in_owner = true
 visible = false
-anchor_left = 0.5
-anchor_right = 0.5
-anchor_top = 0.5
-anchor_bottom = 0.5
-grow_horizontal = 2
-alignment = 1
+custom_minimum_size = Vector2(0, 32)
+theme = ExtResource("buttons")
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
 theme_override_fonts/font = SubResource("Font")
 script = ExtResource("scenario_options")
 
-[node name="DockServices" type="PanelContainer" parent="Dialogue"]
+[node name="GuildServices" type="HFlowContainer" parent="Dialogue"]
 unique_name_in_owner = true
 visible = false
-theme_override_styles/panel = SubResource("DockPanel")
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -96.0
-offset_right = 96.0
+custom_minimum_size = Vector2(0, 32)
+theme = ExtResource("buttons")
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
+theme_override_fonts/font = SubResource("Font")
+script = ExtResource("scenario_options")
 
-[node name="Actions" type="VBoxContainer" parent="Dialogue/DockServices"]
+[node name="DockServices" type="MarginContainer" parent="Dialogue"]
+unique_name_in_owner = true
+visible = false
+theme = ExtResource("buttons")
+
+[node name="Actions" type="HFlowContainer" parent="Dialogue/DockServices"]
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
 
 [node name="Depart" type="Button" parent="Dialogue/DockServices/Actions"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+size_flags_horizontal = 3
 theme_override_fonts/font = SubResource("Font")
 theme_override_colors/font_disabled_color = Color(0.72, 0.76, 0.8, 1)
 disabled = true
 
 [node name="Supply" type="Button" parent="Dialogue/DockServices/Actions"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+size_flags_horizontal = 3
 theme_override_fonts/font = SubResource("Font")
 theme_override_colors/font_disabled_color = Color(0.72, 0.76, 0.8, 1)
 disabled = true
 
 [node name="Shipyard" type="Button" parent="Dialogue/DockServices/Actions"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+size_flags_horizontal = 3
 theme_override_fonts/font = SubResource("Font")
 theme_override_colors/font_disabled_color = Color(0.72, 0.76, 0.8, 1)
 disabled = true
 
 [node name="LeaveDock" type="Button" parent="Dialogue/DockServices/Actions"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+size_flags_horizontal = 3
 theme_override_fonts/font = SubResource("Font")
 
-[node name="RoomServices" type="HBoxContainer" parent="Dialogue"]
+[node name="RoomHeader" type="HBoxContainer" parent="Dialogue"]
+visible = false
+mouse_filter = 2
+
+[node name="RoomTitle" type="Label" parent="Dialogue/RoomHeader"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+autowrap_mode = 3
+theme_override_fonts/font = SubResource("Font")
+theme_override_colors/font_color = Color(0.35, 0.16, 0.05, 1)
+
+[node name="RoomCash" type="Label" parent="Dialogue/RoomHeader"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.35, 0.16, 0.05, 1)
+
+[node name="RoomServices" type="HFlowContainer" parent="Dialogue"]
 unique_name_in_owner = true
 visible = false
-anchor_left = 0.5
-anchor_right = 0.5
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_top = -48.0
-offset_bottom = -12.0
-grow_horizontal = 2
-alignment = 1
-theme = ExtResource("chrome")
+theme = ExtResource("buttons")
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
 
 [node name="RoomInterview" type="Button" parent="Dialogue/RoomServices"]
 unique_name_in_owner = true
 visible = false
+custom_minimum_size = Vector2(0, 32)
+size_flags_horizontal = 3
 theme_override_fonts/font = SubResource("Font")
 
-[node name="RoomTopic" type="HBoxContainer" parent="Dialogue/RoomServices"]
+[node name="RoomTopic" type="HFlowContainer" parent="Dialogue/RoomServices"]
 unique_name_in_owner = true
 visible = false
 theme_override_fonts/font = SubResource("Font")
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
 script = ExtResource("commands")
 metadata/fee = 50
 
 [node name="Companion" type="OptionButton" parent="Dialogue/RoomServices"]
 unique_name_in_owner = true
 visible = false
+size_flags_horizontal = 3
 theme_override_fonts/font = SubResource("Font")
 fit_to_longest_item = false
-custom_minimum_size = Vector2(140, 0)
+custom_minimum_size = Vector2(168, 32)
 clip_text = true
 
 [node name="RoomAction" type="Button" parent="Dialogue/RoomServices"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+size_flags_horizontal = 3
 theme_override_fonts/font = SubResource("Font")
 metadata/reading = "占い　金貨 %d 枚"
 
 [node name="DonationAmount" type="SpinBox" parent="Dialogue/RoomServices"]
 unique_name_in_owner = true
 visible = false
+custom_minimum_size = Vector2(152, 32)
+alignment = 2
 min_value = 1.0
 value = 1.0
 rounded = true
+script = ExtResource("order_amount")
 metadata/substantial = 100
 
 [node name="RoomExtra" type="Button" parent="Dialogue/RoomServices"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+size_flags_horizontal = 3
 theme_override_fonts/font = SubResource("Font")
 metadata/support = "%s　%d%%"
 metadata/no_support = "この港には各国の支持率の記録がありません。"
 
 [node name="LeaveRoom" type="Button" parent="Dialogue/RoomServices"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+size_flags_horizontal = 3
 theme_override_fonts/font = SubResource("Font")
 text = "街に戻る"
 
@@ -738,8 +791,10 @@ metadata/attributes = {"leadership": "統率力", "seamanship": "航海術", "kn
 [node name="Contact" parent="Dialogue/RecruitPanel" instance=ExtResource("contact")]
 
 [node name="GamesPanel" parent="Dialogue/RecruitPanel" instance=ExtResource("games")]
+theme = ExtResource("buttons")
 
 [node name="Rows" type="Control" parent="Dialogue/RecruitPanel"]
+theme = ExtResource("buttons")
 
 [node name="Work" type="HFlowContainer" parent="Dialogue/RecruitPanel/Rows"]
 theme_override_fonts/font = SubResource("Font")
@@ -918,6 +973,9 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 
 [node name="SaveSlots" parent="." instance=ExtResource("slots")]
+unique_name_in_owner = true
+
+[node name="AmountPad" parent="." instance=ExtResource("amount_pad")]
 unique_name_in_owner = true
 
 [node name="Pointer" type="Label" parent="."]

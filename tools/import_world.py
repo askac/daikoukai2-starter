@@ -194,12 +194,56 @@ def sailing_ships(raw, palette):
     return indexed_png(rows, palette, masked=True)
 
 
+def fleet_replacements(rules, raw, template, nations, first_design, types):
+    width = rules['width']
+    count = rules['count']
+    if (width != 13 or count != 16 or len(raw) != (nations - 1) * count * width * 2
+            or rules['bracket'] <= 0 or rules['people'] != 120 or len(rules['groups']) != 3
+            or len(template) < CAPTAINS + rules['people'] * NAME_RECORD_SIZE):
+        raise ValueError('Unsupported fleet replacement data')
+
+    def pair(data, start):
+        fields = (data[i:i + width] for i in (start, start + width))
+        return tuple(field.partition(b'\0')[0] for field in fields)
+
+    # Assign numeric pair IDs before translation. The original duplicate
+    # check compares both fixed-width fields against all other people.
+    names = []
+    ids = {}
+    for home in range(nations - 1):
+        entries = [pair(raw, (home * count + i) * width * 2) for i in range(count)]
+        labels = [[field.decode('cp932') for field in row] for row in entries]
+        if any(not text.strip() for row in labels for text in row):
+            raise ValueError('Empty NAME.TBL field')
+        names.append(labels)
+        for given, (first, _) in enumerate(entries):
+            for family, (_, last) in enumerate(entries):
+                ids[first, last] = (home * count + given) * count + family
+    if len(ids) != (nations - 1) * count * count:
+        raise ValueError('Ambiguous NAME.TBL pairs')
+    initial = {}
+    for index in range(rules['people']):
+        key = pair(template, CAPTAINS + index * NAME_RECORD_SIZE)
+        if key in ids:
+            initial[str(index)] = ids[key]
+    groups = []
+    for group in rules['groups']:
+        options = [[value - first_design for value in row] for row in group['designs']]
+        if (len(options) != nations * 3 or group['divisor'] <= 0 or any(len(row) != 3 for row in options)
+                or any(not 0 <= value < types for row in options for value in row)):
+            raise ValueError('Invalid replacement ship design')
+        groups.append(dict(divisor=group['divisor'], types=options))
+    return dict(groups=groups, bracket=rules['bracket'], names=names, initial=initial)
+
+
 def prepare(source):
     main = load_rules(source)
     rules = main['world']
     national = rules['national_rules']
     manifest = json.loads((source / 'provenance.json').read_text(encoding='utf-8'))
     files = {item['name']: item for item in manifest['files']}
+    if 'replacements' not in rules or 'NAME.TBL' not in files:
+        raise ValueError('Reimport the local Japanese materials for monthly fleet replacements')
 
     def material(name):
         return verified_bytes(source / 'files' / name, files[name])
@@ -318,7 +362,7 @@ def prepare(source):
     if len(climate) != region_count * 3:
         raise ValueError('Unexpected seasonal wind and current layout')
     menu = next(bank['translations'] for bank in translation['banks'] if bank['file'] == 'MENU.DAT')
-    graph = route_graph(extract_entry(data, 4), len(rows[0]), len(rows))
+    graph = route_graph(extract_entry(data, 4), extract_entry(data, 5), len(rows[0]), len(rows))
     nations = [dict(target=target, relations=list(relations), flags=list(flags), capital=capital,
                     dispatch_port=port, policy=policy)
                for target, policy, port, capital, relations, flags in NATION.iter_unpack(template[NATIONS_OFFSET:STANDINGS_OFFSET])]
@@ -330,7 +374,9 @@ def prepare(source):
     standings = [list(row[3]) for row in STANDING.iter_unpack(template[STANDINGS_OFFSET:0x12f6 - 0xcec])]
     if len(standings) != 6 or any(len(row) != len(nations) for row in standings):
         raise ValueError('Unsupported protagonist standing table')
-    chart = dict(schema='native-world-v1', size=[len(rows[0]), len(rows)],
+    first_design = (first - designs['base']) // designs['stride']
+    replacements = fleet_replacements(rules['replacements'], material('NAME.TBL'), template, len(nations), first_design, count)
+    chart = dict(schema='native-world-v1', replacements=replacements, size=[len(rows[0]), len(rows)],
                  national_rules=national, shipyard=yard, wind_factor=rules['wind_factor'], sea_events=events,
                  route_nodes=[dict(position=row[:2], links=[[n, cost] for n, cost in zip(row[2:6], row[6:]) if n != 0xffff]) for row in graph],
                  fleets=opening_fleets(template, graph, names, len(rows[0])),
@@ -340,7 +386,7 @@ def prepare(source):
                  captain_charm=[template[CAPTAINS + NAME_RECORD_SIZE * i + 0x22] for i in range(len(STARTING_ACTORS))],
                  ports=ports, label=menu['26'][7], ship_types=ship_types, climate_cell=cell_size,
                  captain_navigation=[list(template[CAPTAINS + NAME_RECORD_SIZE * i + j] for j in (0x1d, 0x24, 0x1c))
-                                     for i in range(120)], rations=list(template[0x2e61 - 0xcec:0x2e63 - 0xcec]),
+                                     for i in range(rules['replacements']['people'])], rations=list(template[0x2e61 - 0xcec:0x2e63 - 0xcec]),
                  initial_morale=template[0x531c - 0xcec + 0x1c])
     # The chart and the simulation share geometry, independent of display colors.
     return {'coast.png': indexed_png(rows, bytes.fromhex('204c69 bcac77')),

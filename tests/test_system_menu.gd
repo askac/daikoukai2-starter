@@ -5,6 +5,8 @@ func _run() -> void:
 	var temp := DirAccess.create_temp("game-menu")
 	session = root.get_node("GameSession")
 	session.save_directory = temp.get_current_dir()
+	session.load_settings()
+	check(not session.modern_rules, "Fresh settings did not default to the original rules")
 	session.scroll_margin = 0
 	session.display_effects = true
 	session.swap_instruments = false
@@ -19,6 +21,12 @@ func _run() -> void:
 	var settings = system.get_node("SettingsPanel")
 	check(settings.visible and settings.get_node("%MusicVolume").has_focus() and session.music_track == track,
 			"In-game settings changed the sea cue or did not focus the volume")
+	check(settings.get_node("%OriginalRules").button_pressed and not settings.get_node("%ModernRules").button_pressed,
+			"Gameplay options did not reflect the original rules")
+	settings.get_node("%ModernRules").grab_focus()
+	press("ui_accept")
+	check(settings.get_node("%ModernRules").button_pressed and not settings.get_node("%OriginalRules").button_pressed,
+			"Gameplay options were not mutually exclusive")
 	sea.sail(2)
 	settings.get_node("%DisplayEffects").button_pressed = false
 	settings.get_node("%Swap").button_pressed = true
@@ -29,10 +37,20 @@ func _run() -> void:
 			"Cancel did not return to the system menu")
 	check(sea.get_node("Heading").anchor_left == 1 and sea.get_node("Navigation").anchor_left == 0
 			and not sea.is_processing(), "Layout or display setting did not apply")
+	session.modern_rules = false
 	session.pointer_level = 0
 	session.scroll_margin = 0
 	session.load_settings()
-	check(session.pointer_level == 4 and session.scroll_margin == 3, "Settings did not persist")
+	check(session.modern_rules and session.pointer_level == 4 and session.scroll_margin == 3, "Settings did not persist")
+	var guide: Button = system.get_node("%Guide")
+	guide.grab_focus()
+	press("ui_accept")
+	check(system.get_node("%More").has_focus() and system.get_node("%Notes").is_visible_in_tree()
+			and not system.get_node("%Steps").visible, "Missing optional sailing guide")
+	press("ui_accept")
+	check(system.get_node("%Steps").is_visible_in_tree(), "Cannot expand the sailing guide")
+	press("ui_cancel")
+	check(guide.has_focus() and session.story == before, "Sailing guide advanced the voyage or lost focus")
 	sea._track_ship(Vector2(8, -100))
 	check(sea.tracking_offset == Vector2(8, -3 * sea.SEA_TILE_SIZE), "Scroll margin did not clamp independently")
 	sea._track_ship(Vector2(-8, 3 * sea.SEA_TILE_SIZE))
@@ -59,7 +77,8 @@ func _run() -> void:
 	press("ui_accept")
 	title.get_node("%Audio").pressed.emit()
 	var preferences = title.get_node("%VolumePanel")
-	check(preferences.get_node("%Scroll").value == 3 and preferences.get_node("%Swap").button_pressed,
+	check(preferences.get_node("%Scroll").value == 3 and preferences.get_node("%Swap").button_pressed
+			and preferences.get_node("%ModernRules").button_pressed,
 			"The title and in-game settings differ")
 	press("ui_cancel")
 	choose_captain("joao")
@@ -71,6 +90,7 @@ func _run() -> void:
 	port.get_node("%System").pressed.emit()
 	system.get_node("%Settings").pressed.emit()
 	settings = system.get_node("SettingsPanel")
+	settings.get_node("%OriginalRules").button_pressed = true
 	settings.get_node("%Swap").button_pressed = false
 	settings.get_node("%DisplayEffects").button_pressed = true
 	settings.get_node("%Scroll").value = 0
@@ -84,6 +104,6 @@ func _run() -> void:
 	await scene_changed
 	sea = current_scene
 	check(session.story.has("voyage") and session.story.time == before.time and session.story.gold == before.gold
-			and session.scroll_margin == 0 and not session.swap_instruments, "Slot failed to restore at sea or replaced preferences")
+			and not session.modern_rules and session.scroll_margin == 0 and not session.swap_instruments, "Slot failed to restore at sea or replaced preferences")
 	print("System menu and settings failures: ", failures)
 	quit(int(failures != 0))

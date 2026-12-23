@@ -12,6 +12,9 @@ $runtime = Join-Path $root '.runtime'
 [IO.Directory]::CreateDirectory($runtime) | Out-Null
 $lock = [IO.File]::Open("$runtime\setup.lock", 'OpenOrCreate', 'ReadWrite', 'None')
 try {
+    if ([IO.File]::Exists("$runtime\update.pending")) {
+        throw 'An update was interrupted. Run Update.cmd from a separate player ZIP and select this folder to restore it.'
+    }
     $dest = Join-Path $runtime ('python-' + $spec.sha256.Substring(0, 12))
     $python = Join-Path $dest 'tools\python.exe'
     if (-not [IO.File]::Exists($python)) {

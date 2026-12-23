@@ -8,7 +8,7 @@ const Opening := preload("res://src/opening.gd")
 
 @onready var session := get_node("/root/GameSession")
 var city: Dictionary
-var ports: Array
+var ocean: Voyage
 var texts: Opening
 
 
@@ -25,11 +25,11 @@ func _ready() -> void:
 		updated.emit())
 
 
-func begin(harbor: Dictionary, world_ports: Array, opening: Opening) -> bool:
+func begin(harbor: Dictionary, sea: Voyage, opening: Opening) -> bool:
 	if opening.supply_port_labels.size() != %Actions.get_child_count():
 		return false
 	city = harbor
-	ports = world_ports
+	ocean = sea
 	texts = opening
 	for i in %Actions.get_child_count():
 		%Actions.get_child(i).text = texts.supply_port_labels[i]
@@ -77,7 +77,7 @@ func _submit_name(value: String) -> void:
 		%Nickname.grab_focus()
 		return
 	# MAIN 0x2CC89 checks every other port, including earlier nicknames.
-	for other in ports:
+	for other in ocean.world.ports:
 		if other.id != city.id and _port_name(other) == nickname:
 			%Prompt.text = texts.page(927, texts.service_messages)
 			%Nickname.grab_focus()
@@ -112,6 +112,7 @@ func _confirm() -> void:
 	ship.days = 0
 	ship.erase("credited_days")
 	ship.erase("heading")
+	ocean.issue_rations(session.story)
 	_leave()
 
 

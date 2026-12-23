@@ -9,6 +9,13 @@ var language_changed := false
 
 func _ready() -> void:
 	%AudioBack.pressed.connect(close)
+	%CheckUpdate.pressed.connect(func():
+		$Panel.hide()
+		$UpdatePanel.check_release())
+	$UpdatePanel.closed.connect(func():
+		$Panel.show()
+		%CheckUpdate.grab_focus())
+	$UpdatePanel.confirmed.connect(_install_update)
 	%Language.get_popup().about_to_popup.connect(_languages.bind(true))
 	%Language.item_selected.connect(func(_index): language_changed = true)
 	%Translations.pressed.connect(_open_translations)
@@ -28,6 +35,7 @@ func _ready() -> void:
 
 func present(preview := false) -> void:
 	language_changed = false
+	%CheckUpdate.visible = preview and $UpdatePanel.supported()
 	%LanguageStatus.hide()
 	if Language.bindings.is_empty():
 		%LanguageStatus.text = get_meta("no_index")
@@ -50,6 +58,7 @@ func present(preview := false) -> void:
 	%EffectVolume.set_value_no_signal(roundi(session.effect_volume * 100))
 	%Pointer.set_value_no_signal(session.pointer_level)
 	%Scroll.set_value_no_signal(session.scroll_margin)
+	(%ModernRules if session.modern_rules else %OriginalRules).button_pressed = true
 	%DisplayEffects.button_pressed = session.display_effects
 	%Swap.button_pressed = session.swap_instruments
 	_refresh()
@@ -112,18 +121,36 @@ func _adjust_volume(_value: float) -> void:
 	_refresh()
 
 
-func close() -> void:
+func _save() -> bool:
 	if language_changed:
 		if not session.change_language(%Language.get_selected_metadata()):
 			%LanguageStatus.text = get_meta("language_error") % session.language.error
 			%LanguageStatus.show()
 			language_changed = false
 			_languages()
-			%Language.grab_focus()
-			return
+			return false
+	session.modern_rules = %ModernRules.button_pressed
 	session.display_effects = %DisplayEffects.button_pressed
 	session.swap_instruments = %Swap.button_pressed
 	session.save_settings()
+	return true
+
+
+func _install_update() -> void:
+	if not _save():
+		$UpdatePanel.cancel()
+		%Language.grab_focus()
+	elif $UpdatePanel.launch():
+		session.quit_game()
+
+
+func close() -> void:
+	if $UpdatePanel.visible:
+		$UpdatePanel.cancel()
+		return
+	if not _save():
+		%Language.grab_focus()
+		return
 	hide()
 	if language_changed:
 		# Session state lives in the autoload. Rebuild only the current scene.

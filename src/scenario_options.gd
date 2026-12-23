@@ -1,4 +1,4 @@
-extends HBoxContainer
+extends Container
 
 signal selected(index: int)
 
@@ -11,6 +11,10 @@ func present(labels: PackedStringArray) -> void:
 	for i in labels.size():
 		var button := Button.new()
 		button.text = labels[i]
+		if is_class("HFlowContainer"):
+			button.size_flags_horizontal = SIZE_EXPAND_FILL
+			button.custom_minimum_size = Vector2(get_theme_font_size("font_size") * 4, custom_minimum_size.y)
+			button.add_theme_font_override("font", get_theme_font("font"))
 		add_child(button)
 		button.pressed.connect(selected.emit.bind(i))
 	if visible:

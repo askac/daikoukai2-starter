@@ -2,6 +2,11 @@ extends RefCounted
 
 const Language := preload("res://src/game_language.gd")
 const ScenarioEvent := preload("res://src/scenario_event.gd")
+const RandomSource := preload("res://src/game_random.gd")
+const Contracts := preload("res://src/navigator_contract.gd")
+# MAIN 0x312BF and 0x312E5 draw from all 41 sailors, starting at 79.
+const INFORMANT_BASE := 79
+const INFORMANT_COUNT := 41
 const TEXT_PATH := "res://assets/generated/texts.json"
 
 var facilities: Dictionary
@@ -258,7 +263,7 @@ func at_cell(cell: Vector2i) -> String:
 func departure_prompt(record: int, story: Dictionary) -> String:
 	var prompt := page(record, service_messages)
 	if record == 61:
-		prompt = prompt % floori(float(mini(story.food, story.water)) / story.crew)
+		prompt = prompt % preload("res://src/ship_stores.gd").provision_days(story)
 	return prompt
 
 
@@ -299,20 +304,22 @@ func guild_reminder(visit: Dictionary) -> String:
 	if kind != 11 or item in carried or ((item - 10) & 255) in carried:
 		return page(595, service_messages)
 	if city == 255:
-		city = randi_range(0, 41)
+		city = RandomSource.service_roll(story, Contracts.FIRST_DISTANT_PORT)
 		words[16] = city
 	var treasure := ScenarioEvent.Records.display_name([17, item, 0], story)
 	if city == visit.port:
 		if int(words[17]) == 255:
-			var local := randi_range(0, int(words[23])) == 0
-			var candidates := []
-			for id in range(79, 120):
+			var local := RandomSource.service_roll(story, (int(words[23]) + 1) & 0xffff) == 0
+			var eligible := []
+			for id in range(INFORMANT_BASE, INFORMANT_BASE + INFORMANT_COUNT):
 				var port_id := int(story.get("people", {}).get(str(id), {}).get("port", ScenarioEvent.Records.initial([3, id, 45], 8, -1)))
-				if port_id != 255 and (port_id < 42) == local:
-					candidates.append(id)
-			if candidates.is_empty():
+				if port_id != 255 and (port_id < Contracts.FIRST_DISTANT_PORT) == local:
+					eligible.append(id)
+			# Only guard an empty region. Drawing from the filtered list changes the next roll.
+			if eligible.is_empty():
 				return page(595, service_messages)
-			words[17] = candidates.pick_random()
+			while words[17] not in eligible:
+				words[17] = INFORMANT_BASE + RandomSource.service_roll(story, INFORMANT_COUNT)
 		var sailor := int(words[17])
 		return page(596, service_messages) % [treasure, ScenarioEvent.Records.display_name([3, sailor, 0], story), ScenarioEvent.Records.display_name([3, sailor, 13], story)] + "\n" + page(597, service_messages)
 	var city_name := ScenarioEvent.Records.display_name([12, city, 4], story)

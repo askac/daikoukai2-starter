@@ -3,6 +3,7 @@ extends RefCounted
 const Cache := preload("res://src/steam_cache.gd")
 const ROOT := "res://" + Cache.PREFIX
 const UI := "res://src/ui/ja.json"
+const EXTRAS := "res://src/ui/extra.jsonl"
 const INDEX := ROOT + "language.json"
 const JAPANESE := "ja"
 const CHINESE := "zh-TW.json"
@@ -19,6 +20,7 @@ var initial := ""
 var directory := Cache.DRAFT.get_base_dir()
 var template := {}
 var interface_text := {}
+var extra_text := {}
 var imported_ui := {}
 var choices := {}
 var ui := {}
@@ -31,6 +33,23 @@ func _init() -> void:
 	for key in SHIP_LABELS.get_meta_list():
 		ship_defaults[key] = SHIP_LABELS.get_meta(key)
 	interface_text = JSON.parse_string(FileAccess.get_file_as_string(UI))
+	extra_text = _extras()
+
+
+# The bundled additions are independent of player drafts and the imported template.
+func _extras() -> Dictionary:
+	var result := {}
+	for line in FileAccess.get_file_as_string(EXTRAS).split("\n", false):
+		var item = JSON.parse_string(line)
+		if (not item is Dictionary or item.get("source") != "starter" or not item.get("id") is String
+				or not item.id.begins_with("UI/") or item.id.count(":") != 1
+				or result.has(item.id) or interface_text.has(item.id)
+				or not item.get(JAPANESE) is String or not item.get(CHINESE.get_basename()) is String
+				or _codes(item[JAPANESE]) != _codes(item[CHINESE.get_basename()])):
+			push_error("Invalid supplemental interface record in " + EXTRAS)
+			return {}
+		result[item.id] = item
+	return result
 
 
 func configure(cache, requested := "") -> void:
@@ -184,14 +203,21 @@ func _apply(id: String, edits: Dictionary, from_file := false) -> void:
 			var value: String = edits.get(key, {}).get("text", "")
 			phrases[key] = template[key].ja if value.is_empty() else value
 	for key in interface_text:
-		var parts: PackedStringArray = key.trim_prefix("UI/").split(":", true, 1)
-		if not ui.has(parts[0]):
-			ui[parts[0]] = {}
 		var value: String = imported_ui.get(key, interface_text[key]) if id == IMPORTED else phrases.get(key, interface_text[key])
-		ui[parts[0]][parts[1]] = value
+		_add_label(key, value)
+	var locale := CHINESE.get_basename() if id == CHINESE or id.begins_with(CHINESE.get_basename() + "-") else JAPANESE
+	for key in extra_text:
+		_add_label(key, extra_text[key][locale])
 	for key in ship_defaults:
 		SHIP_LABELS.set_meta(key, ship_defaults[key])
 	_set_labels(SHIP_LABELS, "ship_labels")
+
+
+func _add_label(key: String, value: String) -> void:
+	var parts := key.trim_prefix("UI/").split(":", true, 1)
+	if not ui.has(parts[0]):
+		ui[parts[0]] = {}
+	ui[parts[0]][parts[1]] = value
 
 
 # Only paths defined by the application's UI catalog can address a property.

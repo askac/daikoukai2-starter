@@ -14,6 +14,8 @@ const READING_MARGIN := 20.0
 const READING_FOOTER := 44.0
 const CAPTION_SIZE := 12
 const CAPTION_GAP := 4.0
+# The brass trim extends beyond the attendant's picture.
+const SERVICE_MARGIN := INSET.y - CAPTION_GAP
 const LISTENING := Color(0.70, 0.69, 0.67)
 
 var ships: Texture2D
@@ -35,6 +37,7 @@ var layout := {}
 var illustration: Texture2D
 var illustration_path := ""
 var on_stage := false
+var services: Container
 @onready var backdrop := get_node_or_null("Backdrop") as TextureRect
 
 
@@ -42,6 +45,25 @@ func _ready() -> void:
 	if backdrop:
 		visibility_changed.connect(_update_resolution)
 		tree_exiting.connect(_restore_resolution)
+	if has_node("RoomHeader"):
+		for row in [$RoomServices, $DockServices, $GuildServices, $PalaceServices, $ShopServices]:
+			row.visibility_changed.connect(_service_visibility.bind(row))
+			row.minimum_size_changed.connect(_reflow_services)
+		$RoomHeader.minimum_size_changed.connect(_reflow_services)
+
+
+func _service_visibility(row: Container) -> void:
+	if row.visible:
+		services = row
+	elif row == services:
+		services = null
+	$RoomHeader.visible = services != null
+
+
+func _reflow_services() -> void:
+	if is_node_ready() and services and not layout.is_empty():
+		_position_controls()
+		queue_redraw()
 
 
 func prepare(opening, texture: Callable, at_sea := false) -> void:
@@ -163,7 +185,7 @@ func _position_controls() -> void:
 	captions.clear()
 	room_portrait = null
 	$Speech.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	if on_stage and backdrops.has(facility):
+	if services or (on_stage and backdrops.has(facility)):
 		_position_reading_area()
 	elif on_stage:
 		var slot: int = layout.active
@@ -225,14 +247,27 @@ func _position_reading_area() -> void:
 		width = maxf(width, ceilf(font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x))
 	width = minf(width, right - left)
 	# Limit spoken lines to one dialogue panel, even on wide screens.
-	if layout.faces.has(layout.active) or (attendant and room_portrait):
+	if not services and (layout.faces.has(layout.active) or (attendant and room_portrait)):
 		width = minf(width, PANEL.x)
 	if right_slot >= 0 and layout.active == right_slot:
 		left = right - width
 	# A wrapped Label recalculates its minimum height after the width changes.
 	speech.size.x = width
 	speech.size.y = speech.get_minimum_size().y
+	var top := INSET.y
 	var height := maxf(PANEL.y, speech.size.y + INSET.y + READING_FOOTER)
+	if services:
+		# Keep the exit beside the topics as translated commands wrap.
+		var column := right - left
+		if %RoomTopic.visible:
+			var exit_width: float = %LeaveRoom.get_combined_minimum_size().x + services.get_theme_constant("h_separation")
+			%RoomTopic.custom_minimum_size.x = maxf(0.0, column - exit_width)
+		services.size = Vector2(column, 0)
+		$RoomHeader.size = Vector2(column, 0)
+		var gap := FRAME.get_margin(SIDE_TOP)
+		top += $RoomHeader.size.y + gap
+		var message := speech.size.y + gap if speech.visible else 0.0
+		height = maxf(PANEL.y, top + message + services.size.y + SERVICE_MARGIN)
 	for slot in [left_slot, right_slot]:
 		if slot < 0:
 			continue
@@ -245,11 +280,12 @@ func _position_reading_area() -> void:
 		height = maxf(height, INSET.y + FACE.y + CAPTION_GAP + caption.get_size().y + FRAME.get_margin(SIDE_BOTTOM))
 	reading_area = Rect2(READING_MARGIN, size.y - height - FRAME.get_margin(SIDE_BOTTOM),
 			size.x - 2 * READING_MARGIN, height)
-	speech.position = Vector2(left, reading_area.position.y + INSET.y)
+	speech.position = Vector2(left, reading_area.position.y + top)
+	if services:
+		$RoomHeader.position = Vector2(left, reading_area.position.y + INSET.y)
+		services.position = Vector2(left, reading_area.end.y - SERVICE_MARGIN - services.size.y)
 	$Next.position = Vector2(floorf(size.x / 2) - 22, reading_area.end.y - READING_FOOTER + 4)
 	$Next.size = Vector2(44, 28)
-	if facility == "dock":
-		$DockServices.position.y = _origin().y + INSET.y
 
 
 func _caption(slot: int, text: String) -> TextParagraph:
@@ -263,6 +299,13 @@ func _caption(slot: int, text: String) -> TextParagraph:
 	return caption
 
 
+func room_portrait_rect() -> Rect2:
+	var picture := Rect2(reading_area.position + INSET, room_portrait.get_size())
+	if services:
+		picture.position.y = reading_area.end.y - INSET.y - picture.size.y
+	return picture
+
+
 func _draw_backdrop() -> void:
 	draw_style_box(FRAME.trim, Rect2(Vector2.ZERO, size))
 	if illustration:
@@ -274,7 +317,13 @@ func _draw_backdrop() -> void:
 	draw_style_box(FRAME, reading_area)
 	var start := reading_area.position + INSET
 	if room_portrait:
-		draw_texture(room_portrait, start, LISTENING if right_slot == layout.active else Color.WHITE)
+		var picture := room_portrait_rect()
+		draw_texture(room_portrait, picture.position, LISTENING if right_slot == layout.active else Color.WHITE)
+		draw_style_box(FRAME.trim, picture.grow(CAPTION_GAP))
+	if services:
+		var header: Rect2 = $RoomHeader.get_rect()
+		var rule := Vector2(header.position.x, header.end.y + CAPTION_GAP)
+		draw_line(rule, rule + Vector2(header.size.x, 0), Color("#9c693a"))
 	# Retain portrait positions between alternating lines. Only the speaker
 	# is at full brightness, including pauses where the words do not change.
 	for slot in [left_slot, right_slot]:
@@ -296,11 +345,11 @@ func _draw_backdrop() -> void:
 
 
 func _draw() -> void:
+	if services or (on_stage and backdrops.has(facility)):
+		_draw_backdrop()
+		return
 	if not on_stage:
 		draw_style_box(FRAME, Rect2(8, size.y - 144, size.x - 16, 136))
-		return
-	if backdrops.has(facility):
-		_draw_backdrop()
 		return
 	# Anchor the repeating pattern to the original stage across the full width.
 	var stage := Rect2(_origin(), FIELD)

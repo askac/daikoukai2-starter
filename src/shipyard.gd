@@ -12,7 +12,7 @@ enum Work { NEW, USED, REPAIR, SELL, OVERHAUL, RENAME, INDUSTRY, ARMAMENT, FIGUR
 
 # MAIN 0x30522..0x30565 charges for all three deficits together.
 const REPAIR_PER_POINT := 20
-# The native overhaul remains a separate service for the hull ceiling.
+# Only modern rules offer the extra hull ceiling service.
 const OVERHAUL_PER_POINT := 60
 const STANDARD_MATERIAL := 2 # Group 10 designs use the base price (8 + 2 tenths).
 # MAIN 0x3070C, 0x3086C. The armament prices at DS:0892 are indexed
@@ -243,15 +243,17 @@ static func _accepted(story: Dictionary, cost: int, bid: int, credit := 0) -> bo
 	return false
 
 
-static func quote(vessel: Dictionary, work: Work, story: Dictionary, city: Dictionary) -> int:
+static func quote(vessel: Dictionary, work: Work, story: Dictionary, city: Dictionary, modern_rules := false) -> int:
+	if work != Work.SELL and work != Work.REPAIR and not (modern_rules and work == Work.OVERHAUL):
+		return 0
 	var condition: Dictionary = vessel.condition
 	var limit := int(condition.max_hull)
-	var missing := maxi(0, limit - int(condition.hull))
+	var missing := limit - int(condition.hull)
 	if work == Work.SELL:
 		var ship: Dictionary = story.flagship if vessel.slot == 0 else condition
 		return price(story, city, vessel.design.type_id, ship.get("material", STANDARD_MATERIAL)) / 2
 	for key in ["turning", "drive"]:
-		missing += maxi(0, int(vessel.design[key]) - int(condition[key]))
+		missing += int(vessel.design[key]) - int(condition[key])
 	var restored := maxi(0, int(vessel.ceiling) - limit) if work == Work.OVERHAUL else 0
 	return missing * REPAIR_PER_POINT + restored * OVERHAUL_PER_POINT
 
@@ -377,24 +379,19 @@ static func trade_in(story: Dictionary, world: Dictionary, city: Dictionary, slo
 @warning_ignore_restore("integer_division")
 
 
-static func sale_needs_confirmation(vessel: Dictionary) -> bool:
-	return (vessel.slot == 0 or vessel.condition.crew > 0 or Stores.cargo_total(vessel.condition) > 0
-			or Stores.STORES.any(func(field): return vessel.condition[field] > 0))
-
-
 static func service(story: Dictionary, world: Dictionary, slot: int, work: Work, city := {},
-		confirmed := false, successor := -1) -> bool:
-	if work == Work.SELL and city.is_empty():
+		confirmed := false, successor := -1, modern_rules := false) -> bool:
+	if work == Work.SELL and (not confirmed or city.is_empty() or story.get("escorts", {}).is_empty()):
 		return false
 	for vessel in fleet(story, world):
 		if int(vessel.slot) != slot:
 			continue
-		var price := quote(vessel, work, story, city)
+		var price := quote(vessel, work, story, city, modern_rules)
 		if work == Work.SELL:
 			# MAIN 0x2FBAC and 0x305E3..0x306A6. Transfer the flag before
 			# releasing the displaced captain and discarding the old hold.
 			const Management := preload("res://src/fleet_management.gd")
-			if (sale_needs_confirmation(vessel) and not confirmed) or price <= 0 or int(story.gold) > 0xffffffff - price:
+			if price <= 0 or int(story.gold) > 0xffffffff - price:
 				return false
 			if slot == 0:
 				if successor <= 0 or not Management.change_captain(story, world, successor, int(story.flagship.captain_id)):

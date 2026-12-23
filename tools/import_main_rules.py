@@ -287,6 +287,34 @@ def sea_event_layout(data, relocations, ds):
                 warning=ds + operand(data, 0x35301, b'\x8d\x1e'))
 
 
+def replacement_tables(data, ds, nations):
+    # MAIN 0x1C643, 0x1C737 and 0x1C82C select a design by country,
+    # income bracket and a random nibble in a packed word.
+    levels = operand(data, 0x1c676, b'\x83\xfe', byte=True)
+    choices = operand(data, 0x1c6c3, b'\xb8')
+    if (nations != operand(data, 0x1c729, b'\x83\x7e\xf2', byte=True)
+            or levels != 3 or choices != 3):
+        raise ValueError('Unsupported fleet replacement dimensions')
+    groups = []
+    for table, budget in ((0x1c6df, 0x1c65e), (0x1c7d3, 0x1c752), (0x1c8bc, 0x1c847)):
+        start = ds + operand(data, table, b'\x8b\x87')
+        base = operand(data, table + 8, b'\x04', byte=True)
+        divisor = operand(data, budget, b'\xb9')
+        words = struct.unpack_from(f'<{nations * levels}H', data, start)
+        if not divisor or any(word >> (choices * 4) for word in words):
+            raise ValueError('Invalid fleet replacement table')
+        options = [[base + ((word >> (index * 4)) & 15) for index in range(choices)] for word in words]
+        groups.append(dict(divisor=divisor, designs=options))
+    # MAIN 0x1C90B draws the two parts independently from NAME.TBL.
+    size = operand(data, 0x1c95b, b'\xb8')
+    count = operand(data, 0x1c932, b'\xb8')
+    if (size != 13 or operand(data, 0x1c943, b'\xb9') != size * 2 or count != 16
+            or operand(data, 0x1cc96, b'\xb8') != nations - 1):
+        raise ValueError('Unsupported NAME.TBL layout')
+    return dict(groups=groups, bracket=operand(data, 0x1c66e, b'\xb9'),
+                width=size, count=count, people=operand(data, 0x1c9b6, b'\x83\x7e\xfc', byte=True))
+
+
 def world_tables(data, header, relocations, ds):
     # MAIN 1C320 calls target, policy and port selection in this order.
     if [near_target(data, site) for site in (0x1c321, 0x1c325, 0x1c329)] != [0x1bf7d, 0x1c0e6, 0x1c23f]:
@@ -316,6 +344,7 @@ def world_tables(data, header, relocations, ds):
     wind = ds + operand(data, 0xc3ff, b'\x05')
     goods = ds + operand(data, 0x298bf, b'\x8a\x87')
     return dict(national_rules=national, shipyard=shipyard_tables(data, ds), goods_ends=list(data[goods:goods + 10]),
+                replacements=replacement_tables(data, ds, len(selectors)),
                 sea_events=sea_event_layout(data, relocations, ds),
                 wind_factor=[list(data[i:i + 8]) for i in range(wind, wind + 8 * 8, 8)])
 

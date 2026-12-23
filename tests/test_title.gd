@@ -15,6 +15,31 @@ func check_still(art) -> void:
 	art.set_process(processing)
 
 
+func check_cards(art) -> void:
+	var saved: Dictionary = art.cards
+	var names := ["opening", "otto", "catalina", "ernst", "pietro", "ali", "companions", "rivals", "joao", "closing"]
+	for page in names.size():
+		var key: String = names[page]
+		check(saved.has(key), "Missing language key for card " + key)
+		art.cards = {key: "The wind has turned."}
+		art.present(page)
+		check(art.paragraphs.size() == 1 and art.playing, "Wrong prologue card for " + key)
+		if art.BIOGRAPHY.has(key):
+			art.preview(key)
+			check(art.paragraphs.size() == 1 and not art.playing, "Preview lost the caption for " + key)
+		art.present((page + 1) % names.size())
+		check(art.paragraphs.is_empty(), "Previous caption leaked into an untranslated card")
+	art.cards = {"opening": "\n" + "Sail east.\n".repeat(120)}
+	art.present(0)
+	check(art.paragraphs.size() == 1 and art.paragraphs[0].max_lines_visible > 0,
+			"Long narration does not fit the sea band at %s, measured height %s" % [art.size, art.caption_height])
+	check(art.caption_height > 0 and art.caption_height + 2 * art.CARD_GAP <= art.size.y - art._sea_band().end.y,
+			"Narration exceeds the space below the ship illustration")
+	art.cards = saved
+	art.present(art.MENU)
+	check(art.paragraphs.is_empty(), "Title menu retained the last caption")
+
+
 func _run() -> void:
 	session = root.get_node("GameSession")
 	change_scene_to_file("res://src/main.tscn")
@@ -41,6 +66,7 @@ func _run() -> void:
 	check(start.has_focus() and not routes.visible and not art.playing, "Skip must not choose a captain")
 	check(not art.is_processing(), "Ship illustration must be idle on the title menu")
 	await check_still(art)
+	check_cards(art)
 	menu.get_node("%Replay").pressed.emit()
 	for page in range(art.TITLE, art.LAST + 1):
 		check(art.playing and art.is_processing() and art.page == page, "Prologue page order mismatch")

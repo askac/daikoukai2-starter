@@ -72,7 +72,7 @@ func begin(formation: Dictionary, world: Dictionary, story: Dictionary, catalog:
 		push_error("Missing fleet prize data. Rebuild the world materials.")
 		return false
 	items = catalog.items
-	people = catalog.people
+	people = catalog.people.duplicate()
 	var nation := Deployment.Diplomacy.player_nation(world, story)
 	for item_id in Prize.Equipment.carried(story):
 		if item_id < 0 or item_id >= items.size() or not items[item_id].has("name"):
@@ -108,8 +108,6 @@ func begin(formation: Dictionary, world: Dictionary, story: Dictionary, catalog:
 		else:
 			var fleet: Dictionary = world.fleets[ship.fleet]
 			captain = int(story.get("traffic", {}).get(ship.fleet, {}).get("admiral", fleet.admiral))
-			ship.skill = int(fleet.skill)
-			ship.level = int(fleet.level)
 			var roster := Deployment.Traffic.surviving_ships(fleet, story.get("traffic", {}).get(ship.fleet, {}))
 			for record in roster:
 				if int(record.slot) == ship.ship:
@@ -126,7 +124,7 @@ func begin(formation: Dictionary, world: Dictionary, story: Dictionary, catalog:
 					ship.prefer_guns = not ship.flagship and record.sail_only and ship.ammo > 0
 					ship.retreating = not ship.flagship and merchant and int(ship.fleet) / 10 != 6
 					ship.fighting_percent = 25 if record.sail_only else 50
-					multiplier = 3 if record.slot == fleet.ships[0].slot else 2
+					multiplier = 3 if record.slot == 0 else 2
 					if int(ship.side) % 2 == 1:
 						enemy_hull_sum += int(ship.max_hull)
 					break
@@ -134,6 +132,7 @@ func begin(formation: Dictionary, world: Dictionary, story: Dictionary, catalog:
 			return false
 		var person: Dictionary = catalog.people[str(captain)].duplicate()
 		person.merge(story.get("people", {}).get(str(captain), {}), true)
+		people[str(captain)] = person
 		ship.captain = captain
 		ship.signal_flags = 3
 		if not person.has_all(["leadership", "gunnery", "challenge_stat", "service_flags", "loyalty"]):
@@ -147,10 +146,10 @@ func begin(formation: Dictionary, world: Dictionary, story: Dictionary, catalog:
 		ship.captain_level = ship.combat_level
 		if ship.side == 1 and ship.flagship:
 			enemy_admiral_level = ship.captain_level
-		if ship.fleet == "player":
-			ship.level = int(person.sailing_level)
-		if ship.fleet == "player" and not ship.flagship:
+		ship.level = int(person.sailing_level)
+		if ship.fleet != "player" or not ship.flagship:
 			ship.skill = int(person.seamanship)
+		if ship.fleet == "player" and not ship.flagship:
 			ship.captain_stats = person
 		if ship.fleet == "player" and ship.flagship:
 			flagship = ship
@@ -200,7 +199,7 @@ func strengths() -> Vector2i:
 		totals[unit.fleet] = int(totals.get(unit.fleet, 0)) + int(unit.hull)
 	var sides := Vector2i.ZERO
 	for i in plan.sides.size():
-		sides[i % 2] += ((int(totals.get(plan.sides[i], 0)) + 4) / 5) & 255
+		sides[i % 2] += Deployment.Traffic.strength(int(totals.get(plan.sides[i], 0)))
 	return sides
 
 
@@ -606,13 +605,10 @@ func finish_settlement(story: Dictionary, world: Dictionary) -> void:
 				flagship_lost = flagship_lost or unit.flagship
 				continue
 			hull_total += int(unit.hull)
-			var saved := {"crew": int(unit.crew)}
-			for key in Deployment.Traffic.CONDITION:
-				saved[key] = int(unit[key])
-			ships[str(int(unit.ship))] = saved
+			ships[str(int(unit.ship))] = Deployment.Traffic.snapshot(unit)
 		# 0x14DE4..0x14E27 removes fleets whose flagship was lost;
 		# a decisive player duel disbands the participating NPC fleets.
-		state.fleet_status = ((hull_total + 4) / 5) & 255
+		state.fleet_status = Deployment.Traffic.strength(hull_total)
 		if result == RESULTS.duel_won or flagship_lost:
 			ships.clear()
 			var admiral := str(int(state.get("admiral", fleet.admiral)))
@@ -624,7 +620,7 @@ func finish_settlement(story: Dictionary, world: Dictionary) -> void:
 			Event.write_person(story, admiral, "role", 0)
 			Event.write_person(story, admiral, "port", combat.random.below(42))
 			var person: Dictionary = people[admiral]
-			if int(person.service_flags) & 0xc0:
+			if int(story.people[admiral].get("service_flags", person.service_flags)) & 0xc0:
 				Event.write_person(story, admiral, "flags", int(story.people[admiral].get("flags", person.flags)) & ~0x20)
 		if result == RESULTS.surrendered and id == plan.sides[1] and not (int(state.get("flags", fleet.flags)) & 0x40) and int(state.get("order", fleet.order)) != 7:
 			var home_port := int(state.get("home_port", fleet.home_port))

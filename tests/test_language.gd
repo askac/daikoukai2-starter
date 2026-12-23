@@ -2,6 +2,7 @@ extends "res://tests/test_sea_orders.gd"
 
 const Language := preload("res://src/game_language.gd")
 const START := "UI/main/Start/Actions/ChooseCaptain:text"
+const CARD := "UI/main/Artwork:cards/catalina"
 const BACK := "UI/settings_panel/Panel/Margin/Rows/AudioBack:text"
 const GIVEN := "DATA1/3/0/0"
 const CITY := "DATA1/12/0/4"
@@ -65,6 +66,8 @@ func invalid_files() -> void:
 		"[", "[]", '{"bad":{"ja":"","text":""}}', '{"bad":{},"bad":{}}',
 		JSON.stringify({GIVEN: {"ja": "stale", "text": "Other"}}),
 		JSON.stringify({GIVEN: {"ja": original, "text": "%s"}}),
+		JSON.stringify({CARD: {"ja": "Edited", "text": "Captain"}}),
+		JSON.stringify({CARD: {"ja": "", "text": "%s"}}),
 		JSON.stringify({choice: {"ja": lang.template[choice].ja, "text": "Lost option"}}),
 		JSON.stringify({key: {"ja": lang.template[key].ja, "text": "Missing formats"}}),
 		'{"%s":{"ja":"","text":"","text":""}}' % GIVEN,
@@ -105,6 +108,10 @@ func _run() -> void:
 		quit(1)
 		return
 	check(session.change_language(Language.JAPANESE), "Japanese is missing")
+	var extra := "UI/game_menu:@clues/catalina_0_0_home"
+	check(lang.extra_text.has(extra) and not lang.template.has(extra)
+			and lang.ui.game_menu["@clues/catalina_0_0_home"] == lang.extra_text[extra].ja,
+			"Supplemental Japanese guide was missing or merged into the draft template")
 	check(lang.prepare_folder() and lang.files().is_empty(), "The blank template must not become a language")
 	var template := FileAccess.get_file_as_string(lang.directory.path_join(Language.Cache.TEMPLATE))
 	check(JSON.parse_string(template) == lang.template, "Local template does not include all interface and game fields")
@@ -113,6 +120,10 @@ func _run() -> void:
 	write_file("zh-TW.json", JSON.stringify({GIVEN: {"ja": lang.template[GIVEN].ja, "text": "Francis"}}))
 	check(lang.files() == PackedStringArray([Language.CHINESE]), "Only the installed language should be listed")
 	check(session.change_language(Language.CHINESE) and Language.phrases[START] == lang.template[START].ja, "Missing Japanese fallback")
+	check(lang.ui.game_menu["@clues/catalina_0_0_home"] == lang.extra_text[extra]["zh-TW"]
+			and not Language.phrases.has(extra), "Supplemental language did not follow the local selection")
+	check(lang.template[CARD] == {"ja": "", "text": ""} and Language.phrases[CARD] == "",
+			"A translation without cards should keep the original artwork")
 	check(Language.read(Language.ROOT + "scenarios/joao/opening.json").given_name == "Francis",
 			"The Chinese selection did not use the local translation")
 	check(session.change_language(Language.JAPANESE), "Cannot return to Japanese")
@@ -120,6 +131,7 @@ func _run() -> void:
 	for key in [START, BACK, GIVEN, CITY, FIGUREHEAD, "UI/port/Bar/Row/MenuButton:text", "UI/fleet_book:@roles/1"]:
 		edits[key] = lang.template[key].duplicate()
 	edits["DATA1/3/0/13"] = {"ja": "", "text": ""}
+	edits[CARD] = {"ja": "", "text": "Mira Tide\n24, Female\n" + "The beacon went dark. ".repeat(8)}
 	edits[START].text = "Embark"
 	edits[BACK].text = "Return to chart"
 	edits[GIVEN].text = "Marin"
@@ -137,6 +149,14 @@ func _run() -> void:
 		quit(1)
 		return
 	check(current_scene.get_node("%ChooseCaptain").text == "Embark", "Custom interface missing")
+	var art = current_scene.get_node("%Artwork")
+	art.preview("catalina")
+	check(art.cards.catalina == edits[CARD].text and art.paragraphs.size() == 3 and art.paragraphs[2].get_line_count() > 1,
+			"Captain preview did not wrap the translated biography")
+	check(art.caption_height <= art.images["cast-%d" % art.page].get_height(), "Biography exceeds the portrait area")
+	art.preview("otto")
+	check(art.paragraphs.is_empty(), "An untranslated captain should keep the original card")
+	art.present(art.MENU)
 	check(Language.SHIP_LABELS.get_meta("figureheads")[1] == "Sea monster", "Custom ship labels missing")
 	check(current_scene.default_names.joao.given == "Marin" and current_scene.default_names.joao.surname == lang.template["DATA1/3/0/13"].ja,
 			"Missing custom name or Japanese fallback")

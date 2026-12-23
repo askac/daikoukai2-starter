@@ -1,5 +1,7 @@
 extends RefCounted
 
+enum Step { BLOCKED, CLEAR, CLAMPED }
+
 const Language := preload("res://src/game_language.gd")
 const Cartography := preload("res://src/cartography.gd")
 const Duel := preload("res://src/duel.gd")
@@ -11,6 +13,12 @@ const DIRECTORY := "res://assets/generated/world/"
 const HEADINGS := [Vector2i.UP, Vector2i(1, -1), Vector2i.RIGHT, Vector2i(1, 1),
 		Vector2i.DOWN, Vector2i(-1, 1), Vector2i.LEFT, Vector2i(-1, -1)]
 const FRACTIONS := 60
+const HULL_WIDTH := 2 # MAIN 0x3573E requires a square of four water cells.
+const STRIPS := 3 # MAIN 0x35B6E and 0x35CF3 divide the world into three strips.
+# MAIN 0x202CD scans the twelve surrounding positions in DS:A88E order.
+const HARBOR_EDGES := [Vector2i(-1,-2), Vector2i(0,-2), Vector2i(1,-2),
+		Vector2i(-2,-1), Vector2i(-2,0), Vector2i(-2,1), Vector2i(2,-1), Vector2i(2,0),
+		Vector2i(2,1), Vector2i(-1,2), Vector2i(0,2), Vector2i(1,2)]
 const PORT_ON_CHART := 0x10
 const PORT_HIDDEN := 0x20
 const SPYGLASS := 24 # MAIN 0x0C88E, group 17 item ID.
@@ -25,9 +33,14 @@ const AutoCourse := preload("res://src/auto_course.gd")
 var attacker := ""
 var encounter := Encounters.NONE
 var weather_notices: Array[Dictionary] = []
+var flagship_lost := false
+var ports_by_position := {}
+var _last_waypoint := Traffic.Course.NO_POINT
+var _coast_steps := {}
 var world: Dictionary
 var dimensions: Vector2i
 var terrain: PackedByteArray
+var scenery: PackedByteArray
 var climate: PackedByteArray
 
 
@@ -54,6 +67,8 @@ func load_world() -> bool:
 		return false
 	dimensions = Vector2i(int(extent[0]), int(extent[1]))
 	terrain = FileAccess.get_file_as_bytes(DIRECTORY + "terrain.bin")
+	if FileAccess.file_exists(DIRECTORY + "sea-tiles.bin"):
+		scenery = FileAccess.get_file_as_bytes(DIRECTORY + "sea-tiles.bin")
 	climate = FileAccess.get_file_as_bytes(DIRECTORY + "climate.bin")
 	world = data
 	if (dimensions != Cartography.GRID * Cartography.SECTOR or terrain.size() != dimensions.x * dimensions.y
@@ -62,7 +77,31 @@ func load_world() -> bool:
 	if not Encounters.valid_table(self, data.get("sea_events")):
 		push_error("Rebuild the sea event table with tools/import_main_rules.py and tools/import_world.py.")
 		return false
+	# Old world-v1 caches included nonzero padding beyond the declared
+	# node count. Those trailing records have no reciprocal connection.
+	var nodes = data.get("route_nodes", [])
+	if not nodes is Array:
+		return false
+	while not nodes.is_empty():
+		var last: int = nodes.size() - 1
+		if not nodes[last] is Dictionary or not nodes[last].get("links") is Array:
+			return false
+		var connected := false
+		for edge in nodes[last].links:
+			if not edge is Array or edge.size() != 2 or not Traffic._within(edge[0], nodes.size()):
+				return false
+			var neighbor = nodes[int(edge[0])]
+			if not neighbor is Dictionary or not neighbor.get("links") is Array:
+				return false
+			if neighbor.links.any(func(back): return back is Array and back.size() == 2 and back[0] == last):
+				connected = true
+				break
+		if connected:
+			break
+		nodes.pop_back()
+	ports_by_position.clear()
 	for port in data.ports:
+		ports_by_position[Vector2i(port.position[0], port.position[1])] = port
 		if port.has("anchorage"):
 			continue
 		if not is_supply_port(port) and (not port.has("street") or not FileAccess.file_exists(
@@ -74,6 +113,14 @@ func load_world() -> bool:
 			port.anchorage = [cell.x, cell.y]
 			port.fraction = [0, 0]
 	return true
+
+
+func arrival_at(at: Vector2i) -> Dictionary:
+	for offset: Vector2i in HARBOR_EDGES:
+		var city: Dictionary = ports_by_position.get(at + offset, {})
+		if city.has("anchorage"):
+			return city
+	return {}
 
 
 static func is_supply_port(city: Dictionary) -> bool:
@@ -96,11 +143,11 @@ static func chart_port(story: Dictionary, city: Dictionary) -> void:
 
 # MAIN 0x1AA17 keeps the 24-cell watch window inside the current map strip.
 @warning_ignore("integer_division")
-func watch_window(ship: Dictionary) -> Rect2i:
+func watch_window(ship: Dictionary, scroll := Vector2i.ZERO) -> Rect2i:
 	var side := Cartography.SECTOR
-	var strip := dimensions.x / 3
+	var strip := dimensions.x / STRIPS
 	var left := int(ship.x) / strip * strip
-	var start := Vector2i(ship.x, ship.y) - Vector2i.ONE * (side / 2 - 1)
+	var start := Vector2i(ship.x, ship.y) - scroll - Vector2i.ONE * (side / 2 - 1)
 	return Rect2i(start.clamp(Vector2i(left, 0), Vector2i(left + strip, dimensions.y) - Vector2i.ONE * side), Vector2i.ONE * side)
 
 
@@ -167,9 +214,17 @@ func observe(story: Dictionary, ports: Dictionary, villages: Dictionary) -> Dict
 	return {}
 
 
-# MAIN 0x3573E tests all four cells occupied by the hull.
+# MAIN 0x27F1F seeds a projected goal from its northwest tile. The
+# expansion and actual movement still require the whole 2x2 footprint.
+func water_at(cell: Vector2i) -> bool:
+	if cell.y < 0 or cell.y >= dimensions.y:
+		return false
+	var index := cell.y * dimensions.x + posmod(cell.x, dimensions.x)
+	return scenery[index] < 0x34 if scenery.size() == terrain.size() else terrain[index] == 0
+
+
 func can_sail_at(cell: Vector2i) -> bool:
-	if cell.y < 0 or cell.y + 1 >= dimensions.y or terrain.is_empty():
+	if cell.y < 0 or cell.y + HULL_WIDTH > dimensions.y or terrain.is_empty():
 		return false
 	var west := posmod(cell.x, dimensions.x)
 	var east := posmod(west + 1, dimensions.x)
@@ -187,10 +242,9 @@ static func date_at(period: int, periods_per_day: int) -> Dictionary:
 
 @warning_ignore_start("integer_division")
 static func departure_message(story: Dictionary) -> int:
-	var crew := int(story.get("crew", 0))
-	if not story.has("flagship") or crew * Stores.duties(story)[0] / 100 == 0:
+	var days := Stores.provision_days(story)
+	if not story.has("flagship") or days < 0:
 		return 57
-	var days := mini(story.get("water", 0), story.get("food", 0)) / crew
 	if days == 0:
 		return 59
 	if days < 10:
@@ -212,6 +266,14 @@ func start(story: Dictionary, street: String) -> bool:
 	story.voyage = {"x": int(port.anchorage[0]), "y": int(port.anchorage[1]),
 			"fx": int(port.fraction[0]), "fy": int(port.fraction[1]), "days": 0,
 			"wind": 0, "current": 0, "weather_seed": randi()}
+	# MAIN 0x2C008 clears days and heading but keeps the moored position.
+	var berth: Dictionary = story.get("mooring", {})
+	if berth.get("port", -1) == port.id:
+		for key in ["x", "y", "fx", "fy"]:
+			story.voyage[key] = int(berth[key])
+	story.erase("mooring")
+	issue_rations(story)
+	story.voyage.chart_count = story.get("cartography", {}).get("cells", []).size()
 	Cartography.survey(story, Vector2i(story.voyage.x, story.voyage.y))
 	return true
 
@@ -219,6 +281,7 @@ func start(story: Dictionary, street: String) -> bool:
 # MAIN 0x2008F..0x20143. Credit the protagonist first, then occupied roster slots.
 static func credit_arrival(story: Dictionary) -> void:
 	var ship: Dictionary = story.voyage
+	ship.chart_count = story.get("cartography", {}).get("cells", []).size()
 	var days := int(ship.days)
 	# Backing out of a supply port preserves the voyage. Only credit the
 	# increase in its cumulative award if the same voyage later continues.
@@ -255,6 +318,7 @@ static func credit_arrival(story: Dictionary) -> void:
 
 
 func update_weather(story: Dictionary, periods_per_day: int, force: bool) -> void:
+	flagship_lost = false
 	weather_notices.clear()
 	if not force and story.time % 12 != 0:
 		return
@@ -274,7 +338,7 @@ func update_weather(story: Dictionary, periods_per_day: int, force: bool) -> voi
 		var delta := change * (random.below(5) >> 2)
 		ship.wind = (((base >> 3) + delta) & 7) * 8 + strength
 	ship.current = climate[region + regions * 2]
-	Conditions.weather(story, world, base, int(story.time) / periods_per_day, random, weather_notices)
+	flagship_lost = Conditions.weather(story, world, base, int(story.time) / periods_per_day, random, weather_notices)
 	ship.weather_seed = random.state
 
 
@@ -314,9 +378,81 @@ func _speed(story: Dictionary, heading: int) -> int:
 	return 0 if all_sail and wind == 0 else maxi(2, slowest)
 
 
-func velocity(story: Dictionary, heading: int) -> Vector2i:
-	var current := int(story.voyage.current)
-	return HEADINGS[heading] * _speed(story, heading) + HEADINGS[(current >> 3) & 7] * (current & 7)
+# MAIN 0x35AF9 (player) and 0x1F1AE (nearby fleets) retain a partial
+# diagonal step when the full direction fits but just one axis crossed.
+@warning_ignore("integer_division")
+func _move(ship: Dictionary, motion: Vector2i, window := Rect2i()) -> Step:
+	var result := Step.CLEAR
+	var at := Vector2i(ship.x, ship.y)
+	var fractions := Vector2i(ship.fx, ship.fy) + motion
+	var step := Vector2i((Vector2(fractions) / FRACTIONS).floor())
+	var next := at + step
+	var crossing := false
+	if step != Vector2i.ZERO:
+		var strip := dimensions.x / STRIPS
+		var local := window.has_area()
+		var left := window.position.x if local else at.x / strip * strip
+		var right := window.end.x if local else left + strip - HULL_WIDTH + 1
+		if next.x < left or next.x >= right:
+			next = Vector2i(next.x + signi(motion.x), at.y)
+			crossing = true
+		if local and (next.y < window.position.y or next.y >= window.end.y):
+			next = Vector2i(at.x, next.y + signi(motion.y))
+			crossing = true
+		elif not local and (next.y < 0 or next.y > dimensions.y - HULL_WIDTH):
+			next.x = at.x
+			if next.y >= 0 and next.y < dimensions.y:
+				next.y += signi(motion.y)
+				crossing = true
+			else:
+				next.y = at.y
+		next = Vector2i(posmod(next.x, dimensions.x), posmod(next.y, dimensions.y))
+		if not can_sail_at(next):
+			if crossing:
+				# MAIN 0x35E9D restores the old cell after a blocked strip crossing.
+				next = at
+			elif not can_sail_at(at + motion.sign()):
+				return Step.BLOCKED
+			else:
+				next = at
+				result = Step.CLAMPED
+				fractions = fractions.clamp(Vector2i.ZERO, Vector2i.ONE * (FRACTIONS - 1))
+	ship.x = next.x
+	ship.y = next.y
+	ship.fx = posmod(fractions.x, FRACTIONS)
+	ship.fy = posmod(fractions.y, FRACTIONS)
+	return result
+
+
+# MAIN 0x35D80..0x35DE3 and 0x1F48F..0x1F4D4 compute speed once.
+# Retry clockwise, then counterclockwise. Keep the ordered heading.
+func steer(ship: Dictionary, heading: int, speed: int, drift: Vector2i, window := Rect2i()) -> Step:
+	for turn in [0, 1, -1]:
+		var course: Vector2i = HEADINGS[posmod(heading + turn, HEADINGS.size())]
+		var result := _move(ship, course * speed + drift, window)
+		if result != Step.BLOCKED:
+			return result
+	return Step.BLOCKED
+
+
+# Bug fix for MAIN 0x35D2E. A partial clamp reports success and bypasses
+# the normal 0x2887A retry. Only split the turn if distinct steering
+# commands each cycle back to their exact clamped state at this corner.
+func _repeated_clamp(ship: Dictionary, offset: Vector2i, speed: int) -> bool:
+	var at := Vector2i(ship.x, ship.y)
+	if not _coast_steps.has(at):
+		_coast_steps[at] = {"attempts": {}, "repeated": Vector2i.ZERO}
+	var corner: Dictionary = _coast_steps[at]
+	var command := Vector2i(ship.heading, speed)
+	var key := [offset, command, int(ship.current), int(ship.wind), int(ship.passage.error)]
+	if not corner.attempts.has(key):
+		corner.attempts[key] = true
+		return false
+	if corner.repeated == Vector2i.ZERO or corner.repeated == command:
+		corner.repeated = command
+		return false
+	_coast_steps.clear()
+	return true
 
 
 # One headless or controller action advances one original 20-minute sea period.
@@ -328,15 +464,23 @@ func advance(story: Dictionary, heading: int, periods_per_day: int) -> int:
 	var before := Vector2i(ship.x, ship.y) / Cartography.SECTOR
 	if not ship.has("shore_wait") and heading >= 0 and heading < HEADINGS.size():
 		ship.heading = heading
-		var fractions := Vector2i(int(ship.fx), int(ship.fy)) + velocity(story, heading)
-		var position := Vector2i(int(ship.x), int(ship.y))
-		var step := Vector2i(floori(float(fractions.x) / FRACTIONS), floori(float(fractions.y) / FRACTIONS))
-		var next := position + step
-		if can_sail_at(next):
-			ship.x = posmod(next.x, dimensions.x)
-			ship.y = next.y
-			ship.fx = posmod(fractions.x, FRACTIONS)
-			ship.fy = posmod(fractions.y, FRACTIONS)
+		var current := int(ship.current)
+		var drift: Vector2i = HEADINGS[(current >> 3) & 7] * (current & 7)
+		var speed := _speed(story, heading)
+		var at := Vector2i(ship.x, ship.y)
+		var offset := Vector2i(ship.fx, ship.fy)
+		var result := steer(ship, heading, speed, drift)
+		if ship.has("passage") and ship.passage.has("waypoint"):
+			var passage: Dictionary = ship.passage
+			var waypoint := Vector2i(passage.waypoint[0], passage.waypoint[1])
+			if waypoint != _last_waypoint or passage.new_leg:
+				_last_waypoint = waypoint
+				_coast_steps.clear()
+			var cycle := result == Step.CLAMPED and speed > 0 and _repeated_clamp(ship, offset, speed)
+			# Commit the steering error once per period, never during a preview.
+			Traffic._direction(passage, Traffic.course_delta(passage, at, dimensions.x))
+			if result == Step.BLOCKED or cycle:
+				Traffic.Course.retry(self, passage, Traffic.local_window(ship, world.climate_cell, dimensions), at, cycle)
 	var after := Vector2i(ship.x, ship.y)
 	if before != after / Cartography.SECTOR:
 		Cartography.survey(story, after)
@@ -352,9 +496,20 @@ func advance(story: Dictionary, heading: int, periods_per_day: int) -> int:
 
 
 func finish_day(story: Dictionary) -> void:
-	story.voyage.days += 1
 	Market.settle_day(world, story)
 	Event.advance_services(story)
+	finish_sea_day(story)
+
+
+func finish_sea_day(story: Dictionary) -> void:
+	story.voyage.days += 1
+	issue_rations(story)
+	Conditions.daily(story)
+
+
+# MAIN 0x2C025 and 0x1D926 issue food, then water, on departure and
+# at each midnight at sea. The departure issue does not advance the day.
+func issue_rations(story: Dictionary) -> void:
 	# MAIN 0x1D3F5 / 0x1D4A7 divides by 200 while ashore, then adds one.
 	var divisor := 200 if story.voyage.has("shore_wait") else 100
 	# MAIN 0x1D552 uses the receiver's own supplies first, then scans fleet slots.
@@ -386,9 +541,9 @@ func finish_day(story: Dictionary) -> void:
 				morale = maxi(0, morale - 16)
 			affected.morale = morale
 			if morale < 20:
-				var loss := (20 - morale) * int(affected.crew) / 100 + 1
-				affected.crew = maxi(0, int(affected.crew) - loss)
-	Conditions.daily(story)
+				# MAIN 0x1D463 and 0x1D515 pass the receiving slot.
+				var loss := (20 - morale) * int(ship.crew) / 100 + 1
+				ship.crew = maxi(0, int(ship.crew) - loss)
 @warning_ignore_restore("integer_division")
 
 
@@ -399,6 +554,8 @@ func valid_state(candidate: Variant, story := {}) -> bool:
 			"days": 9007199254740991, "weather_seed": 1 << 32, "wind": 256, "current": 256}
 	if candidate.has("heading"):
 		limits.heading = HEADINGS.size()
+	if candidate.has("chart_count"):
+		limits.chart_count = story.get("cartography", {}).get("cells", []).size() + 1 if not story.is_empty() else Cartography.GRID.x * Cartography.GRID.y + 1
 	for key in limits:
 		var value = candidate.get(key)
 		if typeof(value) not in [TYPE_INT, TYPE_FLOAT] or value != floor(value) or value < 0 or value >= limits[key]:
@@ -419,13 +576,13 @@ func valid_state(candidate: Variant, story := {}) -> bool:
 			return false
 		if not Event._natural(candidate.shore_wait) or int(candidate.shore_wait) not in [Shore.WAIT_COAST, Shore.WAIT_DRY, Shore.WAIT_VILLAGE]:
 			return false
-		if world.ports.any(func(port): return port.get("anchorage") == [cell.x, cell.y]):
+		# Existing shore saves may predate the full harbor perimeter.
+		if arrival_at(cell).get("anchorage", []) == [cell.x, cell.y]:
 			return false
 		if candidate.has("shore_direction"):
 			if not Event._in_range(candidate.shore_direction, Shore.EDGES.size()):
 				return false
-			var tiles := FileAccess.get_file_as_bytes(DIRECTORY + "sea-tiles.bin")
-			var choices := Shore.landings(self, candidate, tiles, Shore.villages(story))
+			var choices := Shore.landings(self, candidate, scenery, Shore.villages(story))
 			var landing: Dictionary = choices.get(int(candidate.shore_direction), {})
 			if landing.is_empty() or landing.dry != (candidate.shore_wait == Shore.WAIT_DRY):
 				return false

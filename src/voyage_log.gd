@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Stores := preload("res://src/ship_stores.gd")
 const Event := preload("res://src/scenario_event.gd")
 # MAIN 0x22595 shifts out the oldest of 48 entries. Keep IDs, not rendered lines.
 const LIMIT := 48
@@ -16,9 +17,8 @@ static func record(story: Dictionary, kind: Kind, fields: Dictionary) -> void:
 	story.voyage_log.append(fields)
 
 
-@warning_ignore("integer_division")
 static func depart(story: Dictionary, city: Dictionary) -> void:
-	var days := mini(story.water, story.food) / int(story.crew)
+	var days := Stores.provision_days(story)
 	record(story, Kind.DEPARTURE, {"port": int(city.id), "days": days})
 
 

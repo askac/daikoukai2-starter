@@ -90,6 +90,8 @@ func capture(story: Dictionary, chosen: Dictionary, captain: int, name: String) 
 		var ship := {"source_fleet": chosen.fleet, "source_slot": int(chosen.ship), "name": name,
 				"captain": captain, "crew": mini(int(chosen.crew) / 10, int(chosen.crew_capacity)),
 				"water": 0, "food": 0, "materials": 0, "ammo": 0, "morale": 60}
+		if chosen.has("stock"):
+			ship.stock = chosen.stock.duplicate()
 		var design := Event.ScenarioShips.next_design(story)
 		if design >= Event.ScenarioShips.DESIGN_SLOTS:
 			return false
@@ -140,7 +142,7 @@ static func valid_escorts(world: Dictionary, story: Dictionary) -> bool:
 			return false
 		designs.append(int(design))
 		var spec := Traffic.design(world, ship)
-		if spec.is_empty() or not Traffic.valid_condition(ship, spec) or not Event._in_range(ship.get("crew"), int(spec.crew_capacity) + 1):
+		if spec.is_empty() or not Traffic.valid_condition(ship, spec, true) or not Event._in_range(ship.get("crew"), int(spec.crew_capacity) + 1):
 			return false
 		if not ship.get("name") is String or ship.name.strip_edges().is_empty() or not Event._in_range(ship.get("captain"), 120):
 			return false

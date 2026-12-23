@@ -1,11 +1,19 @@
 extends RefCounted
 
+enum Tracking { NEARBY, SCHEDULED, ARRIVAL }
+
+const Supplies := preload("res://src/ship_stores.gd")
+const Replacements := preload("res://src/fleet_replacements.gd")
+const Encounter := preload("res://src/fleet_encounter.gd")
+const FLEETS_PER_NATION := 10 # MAIN 0x1E80D and 0x37C1B, group 8 slots.
 const Course := preload("res://src/fleet_course.gd")
 const Diplomacy := preload("res://src/naval_diplomacy.gd")
 const FleetRandom := preload("res://src/game_random.gd")
 const Trade := preload("res://src/fleet_trade.gd")
 const Records := preload("res://src/scenario_records.gd")
 const PORT_ORDERS := [0, 1, 2, 9]
+const STRATEGIC_ROUTE := 0x4000 # MAIN 0x37D9D, rebuild from the node table.
+const DIRECT_ROUTE := 0x6000 # MAIN 0x1F457, steer to the recorded position.
 const CONDITION := ["hull", "max_hull", "drive", "turning"]
 const FIGUREHEADS := 10 # MAIN 0x30925..0x3096A and DS:090E.
 const ACTIVE_FLAG := 1 # Fleet header +41 in DATA1.
@@ -31,20 +39,38 @@ static func _enabled(state: Dictionary, fleet: Dictionary) -> bool:
 			not state.ships.is_empty() or (fleet.has("ships") and fleet.ships.is_empty())))
 
 
+static func snapshot(ship: Dictionary) -> Dictionary:
+	var saved := {"crew": int(ship.crew)}
+	for key in CONDITION:
+		saved[key] = int(ship[key])
+	if ship.has("stock"):
+		saved.stock = ship.stock
+	return saved
+
+
+static func _template(fleet: Dictionary, slot: int, saved: Dictionary) -> Dictionary:
+	if saved.has("stock"):
+		return Replacements.ship(slot, saved.stock)
+	for unit in fleet.ships:
+		if unit.slot == slot:
+			return unit
+	return {}
+
+
 static func surviving_ships(fleet: Dictionary, state: Dictionary) -> Array:
 	if not state.has("ships"):
 		return fleet.ships
 	var ships := []
-	for template in fleet.ships:
-		var slot := str(int(template.slot))
-		if state.ships.has(slot):
-			var ship: Dictionary = template.duplicate()
-			ship.merge(state.ships[slot], true)
-			ships.append(ship)
+	var slots: Array = state.ships.keys()
+	slots.sort() # Group 8 has single-digit slots, independent of save order.
+	for key in slots:
+		var ship := _template(fleet, int(key), state.ships[key]).duplicate()
+		ship.merge(state.ships[key], true)
+		ships.append(ship)
 	return ships
 
 
-static func valid_condition(value: Variant, design: Dictionary) -> bool:
+static func valid_condition(value: Variant, design: Dictionary, allow_zero_hull := false) -> bool:
 	if not value is Dictionary:
 		return false
 	var starting_hull := int(design.get("hull", design.max_hull))
@@ -53,14 +79,15 @@ static func valid_condition(value: Variant, design: Dictionary) -> bool:
 		var limit := maxi(starting_hull, int(design.max_hull)) if key == "hull" else int(design[key])
 		if typeof(n) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(n) or n != floor(n) or n < 0 or n > limit:
 			return false
-	if value.hull <= 0 or value.max_hull <= 0:
+	if (value.hull == 0 and not allow_zero_hull) or value.max_hull <= 0:
 		return false
 	if value.hull <= value.max_hull:
 		return true
-	# DATA1 includes ships commissioned above their repair limit. A hit caps
+	# DATA1 includes ships commissioned above their repair limit. Player combat caps
 	# hull at the old limit before it can lower that limit by one.
+	# Fleet exchanges at 0x1ECAC can leave an intermediate hull above it.
 	return starting_hull > design.max_hull and (
-			(value.hull == starting_hull and value.max_hull == design.max_hull)
+			(value.hull <= starting_hull and value.max_hull == design.max_hull)
 			or (value.hull == value.max_hull + 1 and value.hull <= design.max_hull))
 
 
@@ -83,7 +110,13 @@ static func local_window(player: Dictionary, cell: int, dimensions: Vector2i) ->
 	return Rect2i(strip_x + x * block, y * block, cell, cell)
 
 
-static func _speed(ocean, fleet: Dictionary, player: Dictionary, heading: int, ships: Array) -> int:
+static func _speed(ocean, story: Dictionary, admiral: int, heading: int, ships: Array) -> int:
+	var player: Dictionary = story.voyage
+	var id := str(admiral)
+	var base := Encounter.Event.person_defaults(id)
+	var captain: Dictionary = story.get("people", {}).get(id, {})
+	var level := int(captain.get("sailing_level", base.sailing_level))
+	var skill := int(captain.get("seamanship", base.seamanship))
 	var strength := int(player.wind) & 7
 	var diff := absi((int(player.wind) >> 3 & 7) - heading)
 	var slowest := 255
@@ -91,8 +124,8 @@ static func _speed(ocean, fleet: Dictionary, player: Dictionary, heading: int, s
 	for ship in ships:
 		var rig := int(ocean.world.ship_types[int(ship.type_id)].rig)
 		var speed: int = int(ocean.world.wind_factor[diff][rig]) * int(ship.drive) * strength / 150
-		speed = mini(30, speed + int(fleet.level) * speed / 10)
-		speed = mini(40, int(fleet.skill) * speed / 75)
+		speed = mini(30, speed + level * speed / 10)
+		speed = mini(40, skill * speed / 75)
 		if diff >= 3 and diff <= 5:
 			speed = speed * int(ship.turning) / 100
 		slowest = mini(slowest, speed)
@@ -107,6 +140,8 @@ static func _speed(ocean, fleet: Dictionary, player: Dictionary, heading: int, s
 	return slowest
 
 
+# MAIN 0x35793 carries the line error between moves, even between
+# intermediate turns. A new strategic leg initializes it from horizontal span.
 static func _direction(state: Dictionary, delta: Vector2i) -> Vector2i:
 	var span := delta.abs()
 	if state.new_leg:
@@ -124,7 +159,64 @@ static func _direction(state: Dictionary, delta: Vector2i) -> Vector2i:
 @warning_ignore_restore("integer_division")
 
 
+# Both the player's deputy and nearby fleets use MAIN 0x286D1.
+static func local_target(ocean, state: Dictionary, window: Rect2i, at: Vector2i, goal: Vector2i) -> Vector2i:
+	if state.new_leg:
+		state.erase("waypoint")
+		state.erase("blocked_bend")
+		state.erase("approach")
+	elif state.has("approach"):
+		goal = Vector2i(state.approach[0], state.approach[1])
+	if at == goal:
+		return at
+	if state.has("waypoint"):
+		var point := Vector2i(state.waypoint[0], state.waypoint[1])
+		if point != at:
+			return point
+	var next := Course.waypoint(ocean, state, window, at, goal)
+	# 0x2880C compares the actual route point before advancing a slot.
+	# A clipped waypoint alone never means the ship has arrived.
+	if next == Course.NO_POINT or (next == at and not state.has("approach")):
+		return Course.NO_POINT
+	next.x = posmod(next.x, ocean.dimensions.x)
+	state.waypoint = [next.x, next.y]
+	# Reaching the first corner can recreate the exact bend that just
+	# trapped the deputy. Split only that bend at the next corner too.
+	if state.has("blocked_bend"):
+		if state.blocked_bend == state.waypoint:
+			Course.retry(ocean, state, window, at)
+			next = Vector2i(state.waypoint[0], state.waypoint[1])
+		state.erase("blocked_bend")
+	return next
+
+
+@warning_ignore("integer_division")
+static func course_delta(state: Dictionary, at: Vector2i, width: int) -> Vector2i:
+	var delta := Vector2i(state.waypoint[0], state.waypoint[1]) - at
+	delta.x = wrapi(delta.x, -width / 2, width / 2)
+	return delta
+
+
+static func valid_waypoint(ocean, state: Dictionary) -> bool:
+	var err = state.get("error")
+	if (not state.get("new_leg") is bool or typeof(err) not in [TYPE_INT, TYPE_FLOAT]
+			or not is_finite(err) or err != floor(err) or absi(int(err)) > maxi(ocean.dimensions.x, ocean.dimensions.y)):
+		return false
+	for key in ["waypoint", "approach", "blocked_bend"]:
+		if not state.has(key):
+			continue
+		var point = state[key]
+		if (not point is Array or point.size() != 2 or not _within(point[0], ocean.dimensions.x)
+				or not _within(point[1], ocean.dimensions.y)):
+			return false
+		if key in ["approach", "blocked_bend"] and not ocean.can_sail_at(Vector2i(point[0], point[1])):
+			return false
+	return true
+
+
 static func _arrive(ocean, state: Dictionary, fleet: Dictionary, story: Dictionary) -> void:
+	state.erase("waypoint")
+	state.erase("approach")
 	# MAIN 0x1E4C7 resolves return order zero through the port in header +28.
 	if int(state.get("order", fleet.order)) not in PORT_ORDERS:
 		# A patrol or pursuit remains at sea on reaching its destination.
@@ -140,8 +232,12 @@ static func _arrive(ocean, state: Dictionary, fleet: Dictionary, story: Dictiona
 		_start_port_wait(story, state)
 
 
+static func _dispatch_random(story: Dictionary, state: Dictionary) -> FleetRandom:
+	return FleetRandom.new(int(state.get("dispatch_seed", story.get("voyage", {}).get("weather_seed", story.time))))
+
+
 static func _start_port_wait(story: Dictionary, state: Dictionary) -> void:
-	var rng := FleetRandom.new(int(state.get("dispatch_seed", story.get("voyage", {}).get("weather_seed", story.time))))
+	var rng := _dispatch_random(story, state)
 	state.port_wait = 7 + rng.below(8) # MAIN 0x1E524 draws 8..15 and ticks once on arrival.
 	state.dispatch_seed = rng.state
 
@@ -157,7 +253,7 @@ static func approach(ocean, point: Vector2i) -> Vector2i:
 # MAIN 0x37C10 limits departures by national fleet slot, while 0x3803E
 # takes a nibble from the country's policy word for the same slot group.
 static func _dispatch_group(slot: int) -> Vector2i:
-	match slot % 10:
+	match slot % FLEETS_PER_NATION:
 		1, 2, 3, 4: return Vector2i(1, 4)
 		5, 6: return Vector2i(5, 6)
 	return Vector2i(7, 9)
@@ -171,7 +267,7 @@ static func _target_slot(world: Dictionary, story: Dictionary, home: int, order:
 	# MAIN 0x37EDE..0x37FD5. Target 7 substitutes the player's nation
 	# before the policy selects a fleet. A negative slot requests the player.
 	if order == 8:
-		return home * 10 + 1 + rng.below(4)
+		return home * FLEETS_PER_NATION + 1 + rng.below(4)
 	if order == 4:
 		return -1
 	var faction := Diplomacy.target_nation(world, story, home)
@@ -179,16 +275,20 @@ static func _target_slot(world: Dictionary, story: Dictionary, home: int, order:
 		3, 7: return -1
 		4, 8:
 			if int(story.get("rank", 0)) > 2:
-				return faction * 10 + rng.below(5)
-			return faction * 10 + 1 + rng.below(4)
-		5: return faction * 10 + 5 + rng.below(2)
-		6: return 61 + rng.below(9)
+				return faction * FLEETS_PER_NATION + rng.below(5)
+			return faction * FLEETS_PER_NATION + 1 + rng.below(4)
+		5: return faction * FLEETS_PER_NATION + 5 + rng.below(2)
+		6: return Diplomacy.STATELESS * FLEETS_PER_NATION + 1 + rng.below(FLEETS_PER_NATION - 1)
 	return -1
 
 
-# MAIN 0x380DE and 0x1C5FD restore the hull byte even on opening
-# ships that started above their repair limit, then sum surviving hulls.
+# MAIN 0x1C5FD stores one byte after rounding the surviving hulls up.
 @warning_ignore("integer_division")
+static func strength(total: int) -> int:
+	return ((total + 4) / 5) & 255
+
+
+# MAIN 0x380DE also resets ships commissioned above their repair limit.
 static func _repair(fleet: Dictionary, state: Dictionary) -> void:
 	var ships: Array = surviving_ships(fleet, state)
 	var total := 0
@@ -199,12 +299,23 @@ static func _repair(fleet: Dictionary, state: Dictionary) -> void:
 	if changed:
 		state.ships = {}
 		for ship in ships:
-			var saved := {"crew": int(ship.crew)}
-			for key in CONDITION:
-				saved[key] = int(ship[key])
+			var saved := snapshot(ship)
 			saved.hull = saved.max_hull
 			state.ships[str(int(ship.slot))] = saved
-	state.fleet_status = ((total + 4) / 5) & 255
+	state.fleet_status = strength(total)
+
+
+static func _quota_full(world: Dictionary, story: Dictionary, slot: int, group: Vector2i) -> bool:
+	var sailing := 0
+	for member in range(group.x, group.y + 1):
+		var key := str(slot - slot % FLEETS_PER_NATION + member)
+		if not world.fleets.has(key):
+			continue
+		var design: Dictionary = world.fleets[key]
+		var other: Dictionary = story.traffic.get(key, initial(design))
+		if active(other, design) and other.leg < other.get("course", design.course).size():
+			sailing += 1
+	return sailing >= (2 if group.x == 1 else 1)
 
 
 static func _port_dispatch(ocean, story: Dictionary, slot: int, fleet: Dictionary, state: Dictionary, street: String) -> void:
@@ -236,14 +347,7 @@ static func _port_dispatch(ocean, story: Dictionary, slot: int, fleet: Dictionar
 		state.order = 0
 		state.target = target
 	var group := _dispatch_group(slot)
-	var sailing := 0
-	for member in range(group.x, group.y + 1):
-		var key := str(slot - slot % 10 + member)
-		var design: Dictionary = ocean.world.fleets[key]
-		var other: Dictionary = story.traffic.get(key, initial(design))
-		if active(other, design) and other.leg < other.get("course", design.course).size():
-			sailing += 1
-	if sailing >= (2 if group.x == 1 else 1) and not int(state.get("flags", fleet.flags)) & SCENARIO_FLAG:
+	if _quota_full(ocean.world, story, slot, group) and not int(state.get("flags", fleet.flags)) & SCENARIO_FLAG:
 		state.port_wait = RETRY_DAYS
 		return
 	var at := Vector2i(state.x, state.y)
@@ -285,61 +389,118 @@ static func _port_dispatch(ocean, story: Dictionary, slot: int, fleet: Dictionar
 		state.port_wait = RETRY_DAYS
 		return
 	state.merge({"x": coast.x, "y": coast.y, "destination_x": int(destination[0]), "destination_y": int(destination[1]),
-			"route_cursor": 0x4000, "order": order, "target": target, "course": course, "leg": 0,
+			"route_cursor": STRATEGIC_ROUTE, "order": order, "target": target, "course": course, "leg": 0,
 			"new_leg": true, "error": 0}, true)
 	state.erase("port_wait")
 	state.erase("berth")
 
 
-static func _follow(ocean, story: Dictionary, fleet: Dictionary, state: Dictionary, street: String) -> void:
+static func _at_destination(state: Dictionary, fleet: Dictionary) -> bool:
+	return (state.x == state.get("destination_x", fleet.destination[0])
+			and state.y == state.get("destination_y", fleet.destination[1]))
+
+
+# MAIN 0x1F3F8 checks the recorded destination after contact. Only
+# distant fleets use the scheduled draw at 0x1EA6A.
+static func _follow(ocean, story: Dictionary, fleet: Dictionary, state: Dictionary,
+		phase: Tracking, window: Rect2i, street := "") -> void:
 	var order := int(state.get("order", fleet.order))
-	if not state.has("dispatch_seed") or order not in [4, 5, 6, 8]:
+	if phase == Tracking.ARRIVAL and order == 4:
+		# MAIN 0x1E707, a distant patrol may return on arrival.
+		var rng := _dispatch_random(story, state)
+		var recall := rng.below(10) == 0
+		state.dispatch_seed = rng.state
+		if recall:
+			_return_home(ocean.world, fleet, state)
 		return
-	var target := int(state.target)
+	if order not in [5, 6, 7, 8, 10]:
+		return
+	var target := int(state.get("target", fleet.return_port))
 	var destination: Array = []
 	if target == int(story.flagship.captain_id):
 		destination = [story.voyage.x, story.voyage.y] if story.has("voyage") else ocean.harbor(street).get("position", [])
 	else:
-		for id in ocean.world.fleets:
+		var id := str(Encounter.assigned(story, target))
+		if ocean.world.fleets.has(id):
 			var design: Dictionary = ocean.world.fleets[id]
 			var other: Dictionary = story.traffic.get(id, {})
-			if int(other.get("admiral", design.admiral)) != target:
-				continue
-			if active(story.traffic.get(id, initial(design)), design) and (order == 8 or not other.has("port_wait")):
+			if active(other, design):
 				destination = [other.get("x", design.position[0]), other.get("y", design.position[1])]
-			break
+	var cursor := STRATEGIC_ROUTE
 	if destination.is_empty():
-		order = 0
-		target = int(state.get("home_port", fleet.home_port))
-		destination = ocean.world.ports[target].position
-	if destination == [state.destination_x, state.destination_y] and order == state.order:
+		# 0x1EF40 / 0x1EAA3 recall an unassigned target's pursuer.
+		_return_home(ocean.world, fleet, state)
 		return
-	var course := Course.plot(ocean.world, Vector2i(state.x, state.y), Vector2i(destination[0], destination[1]))
+	if phase == Tracking.NEARBY and not _at_destination(state, fleet):
+		return
+	if window.has_point(Vector2i(state.x, state.y)):
+		cursor = DIRECT_ROUTE # MAIN 0x1F447 / 0x1E7CB.
+	elif phase == Tracking.SCHEDULED:
+		var rng := _dispatch_random(story, state)
+		var refresh := rng.below(4) == 0
+		state.dispatch_seed = rng.state
+		if not refresh:
+			return
+	_retarget(ocean.world, state, order, target, destination, cursor)
+
+
+static func _return_home(world: Dictionary, fleet: Dictionary, state: Dictionary) -> void:
+	var home := int(state.get("home_port", fleet.home_port))
+	_retarget(world, state, 0, home, world.ports[home].position, STRATEGIC_ROUTE)
+
+
+static func _retarget(world: Dictionary, state: Dictionary, order: int, target: int, destination: Array, cursor: int) -> void:
+	var course := [destination] if cursor == DIRECT_ROUTE else Course.plot(world,
+			Vector2i(state.x, state.y), Vector2i(destination[0], destination[1]))
 	if not course.is_empty():
 		state.merge({"order": order, "target": target, "destination_x": int(destination[0]), "destination_y": int(destination[1]),
-				"course": course, "leg": 0, "error": 0, "new_leg": true}, true)
+				"route_cursor": cursor, "course": course, "leg": 0, "error": 0, "new_leg": true}, true)
+
+
+# Older saves reference fleet.course by index. Keep that list stable
+# once underway, and plan new departures with MAIN's four-slot refills.
+static func _opening_course(world: Dictionary, fleet: Dictionary, state: Dictionary) -> void:
+	if state.leg != 0 or state.has("course") or fleet.course.size() <= Course.ROUTE_SLOTS:
+		return
+	if not fleet.has("opening_course"):
+		var start := Vector2i(fleet.position[0], fleet.position[1])
+		var end := Vector2i(fleet.destination[0], fleet.destination[1])
+		fleet.opening_course = Course.plot(world, start, end)
+	if not fleet.opening_course.is_empty():
+		state.course = fleet.opening_course
 
 
 # MAIN 0x1F673 assigns one distant slot per period. A waypoint outside the
 # local window is traversed in one update. An inbound ship enters at its edge.
 @warning_ignore_start("integer_division")
-static func advance_distant(ocean, story: Dictionary, slot: int, window: Rect2i, street := "") -> void:
+static func advance_distant(ocean, story: Dictionary, slot: int, window: Rect2i, street := "", end_period := -1) -> void:
 	var id := str(slot)
 	if not ocean.world.fleets.has(id):
 		return
 	var fleet: Dictionary = ocean.world.fleets[id]
 	var state: Dictionary = story.traffic[id] if story.traffic.has(id) else initial(fleet)
 	var here := Vector2i(state.x, state.y)
-	if not active(state, fleet):
+	# MAIN 0x1EF86 skips nearby ships, including those moored.
+	if not active(state, fleet) or window.has_point(here):
+		return
+	if state.get("admiral", fleet.admiral) == story.get("flagship", {}).get("captain_id", -1):
+		return
+	# MAIN 0x1F5FF advances the clock before 0x1F673 runs the distant slot.
+	var period := slot + 1 if end_period < 0 else end_period
+	if state.leg < state.get("course", fleet.course).size():
+		_opening_course(ocean.world, fleet, state)
+		_follow(ocean, story, fleet, state, Tracking.SCHEDULED, window, street)
+	Encounter.reconsider(ocean, story, slot, state, period)
+	if Encounter.contact(ocean, story, slot, state, window, period, false):
+		story.traffic[id] = state
 		return
 	if state.leg >= state.get("course", fleet.course).size():
 		_port_dispatch(ocean, story, slot, fleet, state, street)
 		if state.has("dispatch_seed"):
 			story.traffic[id] = state
-		return
-	_follow(ocean, story, fleet, state, street)
-	if window.has_point(here):
-		return
+		if state.leg >= state.get("course", fleet.course).size():
+			return
+	here = Vector2i(state.x, state.y) # MAIN 0x1EFED moves on departure.
 	while state.leg < state.get("course", fleet.course).size():
 		var pair: Array = state.get("course", fleet.course)[int(state.leg)]
 		var target := Vector2i(pair[0], pair[1])
@@ -361,9 +522,8 @@ static func advance_distant(ocean, story: Dictionary, slot: int, window: Rect2i,
 				var across: int = 1 - axis
 				if next[axis] >= window.position[axis] and next[axis] < window.end[axis]:
 					continue
-				var edge: int = window.position[axis] if next[axis] < window.position[axis] else window.end[axis] - 2
-				next[across] += (target[across] - next[across]) * (edge - next[axis]) / (target[axis] - next[axis])
-				next[axis] = edge
+				var edge: int = window.position[axis] if next[axis] < window.position[axis] else window.end[axis] - ocean.HULL_WIDTH
+				next = Course.clip_to_edge(next, target, axis, edge)
 				if window.has_point(next) and not ocean.can_sail_at(next):
 					for v in range(window.position[across], window.end[across] - 1):
 						next[across] = v
@@ -379,6 +539,9 @@ static func advance_distant(ocean, story: Dictionary, slot: int, window: Rect2i,
 		break
 	if state.leg == state.get("course", fleet.course).size():
 		_arrive(ocean, state, fleet, story)
+		# 0x1E6EC always checks a distant fleet's last sighting again.
+		if _at_destination(state, fleet):
+			_follow(ocean, story, fleet, state, Tracking.ARRIVAL, window, street)
 	story.traffic[id] = state
 @warning_ignore_restore("integer_division")
 
@@ -390,86 +553,63 @@ static func advance(ocean, story: Dictionary, periods_per_day: int) -> String:
 	var window := local_window(player, ocean.world.climate_cell, ocean.dimensions)
 	var attacker := ""
 	var due := int(story.time) % periods_per_day
-	var arrived_on_schedule := false
 	for id in ocean.world.fleets:
 		var fleet: Dictionary = ocean.world.fleets[id]
 		var state: Dictionary = story.traffic[id] if story.traffic.has(id) else initial(fleet)
 		var position := Vector2i(state.x, state.y)
-		if not active(state, fleet) or not window.has_point(position) or state.leg >= state.get("course", fleet.course).size():
+		if not window.has_point(position) and state.erase("waypoint"):
+			state.erase("approach")
+			state.new_leg = true
+		if not active(state, fleet) or state.get("admiral", fleet.admiral) == story.flagship.captain_id:
+			continue
+		# MAIN 0x1F3A6 ticks every moored fleet at sea midnight,
+		# before checking whether it is inside the local window.
+		if due == 0 and state.leg >= state.get("course", fleet.course).size():
+			_port_dispatch(ocean, story, int(id), fleet, state, "")
+			story.traffic[id] = state
+			position = Vector2i(state.x, state.y)
+		if not window.has_point(position) or state.leg >= state.get("course", fleet.course).size():
 			continue
 		story.traffic[id] = state
+		_opening_course(ocean.world, fleet, state)
 		var order := int(state.get("order", fleet.order))
-		var chasing: bool = order in [5, 6, 7, 8, 10] and int(state.get("target", fleet.return_port)) == story.flagship.captain_id
-		if order == 4 or chasing:
-			var target := Vector2i(player.x, player.y)
-			if target == position and (order == 4 or order in [5, 6, 7]):
-				var period := int(story.time) % periods_per_day
-				if order == 4:
-					state.order = 5
-					state.target = int(story.flagship.captain_id)
-				# MAIN 0x1EEDF requires the same cell. 0x1EB3F admits 06:00..17:40.
-				if period >= 18 and period < 54:
-					if int(state.get("flags", fleet.flags)) & SCENARIO_FLAG or int(story.get("rank", 0)) > 0:
-						if attacker.is_empty():
-							attacker = id
-					else:
-						var home_port := int(state.get("home_port", fleet.home_port))
-						var home: Array = ocean.world.ports[home_port].position
-						var course := Course.plot(ocean.world, position, Vector2i(home[0], home[1]))
-						if course.is_empty():
-							continue
-						state.order = 0
-						state.target = home_port
-						state.course = course
-						state.leg = 0
-						state.new_leg = true
-				continue
-			if chasing and (state.get("destination_x") != target.x or state.get("destination_y") != target.y):
-				var course := Course.plot(ocean.world, position, target)
-				if course.is_empty():
-					continue
-				state.destination_x = target.x
-				state.destination_y = target.y
-				state.course = course
-				state.leg = 0
-				state.new_leg = true
+		var pursuing_player: bool = order in [5, 6, 7] and int(state.get("target", fleet.return_port)) == story.flagship.captain_id
+		if (order == 4 or pursuing_player) and position == Vector2i(player.x, player.y):
+			if order == 4:
+				state.order = 5
+			# MAIN 0x1EEDF requires the same cell. 0x1EB3F admits 06:00..17:40.
+			if Encounter.daylight(due):
+				if int(state.get("flags", fleet.flags)) & SCENARIO_FLAG or int(story.get("rank", 0)) > 0:
+					if attacker.is_empty():
+						attacker = id
+				else:
+					_return_home(ocean.world, fleet, state)
+			continue
+		if Encounter.contact(ocean, story, int(id), state, window, due, true):
+			continue
+		_follow(ocean, story, fleet, state, Tracking.NEARBY, window)
 		while state.leg < state.get("course", fleet.course).size():
 			var point: Array = state.get("course", fleet.course)[int(state.leg)]
 			var target := Vector2i(point[0], point[1])
-			if state.leg == state.get("course", fleet.course).size() - 1 and not ocean.can_sail_at(target):
-				for offset: Vector2i in APPROACHES:
-					if ocean.can_sail_at(target + offset):
-						target += offset
-						break
+			target = local_target(ocean, state, window, position, target)
+			if target == Course.NO_POINT:
+				break
 			if position == target:
 				state.leg += 1
 				state.new_leg = true
 				if state.leg == state.get("course", fleet.course).size():
 					_arrive(ocean, state, fleet, story)
-					arrived_on_schedule = arrived_on_schedule or (int(id) == due and state.has("port_wait"))
 					break
 				continue
-			var delta := target - position
-			var width: int = ocean.dimensions.x
-			delta.x = wrapi(delta.x, -floori(width / 2.0), ceili(width / 2.0))
+			var delta := course_delta(state, position, ocean.dimensions.x)
 			var heading: int = ocean.HEADINGS.find(_direction(state, delta))
 			state.heading = heading
-			var speed := _speed(ocean, fleet, player, heading, surviving_ships(fleet, state))
-			for turn in [0, 1, -1]:
-				var velocity: Vector2i = ocean.HEADINGS[posmod(heading + turn, 8)] * speed
-				var frac := Vector2i(state.fx, state.fy) + velocity
-				var unit: int = ocean.FRACTIONS
-				var next := position + Vector2i(floori(float(frac.x) / unit), floori(float(frac.y) / unit))
-				if ocean.can_sail_at(next):
-					state.x = posmod(next.x, width)
-					state.y = next.y
-					state.fx = posmod(frac.x, unit)
-					state.fy = posmod(frac.y, unit)
-					break
+			var speed := _speed(ocean, story, int(state.get("admiral", fleet.admiral)), heading, surviving_ships(fleet, state))
+			if ocean.steer(state, heading, speed, Vector2i.ZERO, window) == ocean.Step.BLOCKED:
+				Course.retry(ocean, state, window, position)
 			break
 
-	if not arrived_on_schedule:
-		advance_distant(ocean, story, due, window)
+	advance_distant(ocean, story, due, window)
 	return attacker
 
 
@@ -515,9 +655,7 @@ static func valid(ocean, states: Variant) -> bool:
 			var value = state.get(key)
 			if typeof(value) not in [TYPE_INT, TYPE_FLOAT] or value != floor(value) or value < 0 or value >= limits[key]:
 				return false
-		var err = state.get("error")
-		if (not state.get("new_leg") is bool or typeof(err) not in [TYPE_INT, TYPE_FLOAT]
-				or err != floor(err) or absi(int(err)) > maxi(ocean.dimensions.x, ocean.dimensions.y)):
+		if not valid_waypoint(ocean, state):
 			return false
 		var field_limits := {"target": 256, "order": 11, "admiral": 256, "home_port": ocean.world.get("ports", []).size(),
 				"fleet_status": 256, "route_cursor": 65536, "cargo_type": 256, "cargo_quantity": 65536,
@@ -527,8 +665,13 @@ static func valid(ocean, states: Variant) -> bool:
 				return false
 		if state.has("dispatch_seed") and not _within(state.dispatch_seed, 0x100000000):
 			return false
-		if state.has("port_wait") and (not _within(state.port_wait, 16) or state.port_wait == 0 or not state.has("dispatch_seed") or state.leg != state.get("course", fleet.course).size()):
-			return false
+		if state.has("port_wait"):
+			if not _within(state.port_wait, 16) or state.port_wait == 0 or not state.has("dispatch_seed"):
+				return false
+			# 0x37DD0 can also defer an escort already at sea.
+			if state.leg != state.get("course", fleet.course).size() and not (state.port_wait == RETRY_DAYS
+					and state.get("order") == 0 and state.get("target") == state.get("home_port", fleet.home_port)):
+				return false
 		if state.has("berth") and (not _within(state.berth, ocean.world.ports.size()) or state.get("order") != 0
 				or state.get("target") != state.get("home_port", fleet.home_port) or state.get("port_wait", 16) > RETRY_DAYS):
 			return false
@@ -541,20 +684,18 @@ static func valid(ocean, states: Variant) -> bool:
 		if state.has("ships"):
 			if not state.ships is Dictionary:
 				return false
-			var found := 0
-			for ship in fleet.ships:
-				var slot := str(int(ship.slot))
-				if not state.ships.has(slot):
-					continue
+			for slot in state.ships:
 				var saved = state.ships[slot]
-				if not valid_condition(saved, ship) or saved.size() != CONDITION.size() + 1:
+				if (not slot is String or not slot.is_valid_int() or str(int(slot)) != slot
+						or not _within(int(slot), Supplies.FLEET_SLOTS) or not saved is Dictionary
+						or saved.size() != CONDITION.size() + 1 + int(saved.has("stock"))):
+					return false
+				var ship := _template(fleet, int(slot), saved)
+				if ship.is_empty() or not valid_condition(saved, ship):
 					return false
 				var crew = saved.get("crew")
 				if typeof(crew) not in [TYPE_INT, TYPE_FLOAT] or crew != floor(crew) or crew <= 0 or crew > ship.crew:
 					return false
-				found += 1
-			if found != state.ships.size():
-				return false
 		if not _enabled(state, fleet):
 			continue
 		if int(state.get("order", fleet.order)) in PORT_ORDERS and int(state.get("target", fleet.return_port)) >= ocean.world.ports.size():
@@ -604,6 +745,8 @@ static func design(world: Dictionary, ship: Dictionary) -> Dictionary:
 	if not _within(ship.get("figurehead", 0), FIGUREHEADS + 1):
 		return {}
 	var spec := {}
+	if ship.has("stock") and not ship.has("source_fleet"):
+		return {}
 	if ship.has("type_id") and not ship.has("source_fleet"):
 		var id = ship.type_id
 		if typeof(id) not in [TYPE_FLOAT, TYPE_INT] or id != floor(id) or id < 0 or id >= world.ship_types.size():
@@ -627,11 +770,12 @@ static func design(world: Dictionary, ship: Dictionary) -> Dictionary:
 		if ship.has("scripted_hull") or ship.has("scripted_max_hull") or ship.has("material"):
 			return {} # Captured ships use the hull limits of their fleet template.
 		var fleet: Dictionary = world.fleets.get(ship.get("source_fleet", ""), {})
-		for unit in fleet.get("ships", []):
-			if unit.slot == ship.get("source_slot"):
-				spec = world.ship_types[int(unit.type_id)].duplicate()
-				spec.merge(unit, true)
-				break
+		if fleet.is_empty() or not _within(ship.get("source_slot"), Supplies.FLEET_SLOTS):
+			return {}
+		var unit := _template(fleet, int(ship.source_slot), ship)
+		if not unit.is_empty():
+			spec = world.ship_types[int(unit.type_id)].duplicate()
+			spec.merge(unit, true)
 	if spec.is_empty():
 		return {}
 	if ship.has("guns"):

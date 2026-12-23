@@ -1,5 +1,7 @@
 extends PanelContainer
 
+signal closed
+
 const Voyage := preload("res://src/voyage.gd")
 const Event := preload("res://src/scenario_event.gd")
 const Contracts := preload("res://src/navigator_contract.gd")
@@ -22,7 +24,7 @@ var world: Dictionary
 var elsewhere: bool
 var proposal := {}
 var contact: Contact
-@onready var tavern_leave: String = $Rows/Leave.text
+@onready var tavern_leave: String = %MapBack.text if has_node("%MapBack") else $GamesPanel/Back.text
 @onready var crew_amount: String = $Rows/AmountLabel.text
 
 
@@ -32,13 +34,29 @@ func _ready() -> void:
 	$Rows/People.item_selected.connect(func(_index): _describe_candidate())
 	$Rows/People.item_activated.connect(func(_index): _focus_order())
 	$Rows/Work.item_selected.connect(_choose_work)
-	$Contact.closed.connect(_return_to_work)
-	$GamesPanel.closed.connect(_return_to_work)
+	$Rows/Work.resized.connect(_fit_commands)
+	$Rows/Work.visibility_changed.connect(_fit_commands)
+	$Contact.closed.connect(_close_activity)
+	$GamesPanel.closed.connect(_close_activity)
 	$Rows/Quantity.setup($Rows/Hire, $Rows/Maximum, _focus_list)
 	$Rows/Quantity.value_changed.connect(func(_amount): _preview())
 	$Rows/Hire.pressed.connect(_apply)
 	$Rows/Interview/Drink.pressed.connect(_interview.bind(true))
 	$Rows/Interview/Information.pressed.connect(_interview.bind(false))
+
+
+func _fit_commands() -> void:
+	# Grow above the ledger so wrapping keeps both columns and their translation paths intact.
+	var work: HFlowContainer = $Rows/Work
+	var extra := maxf(0.0, work.size.y - $Rows/Leave.size.y) if work.is_visible_in_tree() else 0.0
+	var shift := extra + offset_top
+	if is_zero_approx(shift):
+		return
+	offset_top = -extra
+	for field: Control in $Rows.get_children():
+		if field not in [work, $Rows/Leave, $Rows/Inn]:
+			field.offset_top += shift
+			field.offset_bottom += shift
 
 
 @warning_ignore("integer_division")
@@ -118,6 +136,12 @@ func _return_to_work() -> void:
 	$Rows/Work.select(Work.TOAST if $Rows/Work.is_item_disabled(Work.HIRE) else Work.HIRE)
 	_select($Rows/Vessel.selected)
 	$Rows/Work.focus_selection()
+
+
+func _close_activity() -> void:
+	hide()
+	$Rows.show()
+	closed.emit()
 
 
 func _add_ship(ship: Dictionary, slot: String, capacity: int) -> void:

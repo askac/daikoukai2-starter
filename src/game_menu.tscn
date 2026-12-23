@@ -1,8 +1,15 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://src/game_menu.gd" id="menu"]
 [ext_resource type="PackedScene" path="res://src/settings_panel.tscn" id="settings"]
 [ext_resource type="Theme" path="res://src/port_chrome.tres" id="chrome"]
+
+[ext_resource type="Script" path="res://src/ui/instrument_plate.gd" id="plate"]
+[ext_resource type="Theme" path="res://src/ui/port_buttons.tres" id="buttons"]
+
+[sub_resource type="StyleBox" id="Face"]
+script = ExtResource("plate")
+studs = true
 
 [sub_resource type="SystemFont" id="Font"]
 font_names = PackedStringArray("Microsoft JhengHei", "Noto Sans CJK TC", "PingFang TC")
@@ -13,12 +20,28 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 theme = ExtResource("chrome")
 script = ExtResource("menu")
+metadata/less = "ヒントに戻る"
+metadata/supplies = "全船の水と食料　あと %d 日分"
+metadata/crew = "操船に必要な水夫が足りない船があります。配分を確認しましょう。"
+metadata/refill = "水か食料が全員の１日分に足りません。補給しましょう。"
+metadata/waters = "船体が入る隣の海域　%s"
+metadata/day = "航海日数　%d ／ %d 日"
+metadata/fame = "%s　%d ／ %d　あと %d"
+metadata/ready = "%s　%d ／ %d　達成"
+metadata/bearings = PackedStringArray("北", "北東", "東", "南東", "南", "南西", "西", "北西")
+metadata/restart = "航海 %d 日目　再出港して %d 日目を迎えましょう。"
+metadata/allies = "オスマン同盟港　%d ／ %d 港"
+metadata/cash = "所持金　%d ／ %d　あと %d"
+metadata/fame_names = {}
+metadata/clues = {}
+metadata/steps = {}
 
 [node name="Commands" type="PanelContainer" parent="."]
 visible = false
 custom_minimum_size = Vector2(216, 0)
 
 [node name="Rows" type="VBoxContainer" parent="Commands"]
+theme = ExtResource("buttons")
 theme_override_constants/separation = 6
 
 [node name="Heading" type="Label" parent="Commands/Rows"]
@@ -30,6 +53,12 @@ text = "システム"
 unique_name_in_owner = true
 theme_override_fonts/font = SubResource("Font")
 text = "環境設定"
+
+[node name="Guide" type="Button" parent="Commands/Rows"]
+unique_name_in_owner = true
+visible = false
+theme_override_fonts/font = SubResource("Font")
+text = "次の一歩"
 
 [node name="Save" type="Button" parent="Commands/Rows"]
 unique_name_in_owner = true
@@ -56,6 +85,7 @@ visible = false
 custom_minimum_size = Vector2(216, 0)
 
 [node name="Rows" type="VBoxContainer" parent="Confirm"]
+theme = ExtResource("buttons")
 theme_override_constants/separation = 6
 
 [node name="Heading" type="Label" parent="Confirm/Rows"]
@@ -77,5 +107,69 @@ text = "ゲームを終了"
 unique_name_in_owner = true
 theme_override_fonts/font = SubResource("Font")
 text = "ゲームを続ける"
+
+[node name="GuidePanel" type="PanelContainer" parent="."]
+visible = false
+custom_minimum_size = Vector2(504, 0)
+theme_override_styles/panel = SubResource("Face")
+
+[node name="Margin" type="MarginContainer" parent="GuidePanel"]
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="Rows" type="VBoxContainer" parent="GuidePanel/Margin"]
+theme_override_constants/separation = 9
+
+[node name="Heading" type="Label" parent="GuidePanel/Margin/Rows"]
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(1, 0.86, 0.56, 1)
+horizontal_alignment = 1
+text = "航海の手引き"
+
+[node name="Clue" type="Label" parent="GuidePanel/Margin/Rows"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(1, 0.955, 0.864, 1)
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 17
+autowrap_mode = 3
+
+[node name="Progress" type="Label" parent="GuidePanel/Margin/Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_colors/font_color = Color(1, 0.86, 0.56, 1)
+autowrap_mode = 3
+
+[node name="Steps" type="Label" parent="GuidePanel/Margin/Rows"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(1, 0.955, 0.864, 1)
+visible = false
+theme_override_fonts/font = SubResource("Font")
+autowrap_mode = 3
+
+[node name="Notes" type="Label" parent="GuidePanel/Margin/Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.68, 0.91, 0.92, 1)
+autowrap_mode = 3
+
+[node name="Actions" type="HBoxContainer" parent="GuidePanel/Margin/Rows"]
+theme = ExtResource("buttons")
+theme_override_constants/separation = 8
+
+[node name="More" type="Button" parent="GuidePanel/Margin/Rows/Actions"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("Font")
+text = "詳しく見る"
+
+[node name="GuideBack" type="Button" parent="GuidePanel/Margin/Rows/Actions"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("Font")
+text = "戻る"
 
 [node name="SettingsPanel" parent="." instance=ExtResource("settings")]

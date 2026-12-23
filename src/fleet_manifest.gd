@@ -2,6 +2,8 @@ extends PanelContainer
 
 signal closed
 
+enum Section { TRANSFER, INFORMATION, MANAGEMENT }
+
 const Stores := preload("res://src/ship_stores.gd")
 const Yard := preload("res://src/shipyard.gd")
 const Contracts := preload("res://src/navigator_contract.gd")
@@ -9,6 +11,7 @@ var story: Dictionary
 var world: Dictionary
 var vessels: Array
 var opening
+var section := Section.TRANSFER
 
 
 func _ready() -> void:
@@ -33,12 +36,13 @@ func _ready() -> void:
 	%Back.pressed.connect(close)
 
 
-func begin(pending: Dictionary, charts: Dictionary, source = null) -> bool:
+func begin(pending: Dictionary, charts: Dictionary, source = null, initial := Section.TRANSFER) -> bool:
 	if charts.is_empty():
 		return false
 	story = pending
 	world = charts
 	opening = source
+	section = initial
 	%Info.visible = opening != null
 	%Manage.visible = opening != null
 	%Rations.visible = opening != null and story.has("voyage")
@@ -48,11 +52,11 @@ func begin(pending: Dictionary, charts: Dictionary, source = null) -> bool:
 		%Salaries.text = opening.sailing_labels[5]
 		%Salaries.disabled = not Contracts.Event._roster(story).any(func(id): return id != 255)
 	vessels = Yard.fleet(story, world)
-	if vessels.is_empty():
+	if vessels.is_empty() or section != Section.TRANSFER:
 		if not opening:
 			return false
 		show()
-		_open_book(false)
+		_open_book(section == Section.MANAGEMENT and not vessels.is_empty())
 		return true
 	_refresh_ships()
 	show()
@@ -268,7 +272,7 @@ func close() -> void:
 		%Book.hide()
 		$Rows.show()
 		vessels = Yard.fleet(story, world)
-		if not vessels.is_empty():
+		if section == Section.TRANSFER and not vessels.is_empty():
 			_refresh_ships()
 			button.grab_focus()
 			return

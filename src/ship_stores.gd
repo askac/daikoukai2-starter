@@ -21,6 +21,35 @@ static func slots(story: Dictionary) -> Array[int]:
 	return result
 
 
+# MAIN 0x1C5FD clears the active flag only when the entire fleet has zero hull.
+# A whale-damaged escort can change captains or be repaired after the encounter.
+static func has_hull(story: Dictionary) -> bool:
+	if int(story.flagship.get("condition", {}).get("hull", 1)) > 0:
+		return true
+	for ship in story.get("escorts", {}).values():
+		if int(ship.hull) > 0:
+			return true
+	return false
+
+
+# MAIN 0x2BE63..0x2BF8E checks the sailing detail of every ship before
+# dividing the fleet's smaller total reserve by its combined crew.
+@warning_ignore("integer_division")
+static func provision_days(story: Dictionary) -> int:
+	var crew := 0
+	var food := 0
+	var water := 0
+	for slot in slots(story):
+		var ship: Dictionary = story if slot == 0 else story.escorts[str(slot)]
+		var count := int(ship.get("crew", 0))
+		if count * duties(ship)[0] / 100 == 0:
+			return -1
+		crew += count
+		food += int(ship.get("food", 0))
+		water += int(ship.get("water", 0))
+	return mini(food & 0xffff, water & 0xffff) / maxi(crew, 1)
+
+
 static func arrange(story: Dictionary, order: Array) -> bool:
 	var remaining := slots(story)
 	if remaining.size() < 2 or order.size() != remaining.size():

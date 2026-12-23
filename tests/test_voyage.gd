@@ -5,6 +5,16 @@ var sea
 var grid := AStarGrid2D.new()
 
 
+func confirm_entry() -> void:
+	var before: Dictionary = session.story.voyage.duplicate(true)
+	sea.get_node("%Anchor").pressed.emit()
+	check(sea.event.has("entry") and sea.get_node("%ChoiceYes").has_focus(), "Missing arrival confirmation")
+	press("ui_cancel")
+	check(sea.event.is_empty() and session.story.voyage == before, "Cancelling entry altered the voyage")
+	sea.get_node("%Anchor").pressed.emit()
+	sea.get_node("%ChoiceYes").pressed.emit()
+
+
 func depart() -> void:
 	walk_to("dock")
 	press("ui_accept")
@@ -192,13 +202,17 @@ func _run() -> void:
 			check(session.story.route_block == 1 and session.story.route_subblock == 0
 					and not session.story.scouted and session.story.gold == 68, "Chapter transition was lost")
 		elif args[0] == "--to-seville":
+			var berth: Dictionary = session.story.get("mooring", {})
 			await depart()
 			if not sea:
 				return
 			check(sea.arrival.street == "lisbon", "Departure used the route's home port")
+			if not berth.is_empty():
+				for field in ["x", "y", "fx", "fy"]:
+					check(session.story.voyage[field] == berth[field], "Lost mooring field " + field)
 			cross_to("seville")
 			if sea.arrival.get("street") == "seville":
-				sea.get_node("%Anchor").pressed.emit()
+				confirm_entry()
 				await scene_changed
 				port = current_scene
 				check(port.state.port_id == "seville" and port.state.cell == Vector2i(42,68)
@@ -232,6 +246,8 @@ func _run() -> void:
 		if args[0] == "--midnight":
 			session.story.time = session.PERIODS_PER_DAY - 1
 		var start_food: int = session.story.food
+		var start_water: int = session.story.water
+		var issue: int = session.story.crew + 1 # London fixture uses full rations.
 		await depart()
 		if not sea:
 			return
@@ -239,7 +255,8 @@ func _run() -> void:
 		check(ship.x == 180 and ship.y == 264 and ship.days == int(args[0] == "--midnight"), "Wrong London departure")
 		while session.story.voyage.days == 0:
 			step_ocean(-1)
-		check(session.story.food == start_food - 21 and session.story.water == 179, "Incorrect daily provisions")
+		check(session.story.food == start_food - 2 * issue and session.story.water == start_water - 2 * issue,
+				"Expected departure and midnight rations")
 		for i in range(77, 82):
 			check(sea.event.messages.back() == i, "Missing first day at sea")
 			sea.get_node("%Next").pressed.emit()
@@ -294,9 +311,12 @@ func _run() -> void:
 			check(left > 0, "First crossing ran out of food")
 			print("Arrived in %s on voyage day %d with %d food and %d water" % [
 					city, session.story.voyage.days, left, session.story.water])
-			sea.get_node("%Anchor").pressed.emit()
+			var arrived: Dictionary = session.story.voyage
+			confirm_entry()
 			await scene_changed
 			port = current_scene
+			for field in ["x", "y", "fx", "fy"]:
+				check(session.story.mooring[field] == arrived[field], "Lost position on entry " + field)
 			var quay := Vector2i(54,68) if city == "lisbon" else Vector2i(42,68)
 			check(port.state.port_id == city and port.state.cell == quay and port.opening != null,
 					"Did not land on the destination street")

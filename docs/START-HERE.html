@@ -156,13 +156,29 @@ footer { padding:19px 0 28px; border-top:1px solid var(--rule); font-size:14px; 
           <div><dt>Confirm</dt><dd><kbd>Enter</kbd></dd></div>
           <div><dt>Back</dt><dd><kbd>Esc</kbd></dd></div>
         </dl>
+        <p>On a town street, press <kbd>Esc</kbd> to open the menu. Choose <strong lang="ja">システム</strong> to save or load.</p>
+        <p>Inside a shop, choose a service first. At a church, selecting a donation opens the amount field. Press <kbd>Esc</kbd> before confirming to go back without paying.</p>
       </section>
       <section class="help">
         <h2>Need help?</h2>
         <details>
+          <summary>How do I update?</summary>
+          <p>Close the game. Extract the official new Windows ZIP to a different folder, run its <code>Update.cmd</code> and choose the old folder containing <code>Play.cmd</code>.</p>
+          <p>From v0.1.2, the title screen also offers <strong lang="ja">環境設定 → 更新を確認</strong>. This checks GitHub only on request. Choose download, then confirm exit and installation. Start again with the original <code>Play.cmd</code>.</p>
+          <p>Your saves, settings, translations and imports stay in place. For monthly fleet replacements, reimport an older Steam installation once via <strong lang="ja">素材一覧</strong>. Reselect your preferred translation if needed.</p>
+          <p>If interrupted, run <code>Update.cmd</code> from a separate ZIP to restore the old files first. If the runtime cannot be reused, run <code>Play.cmd</code> from the new folder.</p>
+        </details>
+        <details>
           <summary>Is a translation included?</summary>
           <p>The game starts in Japanese. To add your own translation, open <strong>環境設定 → 翻訳ファイル</strong>. Copy <code>translation-template.json</code> to <code>English.json</code> or another name. Edit only <code>text</code>, save as UTF-8, then select the filename under <strong>語言/言語/Language</strong> and press <strong>戻る</strong>.</p>
-          <p>Blank entries keep the Japanese text. The <a href="language-placeholder.json">blank example</a> shows the format. The guide language only changes this page.</p>
+          <p>Blank entries keep the Japanese text or the original card image. The <a href="language-placeholder.json">blank example</a> shows the format. The guide language only changes this page.</p>
+        </details>
+        <details>
+          <summary>Why is the captain profile in English?</summary>
+          <p>The Japanese Steam edition stores ten opening captions as English images. The six captain profiles also appear when choosing a captain. Blank entries keep those images.</p>
+          <p>Copy the card entries you want from the <a href="language-placeholder.json">blank example</a> into a copy of your JSON. Leave <code>ja</code> empty. Try this fictional <code>text</code> for <code>UI/main/Artwork:cards/catalina</code> and highlight the third captain.</p>
+          <p><code>Mira Tide\n24, Female\nMira guides ships home with a lantern.</code></p>
+          <p>Use <code>\n</code> between name, age and sex, and profile. You can also use a single paragraph. Keep your original file for v0.1.1 and earlier. Those versions reject the entire file if it contains a card ID.</p>
         </details>
         <details>
           <summary>How do I change the music?</summary>
@@ -186,6 +202,7 @@ footer { padding:19px 0 28px; border-top:1px solid var(--rule); font-size:14px; 
       <h2>Use a translation</h2>
       <p>After the Japanese import, open <strong>環境設定 → 翻訳ファイル</strong>. Copy your own JSON file there. Under <strong>語言/言語/Language</strong>, choose the language and press <strong>戻る</strong>. For example, <code>zh-TW.json</code> appears as <strong>繁體中文</strong>.</p>
       <p>On the same Windows account, an update keeps your translation and selection. To move to another PC, import your own game there and copy your JSON into the same translations folder.</p>
+      <p><a href="../ai_translation_prompt.md">AI translation prompt</a> · Defaults to Traditional Chinese (Taiwan) and lists the ten opening images to read.</p>
       <p><a href="translation.html#en">Translate a scene</a> · Start with the fictional <code>scene.md</code> or select a few lines from a working copy. You can review a draft offline without installing an AI tool.</p>
     </div>
     <img src="showcase/language-settings.webp" alt="The language list is next to the 翻訳ファイル button. 戻る is at the bottom.">
@@ -232,13 +249,29 @@ footer { padding:19px 0 28px; border-top:1px solid var(--rule); font-size:14px; 
           <div><dt>決定</dt><dd><kbd>Enter</kbd></dd></div>
           <div><dt>戻る</dt><dd><kbd>Esc</kbd></dd></div>
         </dl>
+        <p>港の街中で <kbd>Esc</kbd> を押すと、右側にメニューが開きます。セーブとロードは「システム」から選べます。</p>
+        <p>店ではまず用件を選びます。教会で寄付を選ぶと金額を入力できます。確定する前に <kbd>Esc</kbd> を押すと、寄付せずに戻れます。</p>
       </section>
       <section class="help">
         <h2>よくある質問</h2>
         <details>
+          <summary>更新するには？</summary>
+          <p>ゲームを閉じて公式の新版 ZIP を別の場所に展開します。新版の <code>Update.cmd</code> を開き、旧版の <code>Play.cmd</code> が入ったフォルダーを選んでください。</p>
+          <p>v0.1.2 以降はタイトルの「環境設定 → 更新を確認」からも更新できます。ボタンを押したときだけ GitHub に問い合わせます。ダウンロード後に「終了して更新」を選び、完了後に元の <code>Play.cmd</code> で再起動してください。</p>
+          <p>セーブ、設定、訳稿、取り込んだ素材は残ります。旧版の素材で月末の艦隊補充を有効にするには、「素材一覧」からご自身の Steam 版を一度取り込み直し、必要に応じて翻訳を選び直してください。</p>
+          <p>更新が中断されたら、別の ZIP から展開した <code>Update.cmd</code> を開いて復元してください。ツールを引き継げない場合は新版の <code>Play.cmd</code> で起動できます。</p>
+        </details>
+        <details>
           <summary>ほかの言語で遊べますか？</summary>
           <p>初期設定は日本語です。翻訳ファイルは同梱していません。<strong>「環境設定 → 翻訳ファイル」</strong>で <code>translation-template.json</code> を複製し、別名で保存してください。<code>text</code> に訳文を入れ、UTF-8 で保存します。<strong>「語言/言語/Language」</strong>でファイル名を選び、「戻る」を押すと反映されます。</p>
-          <p>空欄は日本語で表示されます。<a href="language-placeholder.json">空のサンプル</a>で形式を確認できます。このガイドの言語を変更してもゲームの言語は変わりません。</p>
+          <p>空欄の場合は日本語の文章や元のカード画像が表示されます。<a href="language-placeholder.json">空のサンプル</a>で形式を確認できます。このガイドの言語を変更してもゲームの言語は変わりません。</p>
+        </details>
+        <details>
+          <summary>主人公の紹介が英語なのはなぜ？</summary>
+          <p>Steam 日本語版でも、オープニングのカード 10 枚の文章は英語の画像です。主人公 6 人の紹介は主人公選択でも使われます。空欄なら元の画像が表示されます。</p>
+          <p>翻訳 JSON のコピーに、<a href="language-placeholder.json">空のサンプル</a>から必要なカードの項目を追加してください。<code>ja</code> は空欄にします。<code>UI/main/Artwork:cards/catalina</code> の <code>text</code> に次の架空の例を入れ、3 人目の主人公で確認できます。</p>
+          <p><code>ミラ・タイド\n24 歳・女性\nミラは灯りを掲げ、船を港へ導く。</code></p>
+          <p>氏名、年齢と性別、紹介文を <code>\n</code> で区切ります。短い文章だけでも構いません。v0.1.1 以前ではカードの ID が一つでもあるとファイル全体を読み込めません。旧版用に元のファイルを残してください。</p>
         </details>
         <details>
           <summary>音楽を切り替えたい</summary>
@@ -262,6 +295,7 @@ footer { padding:19px 0 28px; border-top:1px solid var(--rule); font-size:14px; 
       <h2>翻訳を使う</h2>
       <p>日本語で取り込んだあと、<strong>「環境設定 → 翻訳ファイル」</strong>で開いたフォルダーにお手元の JSON をコピーします。<strong>「語言/言語/Language」</strong>から選び、「戻る」を押します。<code>zh-TW.json</code> は「繁體中文」と表示されます。</p>
       <p>同じ Windows ユーザーで更新すれば、訳稿と設定を引き継げます。別の PC では先にご自身のゲームを取り込み、同じ手順で訳稿をコピーしてください。</p>
+      <p><a href="../ai_translation_prompt.md">AI 翻訳用の指示書</a>　台湾の繁体字を既定とし、画像から読み取るカード 10 枚を一覧にしています。</p>
       <p><a href="translation.html#ja">場面ごとに翻訳</a>　架空の物語 <code>scene.md</code> で練習したり、作業用 JSON から必要な台詞だけを選んだりできます。オフラインでの確認には AI ツールは不要です。</p>
     </div>
     <img src="showcase/language-settings.webp" alt="言語リストの右に「翻訳ファイル」、最下部に「戻る」があります。">
@@ -308,13 +342,29 @@ footer { padding:19px 0 28px; border-top:1px solid var(--rule); font-size:14px; 
           <div><dt>確認</dt><dd><kbd>Enter</kbd></dd></div>
           <div><dt>返回</dt><dd><kbd>Esc</kbd></dd></div>
         </dl>
+        <p>在港口街上按 <kbd>Esc</kbd> 開啟右側選單，選「系統（システム）」就能存檔或讀檔。</p>
+        <p>進店後先選要辦的事。教會選「捐款」才會出現金額欄，確認前按 <kbd>Esc</kbd> 可返回，不會扣款。</p>
       </section>
       <section class="help">
         <h2>常見問題</h2>
         <details>
+          <summary>如何更新舊版？</summary>
+          <p>關閉遊戲，把官方新版 Windows ZIP 完整解壓縮到另一個資料夾。雙擊新版的 <code>Update.cmd</code>，選取舊版裡有 <code>Play.cmd</code> 的那一層。</p>
+          <p>從 v0.1.2 起，也能在標題畫面按<strong>「環境設定 → 檢查更新」</strong>（日文「更新を確認」）。按下才會向 GitHub 查詢。選擇下載，驗證完成後按「結束並更新」。完成後用原路徑的 <code>Play.cmd</code> 重開。</p>
+          <p>存檔、設定、譯稿和素材都會保留。舊快取若要啟用月底艦隊補船，請從「素材一覧 → Steam 素材・個人翻訳の取り込み」重新匯入一次自備 Steam 日文版，必要時重新選擇譯稿。</p>
+          <p>若更新中斷，請從另一份解壓縮的新版執行 <code>Update.cmd</code>，先還原舊檔。若無法沿用原本的環境，直接執行新資料夾的 <code>Play.cmd</code>。</p>
+        </details>
+        <details>
           <summary>有附中文版嗎？</summary>
           <p>遊戲預設為日文，沒有附贈中文語言包。想自己翻譯，可在<strong>「環境設定 → 翻訳ファイル」</strong>複製 <code>translation-template.json</code>，把副本改名為 <code>zh-TW.json</code>。只填 <code>text</code>，用 UTF-8 儲存。在<strong>「語言/言語/Language」</strong>選「繁體中文」，按「戻る」套用。</p>
-          <p>沒翻的地方會顯示日文。可參考<a href="language-placeholder.json">空白格式範例</a>。切換本頁語言只會改變這份說明。</p>
+          <p>沒翻的地方會顯示日文或原圖。可參考<a href="language-placeholder.json">空白格式範例</a>。切換本頁語言只會改變這份說明。</p>
+        </details>
+        <details>
+          <summary>為什麼選角介紹還是英文？</summary>
+          <p>Steam 日文版的十張片頭圖卡本來就是英文圖片，其中六位主角的介紹也會用在選角畫面。譯文留空就保留原圖。</p>
+          <p>先複製譯稿，從<a href="language-placeholder.json">空白範例</a>挑出想翻的圖卡，加到副本中。保留空白的 <code>ja</code>。試著在 <code>UI/main/Artwork:cards/catalina</code> 的 <code>text</code> 填入下方虛構範例，套用後就能在第三位主角看到效果。</p>
+          <p><code>米菈・泰德\n24 歲・女\n每到夜裡，米菈就提燈引船入港。</code></p>
+          <p>全名、年齡和性別、介紹用 <code>\n</code> 分隔，也可以只寫一段話。v0.1.1 或更早的版本遇到任何圖卡 ID 都會拒絕整份檔案，請保留一份舊稿。</p>
         </details>
         <details>
           <summary>怎麼切換配樂？</summary>
@@ -338,6 +388,7 @@ footer { padding:19px 0 28px; border-top:1px solid var(--rule); font-size:14px; 
       <h2>套用自己的翻譯</h2>
       <p>用日文匯入後，開啟<strong>「環境設定 → 翻訳ファイル」</strong>，把自己的 JSON 複製到跳出的資料夾。展開<strong>「語言/言語/Language」</strong>，選好語言後按「戻る」。例如 <code>zh-TW.json</code> 會顯示為「繁體中文」。</p>
       <p>同一台電腦、同一個 Windows 帳號更新時會保留譯稿和設定。換電腦時，先在新電腦匯入自備的遊戲，再照上面步驟複製譯稿。</p>
+      <p><a href="../ai_translation_prompt.md">AI 翻譯指引</a>　預設使用繁體中文（台灣），內含翻譯方式、校對步驟和十張英文圖卡對照表。</p>
       <p><a href="translation.html#zh-TW">分場翻譯</a>　可用虛構故事《第二盞燈》<code>scene.md</code> 練習，或從自己的工作稿挑選幾筆台詞。離線校對不需要安裝 AI 工具。</p>
     </div>
     <img src="showcase/language-settings.webp" alt="語言清單右邊是翻訳ファイル按鈕，最下方是戻る。">

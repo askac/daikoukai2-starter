@@ -145,10 +145,11 @@ static func _forecast(story: Dictionary, base: int, day: int, random: RandomSour
 		var page := 340 + (kind - 1) * 4
 		if Contracts.person(story, observer).knowledge < 70:
 			page += 2
-		notices.append({"message": page + int(bool(Contracts.disposition(observer) & 8))})
+		notices.append({"message": page + int(bool(Contracts.disposition(observer, story) & 8))})
 
 
-static func weather(story: Dictionary, world: Dictionary, base: int, day: int, random: RandomSource, notices: Array) -> void:
+# A storm sinking the admiral ends play at 0x1E15D even if other ships survive.
+static func weather(story: Dictionary, world: Dictionary, base: int, day: int, random: RandomSource, notices: Array) -> bool:
 	var ship: Dictionary = story.voyage
 	var flags := int(ship.get("conditions", 0))
 	var kind := flags & WEATHER
@@ -160,8 +161,8 @@ static func weather(story: Dictionary, world: Dictionary, base: int, day: int, r
 	match kind:
 		STORM:
 			_storm(story, world, random, notices)
-			if story.flagship.get("condition", {}).get("hull", 1) == 0:
-				return
+			if not ship.has("shore_wait") and story.flagship.get("condition", {}).get("hull", 1) == 0:
+				return true
 			ship.wind = int(ship.wind) | 7
 			ended = can_end and (random.below(8) == 0 or not base & HAZARDOUS)
 		CALM:
@@ -174,6 +175,7 @@ static func weather(story: Dictionary, world: Dictionary, base: int, day: int, r
 		notices.append({"message": 360 + (kind - 1) * 2})
 	if kind == 0 or ended:
 		_forecast(story, base, day, random, notices)
+	return false
 
 
 # MAIN 0x1D78F and 0x1D879 apply the loss on the very day of the first

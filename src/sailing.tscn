@@ -1,6 +1,8 @@
-[gd_scene load_steps=36 format=3]
+[gd_scene load_steps=38 format=3]
 
 [ext_resource type="Script" path="res://src/sailing.gd" id="1"]
+[ext_resource type="Script" path="res://src/sea_target.gd" id="target"]
+[ext_resource type="Theme" path="res://src/ui/port_buttons.tres" id="point_buttons"]
 [ext_resource type="Script" path="res://src/sea_contacts.gd" id="2"]
 [ext_resource type="Script" path="res://src/naval_map.gd" id="3"]
 [ext_resource type="Script" path="res://src/naval_turn_panel.gd" id="4"]
@@ -113,6 +115,59 @@ material = SubResource("SeaSurface")
 
 [node name="Ships" type="Node2D" parent="."]
 texture_filter = 2
+
+[node name="SeaTarget" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("target")
+
+[node name="Left" type="VBoxContainer" parent="SeaTarget"]
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 6.0
+offset_right = 122.0
+grow_vertical = 2
+theme_override_constants/separation = 11
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="SeaTarget/Left"]
+theme_override_fonts/font = SubResource("Font")
+theme_override_colors/font_color = Color(1, 0.86, 0.56, 1)
+horizontal_alignment = 1
+
+[node name="PointCoordinates" type="Label" parent="SeaTarget/Left"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+horizontal_alignment = 1
+
+[node name="Help" type="Label" parent="SeaTarget/Left"]
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.74, 0.89, 0.91, 1)
+horizontal_alignment = 1
+
+[node name="Right" type="VBoxContainer" parent="SeaTarget"]
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -118.0
+offset_right = -10.0
+grow_vertical = 2
+theme = ExtResource("point_buttons")
+theme_override_constants/separation = 11
+
+[node name="PointConfirm" type="Button" parent="SeaTarget/Right"]
+unique_name_in_owner = true
+focus_mode = 0
+theme_override_fonts/font = SubResource("Font")
+
+[node name="PointCancel" type="Button" parent="SeaTarget/Right"]
+unique_name_in_owner = true
+focus_mode = 0
+theme_override_fonts/font = SubResource("Font")
 
 [node name="Heading" type="PanelContainer" parent="."]
 offset_left = 6.0
@@ -247,7 +302,7 @@ metadata/unset = "—"
 [node name="CourseRose" type="Control" parent="Navigation/Readings/Bearings"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(25, 25)
-mouse_filter = 2
+mouse_default_cursor_shape = 2
 script = ExtResource("wind_rose")
 needle_color = Color(0.88, 0.9, 1, 1)
 

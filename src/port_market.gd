@@ -60,7 +60,7 @@ static func valid_rules(world: Dictionary) -> bool:
 					or not Traffic._within(row.get("fallback"), count) or step == count - 1):
 				return false
 			index = int(row.fallback)
-	return true
+	return Traffic.Replacements.valid(world)
 
 
 static func commerce(story: Dictionary, city: Dictionary) -> int:
@@ -363,6 +363,7 @@ static func settle_month(world: Dictionary, story: Dictionary, new_month: int, c
 		captain = int(story.flagship.captain_id)
 	Diplomacy.update_targets(world, story, captain, _national_income(world, story), random)
 	_update_ports(world, story, captain, random)
+	Traffic.Replacements.settle(world, story, random)
 	Diplomacy.accrue_aid(world, story, captain)
 	story.market_seed = random.state
 	return Contracts.settle_month(story, captain)

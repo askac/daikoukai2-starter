@@ -66,6 +66,14 @@ static func _load() -> bool:
 	return true
 
 
+@warning_ignore("integer_division")
+static func count(group: int) -> int:
+	if not _load() or not tables.has(str(group)):
+		return 0
+	var source: Dictionary = tables[str(group)]
+	return source.bytes.size() / int(source.stride)
+
+
 # Groups 2 and 6 are singletons. MAIN's group 18 resolver reads the
 # selected colony into the same buffer, so all colonies have one word address.
 static func pointer(address: Array, active_fleet: int) -> Variant:

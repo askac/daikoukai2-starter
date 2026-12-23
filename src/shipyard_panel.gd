@@ -8,6 +8,11 @@ const Work := Yard.Work
 const REFIT := Work.LAYOUT + 1
 const REFITS := [Work.FIGUREHEAD, Work.ARMAMENT, Work.LAYOUT, Work.RENAME]
 
+# MESSAGE.DAT prompts used by MAIN 0x2FB1D and 0x305E3.
+enum Sale { SHIP = 201, LAST = 208, FLAG, SUCCESSOR, CARGO, CREW, PRICE, DECLINED }
+
+@onready var session := get_node("/root/GameSession")
+var sale: Array[int] = []
 var story: Dictionary
 var world: Dictionary
 var people: Dictionary
@@ -122,10 +127,11 @@ func _list_services() -> void:
 	var command: int = %Work.get_selected_id()
 	var fallback: PackedStringArray = get_meta("commands")
 	%SubWork.clear()
-	%SubWork.visible = command in [Work.REPAIR, REFIT]
-	if command == Work.REPAIR:
+	%SubWork.visible = command == REFIT or (command == Work.REPAIR and session.modern_rules)
+	if command == Work.REPAIR and session.modern_rules:
 		for work in [Work.REPAIR, Work.OVERHAUL]:
-			%SubWork.add_item(fallback[work], work)
+			var label: String = get_meta("overhaul", fallback[work]) if work == Work.OVERHAUL else fallback[work]
+			%SubWork.add_item(label, work)
 	elif command == REFIT:
 		for i in REFITS.size():
 			%SubWork.add_item(refit_labels[i] if i < refit_labels.size() else fallback[REFITS[i]], REFITS[i])
@@ -188,7 +194,7 @@ func _list_subjects(preferred := -1) -> void:
 	%NameRow.visible = (order and yard_slot < 0) or work == Work.RENAME
 	%Proposal.visible = order and yard_slot < 0
 	%Material.visible = building
-	%Spacer.visible = (not order and not %Parts.visible) or (yard_slot >= 0 and not %Assignment.visible)
+	%Spacer.visible = not %Assignment.visible and not %Parts.visible
 	%Berths.visible = work == Work.LAYOUT or building
 	%Amount.visible = work in [Work.INDUSTRY, Work.ARMAMENT] or %Berths.visible
 	%Amount.prefix = get_meta("mounts") if %Berths.visible else (get_meta("quantity") if work == Work.ARMAMENT else "")
@@ -218,15 +224,13 @@ func _list_subjects(preferred := -1) -> void:
 	elif work != Work.INDUSTRY:
 		for i in vessels.size():
 			var vessel: Dictionary = vessels[i]
-			if work != Work.SELL or int(vessel.slot) != 0:
+			# MAIN 0x16B50 keeps fleet order, including the admiral.
+			if work != Work.SELL or vessels.size() > 1:
 				%Subject.add_choice(vessel.name, i)
 		if work == Work.SELL and vessels.size() > 1:
-			var lead := vessels.find_custom(func(row): return row.slot == 0)
-			if lead >= 0:
-				%Subject.add_choice(vessels[lead].name, lead)
-				for vessel in vessels:
-					if vessel.slot != 0:
-						%Captain.add_choice(vessel.name, int(vessel.slot))
+			for vessel in vessels:
+				if vessel.slot != 0:
+					%Captain.add_choice(vessel.name, int(vessel.slot))
 	if %Subject.visible and %Subject.item_count == 0:
 		for field in [%Proposal, %NameRow, %Assignment, %Material, %Berths, %Amount]:
 			field.hide()
@@ -242,10 +246,19 @@ func _select_subject() -> void:
 		_quote()
 		return
 	var selection: int = %Subject.get_selected_id()
-	if _work() == Work.SELL:
-		%Assignment.visible = selection >= 0 and vessels[selection].slot == 0
-		%Assignment.get_node("Label").text = get_meta("successor")
-		%Spacer.visible = not %Assignment.visible
+	sale.clear()
+	if _work() == Work.SELL and selection >= 0:
+		var vessel: Dictionary = vessels[selection]
+		var stores: Dictionary = story if vessel.slot == 0 else vessel.condition
+		sale.append(Sale.SHIP)
+		if vessel.slot == 0:
+			sale.append_array([Sale.FLAG, Sale.SUCCESSOR])
+		# 0x09FF6 counts whole barrels and goods, then 0x30643 checks crew.
+		if Yard.Stores.occupied(stores) > 0:
+			sale.append(Sale.CARGO)
+		if int(stores.get("crew", 0)) > 0:
+			sale.append(Sale.CREW)
+		sale.append(Sale.PRICE)
 	if %NameRow.visible and %Subject.selected >= 0:
 		%ShipName.text = world.ship_types[selection].type_name if _is_order(_work()) else vessels[selection].name
 	if %Material.visible and selection >= 0:
@@ -303,7 +316,7 @@ func _quote() -> void:
 	%Cash.text = get_meta("cash") % money
 	%Apply.disabled = true
 	var buttons: PackedStringArray = get_meta("actions")
-	%Apply.text = buttons[work]
+	%Apply.text = get_meta("overhaul", buttons[work]) if work == Work.OVERHAUL else buttons[work]
 	if work == Work.INDUSTRY:
 		if not Voyage.Market.eligible(world, harbor, protagonist):
 			%Amount.hide()
@@ -316,7 +329,10 @@ func _quote() -> void:
 		%Apply.disabled = limit == 0
 		return
 	if selection < 0:
-		%Details.text = get_meta("no_plans" if work == Work.NEW else "no_ship")
+		if work == Work.SELL and vessels.size() == 1:
+			%Details.text = _sale_message(Sale.LAST)
+		else:
+			%Details.text = get_meta("no_plans" if work == Work.NEW else "no_ship")
 		return
 	if exchanging:
 		var terms := _terms()
@@ -398,19 +414,30 @@ func _quote() -> void:
 		%Apply.disabled = ship_name.is_empty() or ship_name == vessel.name
 		return
 	var condition: Dictionary = vessel.condition
-	var cost := Yard.quote(vessel, work, story, harbor)
+	var cost := Yard.quote(vessel, work, story, harbor, session.modern_rules)
 	%Details.text = get_meta("condition") % [condition.hull, condition.max_hull]
 	if work == Work.SELL:
-		%Details.text += "\n" + get_meta("resale") % cost
-		if Yard.sale_needs_confirmation(vessel):
-			var stores: Dictionary = story if vessel.slot == 0 else condition
-			%Details.text += "\n" + get_meta("occupied") % [int(stores.get("crew", 0)), Yard.Stores.occupied(stores)]
+		var step := sale[0]
+		%Assignment.visible = step == Sale.SUCCESSOR
+		%Assignment.get_node("Label").text = get_meta("successor")
+		%Spacer.visible = not %Assignment.visible
+		var prompt := _sale_message(step)
+		if step == Sale.PRICE:
+			prompt = prompt.replace("%ld", "%d") % cost
+		var stores: Dictionary = story if vessel.slot == 0 else condition
+		%Details.text += "\n" + get_meta("occupied") % [int(stores.get("crew", 0)), Yard.Stores.occupied(stores)]
+		%Details.text += "\n" + prompt
+		%Apply.text = get_meta("confirm_sale" if step == Sale.PRICE else "continue_sale")
 		%Apply.disabled = cost <= 0 or money > 0xffffffff - cost or (vessel.slot == 0 and %Captain.selected < 0)
 	else:
 		var target := int(condition.max_hull) if work == Work.REPAIR else maxi(int(condition.max_hull), int(vessel.ceiling))
 		%Details.text += "\n" + get_meta("performance") % [condition.turning, spec.turning, condition.drive, spec.drive]
 		%Details.text += "\n" + (get_meta("repair") % [target, cost])
 		%Apply.disabled = cost <= 0 or cost > money
+
+
+func _sale_message(record: int) -> String:
+	return "\n".join(messages[str(record)])
 
 
 func _limit_amount(limit: int) -> void:
@@ -569,13 +596,16 @@ func _apply() -> void:
 	elif work == Work.LAYOUT:
 		completed = Yard.rearrange(story, world, int(vessels[selection].slot), _layout())
 	else:
-		if work == Work.SELL and Yard.sale_needs_confirmation(vessels[selection]) and not confirming:
-			confirming = true
-			%Apply.text = get_meta("confirm_sale")
-			%Notice.text = get_meta("sale_warning")
+		if work == Work.SELL and sale[0] != Sale.PRICE:
+			sale.pop_front()
+			_quote()
+			if %Assignment.visible:
+				%Captain.grab_focus()
+			else:
+				%Apply.grab_focus()
 			return
-		completed = Yard.service(story, world, int(vessels[selection].slot), work, harbor, confirming, %Captain.get_selected_id())
-		confirming = false
+		completed = Yard.service(story, world, int(vessels[selection].slot), work, harbor,
+				work == Work.SELL and sale[0] == Sale.PRICE, %Captain.get_selected_id(), session.modern_rules)
 	_result(completed, selection)
 
 
@@ -602,6 +632,11 @@ func close() -> void:
 	if not loading.is_empty():
 		_reset_loading()
 		_open_service()
+		_return_to_list()
+		return
+	if not sale.is_empty() and sale[0] != Sale.SHIP:
+		%Notice.text = _sale_message(Sale.DECLINED) if sale[0] == Sale.PRICE else ""
+		_select_subject()
 		_return_to_list()
 		return
 	if confirming:

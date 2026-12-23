@@ -251,7 +251,7 @@ func _inspect() -> void:
 	var country: String = Records.guild_info.countries[nation]
 	var label: String = sea.texts.watch_labels[kind]
 	var ships := Traffic.surviving_ships(fleet, state)
-	var speed := Traffic._speed(sea.ocean, fleet, story.voyage, state.heading, ships) if not ships.is_empty() else 0
+	var speed := Traffic._speed(sea.ocean, story, admiral, state.heading, ships) if not ships.is_empty() else 0
 	var names := PackedStringArray()
 	for vessel in ships:
 		var spec: Dictionary = sea.ocean.world.ship_types[int(vessel.type_id)]

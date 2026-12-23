@@ -48,9 +48,27 @@ static func valid(state: Variant, count: int) -> bool:
 		if not Traffic._within(standing[i], STANDING_CAP + 1) or not matrix[i] is Array or matrix[i].size() != count:
 			return false
 		for j in count:
-			if not Traffic._within(matrix[i][j], 101) or (j < i and matrix[i][j] != matrix[j][i]):
+			# MAIN 0x1ED6D skips the pirate row on fleet contact.
+			if not Traffic._within(matrix[i][j], 101) or (j < i and i != STATELESS and matrix[i][j] != matrix[j][i]):
 				return false
 	return true
+
+
+# MAIN 0x1ED20..0x1EDC8. Use both pre-battle slots. DS:C05A can still
+# name the last port dispatch (0x3844B) and +44 becomes 255 on defeat.
+static func fleet_clash(world: Dictionary, story: Dictionary, home: int, target: int, random: RandomSource) -> void:
+	if home == STATELESS and target == STATELESS:
+		return
+	if not story.has("diplomacy"):
+		story.diplomacy = initial(world, story)
+	var relations: Array = story.diplomacy.relations
+	var amount := 2 + random.below(2)
+	if home != STATELESS:
+		relations[home][target] = maxi(0, int(relations[home][target]) - amount)
+		if target != STATELESS:
+			relations[target][home] = relations[home][target]
+	else:
+		relations[target][home] = maxi(0, int(relations[target][home]) - amount)
 
 
 # MAIN 0x1BF7D..0x1C095. The six nations minimize weighted relations,

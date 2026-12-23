@@ -11,32 +11,9 @@ import subprocess
 import time
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
+from release_files import GUIDE, MANIFEST, REQUIRED, SCHEMA, destination
+
 ROOT = Path(__file__).resolve().parents[1]
-GUIDE = 'docs/START-HERE.html'
-LAUNCH = 'Play.cmd'
-REQUIRED = {
-    LAUNCH, GUIDE, 'LICENSE', 'project.godot', 'third_party/ymfm/LICENSE',
-    'src/ui/ja.json', 'src/ui/brass-frame.png', 'src/ui/harbor-engravings.png',
-    'src/main.tscn', 'src/steam_import.tscn', 'src/port.tscn', 'src/sailing.tscn',
-    'tools/resource_codecs/LICENSE', 'tools/ym2203-render.exe', 'tools/runtime.json',
-    'tools/start.ps1', 'tools/starter.py', 'tools/check_audio.py', 'tools/check_starter.gd',
-    'tools/import_steam.py', 'docs/language-placeholder.json',
-    'docs/translation.html', 'docs/scene.md', 'docs/showcase/language-settings.webp',
-}
-# Include the runtime only. Screenshots and development tools stay in the source tree.
-RUNTIME = re.compile(r'src/(?:ui/)?[\w-]+\.(?:gd|tscn|tres|gdshader)'
-                     r'|art/rooms/\d+/[a-z_]+\.webp'
-                     r'|tools/(?:resource_codecs/)?\w+\.py')
-
-
-def destination(name):
-    if name == LAUNCH:
-        return LAUNCH
-    if name == GUIDE:
-        return 'START-HERE.html'
-    if name in REQUIRED or (RUNTIME.fullmatch(name) and name != 'tools/build_release.py'):
-        return 'app/' + name
-    return None
 
 
 def git(*args):
@@ -51,8 +28,9 @@ def build(out):
         missing = REQUIRED.difference(source.namelist())
         if missing:
             raise ValueError(f'Missing release inputs: {sorted(missing)}')
-        if source.read('tools/build_release.py').replace(b'\r\n', b'\n') != Path(__file__).read_bytes().replace(b'\r\n', b'\n'):
-            raise ValueError('Commit the release builder before packaging')
+        for script in ('tools/build_release.py', 'tools/release_files.py'):
+            if source.read(script).replace(b'\r\n', b'\n') != (ROOT / script).read_bytes().replace(b'\r\n', b'\n'):
+                raise ValueError('Commit the release builder before packaging')
         version, = re.findall(r'^config/version="(\d+\.\d+\.\d+)"$', source.read('project.godot').decode().replace('\r', ''), re.M)
         renderer = hashlib.sha256(source.read('tools/ym2203-render.exe')).hexdigest()
         if renderer != json.loads(source.read('tools/runtime.json'))['renderer']:
@@ -74,6 +52,7 @@ def build(out):
             data = source.read(name)
             if name == GUIDE:
                 # The source guide is in docs/. In the player ZIP it sits beside Play.cmd.
+                data = data.replace(b'../ai_translation_prompt.md', b'ai_translation_prompt.md')
                 data = data.replace(b'../art/rooms/', b'app/art/rooms/')
                 for resource in REQUIRED:
                     if resource.startswith('docs/') and resource != GUIDE:
@@ -86,6 +65,9 @@ def build(out):
                 target = posixpath.normpath(posixpath.join(posixpath.dirname(page), link))
                 if target not in files:
                     raise ValueError(f'Missing local resource in {page}: {link}')
+    inventory = {name.removeprefix(folder + '/'): hashlib.sha256(data).hexdigest() for name, data in files.items()}
+    manifest = dict(schema=SCHEMA, version=version, commit=commit, files=inventory)
+    files[folder + '/' + MANIFEST] = (json.dumps(manifest, indent=2) + '\n').encode()
     package = io.BytesIO()
     with ZipFile(package, 'w') as archive:
         archive.comment = commit.encode('ascii')

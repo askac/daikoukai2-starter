@@ -70,10 +70,8 @@ static func _apply(story: Dictionary, kind: int) -> bool:
 			elif kind == Kind.FIREBIRD:
 				escort.drive = int(escort.drive) >> 1
 			else:
+				# MAIN 0x3524F..0x35256 only halves hull and recounts fleet strength.
 				escort.hull = int(escort.hull) >> 1
-				if escort.hull == 0:
-					# Native active escorts require positive hull.
-					Management.discard(story, slot)
 		Kind.RAY:
 			pass # 0x350AD returns success without changing any ship.
 		Kind.LIGHTS, Kind.DRAGON:

@@ -87,7 +87,7 @@ static func active_ship(story: Dictionary, world: Dictionary, slot: int) -> Dict
 	record.merge({"type_id": int(lead.type_id), "name": lead.name, "crew": int(story.get("crew", 0)),
 			"morale": int(story.get("morale", 50)), "guns": int(story.get("flagship_guns", 0)),
 			"gun_type": int(story.get("flagship_status", 0x10)) & 7})
-	for key in ["design_slot", "source_fleet", "source_slot", "figurehead", "layout", "material"]:
+	for key in ["design_slot", "source_fleet", "source_slot", "stock", "figurehead", "layout", "material"]:
 		if lead.has(key):
 			record[key] = lead[key]
 	for key in SCRIPTED_HULL:
@@ -106,7 +106,7 @@ static func can_park_flagship(story: Dictionary, world: Dictionary) -> bool:
 	if ship.is_empty():
 		return false
 	var spec := Traffic.design(world, ship)
-	return (not spec.is_empty() and Traffic.valid_condition(ship, spec)
+	return (not spec.is_empty() and Traffic.valid_condition(ship, spec, true)
 			and Stores.occupied(ship) <= int(spec.hold) and Prize.valid_cargo(ship.get("cargo", {})))
 
 
@@ -116,7 +116,7 @@ static func _select_flagship(story: Dictionary, ship: Dictionary, spec: Dictiona
 		condition[field] = int(ship[field])
 	var lead := {"captain_id": int(story.flagship.captain_id), "name": ship.name, "type_id": int(spec.type_id),
 			"condition": condition, "design_slot": int(ship.design_slot)}
-	for field in ["source_fleet", "source_slot", "figurehead", "layout", "material"]:
+	for field in ["source_fleet", "source_slot", "stock", "figurehead", "layout", "material"]:
 		if ship.has(field):
 			lead[field] = ship[field]
 	story.flagship = lead
@@ -175,7 +175,7 @@ static func valid(ocean, story: Dictionary, docks: Variant) -> bool:
 					or ship.get("design_slot") != int(key) or not ship.get("name") is String or ship.name.strip_edges().is_empty()):
 				return false
 			var spec := Traffic.design(ocean.world, ship)
-			if spec.is_empty() or not Traffic.valid_condition(ship, spec):
+			if spec.is_empty() or not Traffic.valid_condition(ship, spec, true):
 				return false
 			for field in Stores.STORES:
 				if not Event._in_range(ship.get(field), 65536):

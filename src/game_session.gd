@@ -72,6 +72,7 @@ var _voice_loops := {}
 var music_track := -1
 var music_volume := 0.65
 var modern_music := true
+var modern_rules := false
 var effect_volume := 0.75
 # MAIN 0x257C7 bounds the pointer and sea scrolling settings independently.
 const POINTER_LIMIT := 4
@@ -148,7 +149,10 @@ func quit_game() -> void:
 
 func load_settings() -> void:
 	var settings := ConfigFile.new()
+	modern_rules = false
 	if settings.load(save_directory.path_join(SETTINGS_FILE)) == OK:
+		var modern = settings.get_value("gameplay", "modern_rules", false)
+		modern_rules = modern is bool and modern
 		modern_music = settings.get_value("audio", "modern_music", true)
 		set_volume(settings.get_value("audio", "music", music_volume), settings.get_value("audio", "effects", effect_volume))
 		display_effects = settings.get_value("display", "effects", true)
@@ -160,6 +164,7 @@ func load_settings() -> void:
 
 func save_settings() -> void:
 	var settings := ConfigFile.new()
+	settings.set_value("gameplay", "modern_rules", modern_rules)
 	settings.set_value("audio", "music", music_volume)
 	settings.set_value("audio", "modern_music", modern_music)
 	settings.set_value("audio", "effects", effect_volume)
@@ -429,7 +434,7 @@ func visit(facility: String, entry: Dictionary, messages: Dictionary) -> Diction
 		return {"closed": true, "opens_at": 16}
 	var result := _pending_visit(story)
 	# MAIN 0x1FAAE rolls on entry. The clock advances on returning to the street.
-	result.duration = randi_range(2, 4)
+	result.duration = 2 + Voyage.GameRandom.service_roll(result.story, 3)
 	result.common_event = false
 	result.port = int(entry.dispatch[0])
 	result.time_period = period
@@ -709,7 +714,8 @@ func advance_port_time(periods: int) -> void:
 			return
 		if story.has("traffic"):
 			for i in step:
-				Voyage.Traffic.advance_distant(port_ocean, story, period + i, Rect2i(), port.port_id)
+				# MAIN 0x1F583..0x1F687 applies the end time to the whole batch.
+				Voyage.Traffic.advance_distant(port_ocean, story, period + i, Rect2i(), port.port_id, period + step)
 		story.time += step
 		periods -= step
 		if period + step == PERIODS_PER_DAY:
@@ -842,7 +848,7 @@ func _restore_save(data: Dictionary, require_ending: bool) -> bool:
 	if candidate.has("bank_account"):
 		if not Bank.valid(candidate.bank_account):
 			return false
-		Bank.store(restored, int(candidate.bank_account.balance), int(candidate.bank_account.debt))
+		Bank.restore(restored, candidate.bank_account)
 	if candidate.has("navigators"):
 		if not candidate.navigators is Array or candidate.navigators.size() > ScenarioEvent.ROSTER_SLOTS:
 			return false
@@ -954,7 +960,9 @@ func _restore_save(data: Dictionary, require_ending: bool) -> bool:
 			if not ScenarioEvent._in_range(ship.design_slot, ScenarioEvent.ScenarioShips.DESIGN_SLOTS):
 				return false
 			restored.flagship.design_slot = int(ship.design_slot)
-		if ship.has("source_fleet") or ship.has("source_slot"):
+		if ship.has("stock"):
+			restored.flagship.stock = ship.stock
+		if ship.has("source_fleet") or ship.has("source_slot") or ship.has("stock"):
 			if not ship.get("source_fleet") is String or not ScenarioEvent._in_range(ship.get("source_slot"), Prize.FLEET_SLOTS):
 				return false
 			restored.flagship.merge({"source_fleet": ship.source_fleet, "source_slot": int(ship.source_slot)})
@@ -1121,7 +1129,9 @@ func _restore_save(data: Dictionary, require_ending: bool) -> bool:
 		var spec := Voyage.Traffic.design(ocean.world, restored.flagship).duplicate()
 		spec.max_hull = int(restored.get("scripted_max_hull", spec.max_hull))
 		var condition = candidate.flagship.get("condition")
-		if not Voyage.Traffic.valid_condition(condition, spec) or condition.size() != Voyage.Traffic.CONDITION.size():
+		if not Voyage.Traffic.valid_condition(condition, spec, true) or condition.size() != Voyage.Traffic.CONDITION.size():
+			return false
+		if not Voyage.Stores.has_hull(candidate):
 			return false
 		restored.flagship.condition = {}
 		for field in Voyage.Traffic.CONDITION:
@@ -1135,14 +1145,28 @@ func _restore_save(data: Dictionary, require_ending: bool) -> bool:
 				or not Voyage.Encounters.valid_history(ocean.world.sea_events, candidate.sea_event_slots)):
 			return false
 		restored.sea_event_slots = candidate.sea_event_slots.map(func(slot): return int(slot))
+	if candidate.has("mooring"):
+		var berth = candidate.mooring
+		if (candidate.has("voyage") or not berth is Dictionary or (ocean.world.is_empty() and not ocean.load_world())
+				or not ScenarioEvent._in_range(berth.get("port"), ocean.world.ports.size())
+				or not ScenarioEvent._in_range(berth.get("x"), ocean.dimensions.x)
+				or not ScenarioEvent._in_range(berth.get("y"), ocean.dimensions.y)
+				or not ScenarioEvent._in_range(berth.get("fx"), Voyage.FRACTIONS)
+				or not ScenarioEvent._in_range(berth.get("fy"), Voyage.FRACTIONS)):
+			return false
+		var at := Vector2i(berth.x, berth.y)
+		var city := ocean.arrival_at(at)
+		if not ocean.can_sail_at(at) or city.get("id", -1) != berth.port or city.get("street") != position.port:
+			return false
+		restored.mooring = berth
 	if candidate.has("voyage"):
 		if not restored.has("flagship") or not restored.has("morale") or restored.get("crew", 0) <= 0:
 			return false
 		if not ocean.valid_state(candidate.voyage, restored):
 			return false
+		restored.voyage = candidate.voyage
 		if candidate.voyage.has("passage") and not Voyage.AutoCourse.valid(ocean, restored, candidate.voyage.passage):
 			return false
-		restored.voyage = candidate.voyage
 	if not target_port.restore(position):
 		return false
 	select_route(saved_route)

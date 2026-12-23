@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import struct
 import sys
 import tempfile
@@ -13,7 +14,10 @@ import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 import import_steam
+from fleet_routes import NODE, NO_EDGE, route_graph
 from import_main_rules import extract
+from import_title import CARDS
+from import_world import extract_entry, fleet_replacements
 from import_scenarios import BANKS
 from steam_resources import GAME, ROOT_FILES, pe_resources, read_game, sectors, unpack_resource
 from steam_text import LinkedText, Text, TOKENS, checked_edit, personal_edits
@@ -107,6 +111,25 @@ class SteamTextTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             checked_edit(key, '%.1f%%', dict(ja='%.1f%%', text='Rate %.2f%%'))
 
+    def test_opening_card_placeholders(self):
+        root = Path(__file__).resolve().parents[1]
+        example = personal_edits(root / 'docs/language-placeholder.json')
+        reference = json.loads((root / 'src/ui/ja.json').read_bytes())
+        cards = {key for key in reference if key.startswith('UI/main/Artwork:cards/')}
+        key = 'UI/main/Artwork:cards/catalina'
+        self.assertIn(key, cards)
+        self.assertTrue(cards.issubset(example))
+        prompt = (root / 'ai_translation_prompt.md').read_text(encoding='utf-8')
+        listed = re.findall(r'`card-(\d+)\.png` \| `(UI/main/Artwork:cards/\w+)`', prompt)
+        self.assertEqual([int(page) for page, _ in listed], list(range(CARDS)))
+        self.assertEqual({name for _, name in listed}, cards)
+        self.assertTrue(all(reference[k] == '' for k in cards))
+        caption = 'Captain\nNavigator\nA journey begins.'
+        self.assertEqual(LinkedText({key: dict(ja='', text=caption)}).interface, {key: caption})
+        for bad in (dict(ja='Invented', text=caption), dict(ja='', text='%s'), dict(ja='', text=' ')):
+            with self.assertRaises(ValueError):
+                LinkedText({key: bad})
+
     def test_link_records_by_id_even_when_labels_match(self):
         text = LinkedText({'second': dict(ja='same', text='@record:first')})
         first, second = [text.line(key, b'same') for key in ('first', 'second')]
@@ -133,6 +156,18 @@ class SteamTextTests(unittest.TestCase):
 
 
 class SteamImportTests(unittest.TestCase):
+    def test_route_graph_uses_declared_node_count(self):
+        node = NODE.pack(3, 5, 1, NO_EDGE, NO_EDGE, NO_EDGE, 7, 0, 0, 0)
+        other = NODE.pack(4, 6, 0, NO_EDGE, NO_EDGE, NO_EDGE, 7, 0, 0, 0)
+        raw = node + other + bytes([255]) * NODE.size
+        count = struct.pack('<H', 2)
+        self.assertEqual(route_graph(raw, count, 8, 8), [NODE.unpack(node), NODE.unpack(other)])
+        for record in (b'', count[:1], count + b'\0', struct.pack('<H', 0), struct.pack('<H', 1), struct.pack('<H', 4)):
+            with self.subTest(count=record), self.assertRaises(ValueError):
+                route_graph(raw, record, 8, 8)
+        with self.assertRaises(ValueError):
+            route_graph(raw[:2 * NODE.size - 1], count, 8, 8)
+
     def test_optional_soundfont_needs_render_tools(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -235,7 +270,14 @@ class SteamImportTests(unittest.TestCase):
                     ids = texts[bank + '.MES']
                     self.assertEqual(len(ids), doc('scenarios/programs/' + bank)['message_count'])
                     self.assertEqual(ids['0'][0], template[bank + '.MES/0/0']['ja'])
-                self.assertEqual(doc('world/world')['ports'][0]['name'], template['DATA1/12/0/4']['ja'])
+                world = doc('world/world')
+                self.assertEqual(world['ports'][0]['name'], template['DATA1/12/0/4']['ja'])
+                replacements = world['replacements']
+                self.assertEqual([group['divisor'] for group in replacements['groups']], [50, 75, 75])
+                self.assertEqual(replacements['groups'][0]['types'][0], [8, 7, 5])
+                self.assertEqual(replacements['groups'][1]['types'][0], [19, 19, 18])
+                self.assertEqual(replacements['initial'], {'66': 589, '118': 991})
+                self.assertEqual([len(group) for group in replacements['names']], [16] * 6)
                 self.assertEqual(doc('scenarios/joao/opening')['given_name'], template['DATA1/3/0/0']['ja'])
                 self.assertEqual(doc('combat/combat')['people']['0']['name'], template['DATA1/3/0/0']['ja'])
                 excluded = {f for names in ROOT_FILES for f in names if f.endswith('.EXE')}
@@ -249,7 +291,19 @@ class SteamImportTests(unittest.TestCase):
             before = draft.read_bytes()
             files = read_game(path)
             edited = Text(personal_edits(draft))
-            localized = edited.prepare(files, extract(files['MAIN.EXE']))
+            rules = extract(files['MAIN.EXE'])
+            layout = rules['world']['replacements']
+            data = extract_entry(files['DATA1.LZW'], 15)
+            names = files['NAME.TBL']
+            for invalid in (names[:-1], names + b'\0', bytes(len(names)), names[:len(names) // 2] * 2):
+                with self.assertRaises(ValueError):
+                    fleet_replacements(layout, invalid, data, len(world['nations']), 40, len(world['ship_types']))
+            with self.assertRaises(ValueError):
+                fleet_replacements(layout, names, data[:1], len(world['nations']), 40, len(world['ship_types']))
+            malformed = dict(layout, bracket=0)
+            with self.assertRaises(ValueError):
+                fleet_replacements(malformed, names, data, len(world['nations']), 40, len(world['ship_types']))
+            localized = edited.prepare(files, rules)
             menu = next(bank for bank in localized['banks'] if bank['file'] == 'MENU.DAT')
             self.assertEqual(menu['translations']['9'][0], template[key]['text'])
             self.assertEqual(edited.changed, 1)

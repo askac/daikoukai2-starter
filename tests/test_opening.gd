@@ -50,7 +50,7 @@ func choose_captain(id: String, accept_defaults := true) -> void:
 
 
 func leave_port_service() -> bool:
-	for panel in ["%RoomServices", "%DockServices", "%RecruitPanel", "%ShipyardPanel", "%PortCounter"]:
+	for panel in ["%RoomServices", "%DockServices", "%ShopServices", "%RecruitPanel", "%ShipyardPanel", "%PortCounter"]:
 		if port.get_node(panel).is_visible_in_tree():
 			press("ui_cancel")
 			return true
@@ -120,12 +120,13 @@ func visit(place: String, expected: Array) -> void:
 				check(screen.layout.faces == {1: 98}, "Clearing the windows must remove the previous portrait")
 		press("ui_accept")
 	check(messages == expected, "Unexpected script path at " + place)
-	if expected.is_empty():
+	if expected.is_empty() and not port.get_node("%ShopServices").visible:
 		press("ui_accept")
-	if place == "tavern" and port.get_node("%RecruitPanel").is_visible_in_tree():
-		var work = port.get_node("%RecruitPanel/Rows/Work")
-		check(work.is_item_disabled(0) and work.is_item_disabled(1) and not work.is_item_disabled(4),
-				"Before commissioning only the crew commands should require a ship")
+	var services = port.get_node("%ShopServices")
+	if services.is_visible_in_tree():
+		if place == "tavern":
+			check(services.get_child(0).disabled and services.get_child(1).disabled and not services.get_child(4).disabled,
+					"Before commissioning only the crew commands should require a ship")
 		press("ui_cancel")
 	check(not port.get_node("%Dialogue").visible, "Visit should return to the street")
 	check(root.content_scale_mode == street_scale, "Leaving a facility must restore the street resolution")

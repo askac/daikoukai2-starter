@@ -8,6 +8,8 @@ const Market := preload("res://src/port_market.gd")
 const Maps := preload("res://src/cartography.gd")
 const Contact := preload("res://src/tavern_contact.gd")
 const Fortune := preload("res://src/fortune.gd")
+const CommandStrip := preload("res://src/ui/command_strip.gd")
+const Manifest := preload("res://src/fleet_manifest.gd")
 # MAIN 0x1DAC2 indexes this table by four-hour intervals starting at midnight.
 const STREET_LIGHT := ["night", "dawn", "day", "day", "dusk", "night"]
 var confirming_departure := false
@@ -19,14 +21,17 @@ var legacy_path: String
 # The quay repeats every four pixels horizontally. Vertical tracking follows each pixel.
 @export_range(1, 16, 1) var horizontal_camera_step_pixels := 4
 @export_range(1, 16, 1) var vertical_camera_step_pixels := 1
-@onready var menu := $Menu as CenterContainer
+@onready var menu := $Menu as MarginContainer
 @onready var enter_format: String = %Enter.text
+@onready var leave_room_label: String = %LeaveRoom.text
 @onready var session := get_node("/root/GameSession")
 
 var state: PortState
 var opening: Opening
 var visit_result: Dictionary
 var palace: Palace
+var shop_panel: Control
+var shop_commands: CommandStrip
 var facility := ""
 var page_index := 0
 var terrain: Texture2D
@@ -48,6 +53,8 @@ var city_name := ""
 
 func _ready() -> void:
 	$Bar/Row/MenuButton.pressed.connect(_toggle_menu)
+	for panel in [%PortMap, %FleetManifest, %Equipment, %GameMenu, %SaveSlots]:
+		panel.visibility_changed.connect(_update_instruments)
 	%Resume.pressed.connect(_toggle_menu)
 	%Browser.pressed.connect(func(): get_tree().change_scene_to_file("res://src/main.tscn"))
 	session.place_instruments($Bar/Calendar, $Bar/Harbor)
@@ -65,7 +72,7 @@ func _ready() -> void:
 	%SaveSlots.closed.connect(_return_from_slots)
 	%SaveSlots.saved.connect(func():
 		%GameMenu.hide()
-		%Status.text = %Status.get_meta("saved")
+		_report("saved")
 		_return_from_slots())
 	%SaveSlots.loaded.connect(func():
 		%GameMenu.hide()
@@ -79,7 +86,11 @@ func _ready() -> void:
 	%RoomTopic.item_selected.connect(_fortune_topic)
 	%RoomExtra.pressed.connect(_room_extra)
 	%RoomInterview.pressed.connect(_inn_interview)
-	%LeaveRoom.pressed.connect(_finish_visit)
+	%LeaveRoom.pressed.connect(_leave_room)
+	%DonationAmount.setup(%RoomExtra)
+	var maximum: String = %RecruitPanel.get_node("Rows/Maximum").text
+	%PortCounter.get_node("%Maximum").text = maximum
+	%AmountPad.setup(%Dialogue, maximum, %MapBack.text, %RoyalShip.get_node("Accept").text)
 	%DialogueChoice.get_node("Yes").pressed.connect(_answer.bind(true))
 	%DialogueChoice.get_node("No").pressed.connect(_answer.bind(false))
 	%ScenarioOptions.selected.connect(_answer)
@@ -89,15 +100,14 @@ func _ready() -> void:
 	%RoyalShip.get_node("Back").pressed.connect(_show_palace_menu)
 	%GuildServices.selected.connect(_guild_selection)
 	%LeaveDock.pressed.connect(_finish_visit)
-	%Exchange.closed.connect(_finish_visit)
+	%ShopServices.selected.connect(_shop_selection)
+	%Exchange.closed.connect(_show_shop_menu)
 	%Depart.pressed.connect(_depart)
 	%Supply.pressed.connect(_open_supplies)
 	%Shipyard.pressed.connect(_open_dock_storage)
-	%ShipyardPanel.closed.connect(_finish_visit)
-	%DockStorage.closed.connect(func():
-		%DockServices.show()
-		%Shipyard.grab_focus())
-	%PortCounter.closed.connect(_finish_visit)
+	%ShipyardPanel.closed.connect(_show_shop_menu)
+	%DockStorage.closed.connect(_show_dock_menu.bind(%Shipyard))
+	%PortCounter.closed.connect(_show_shop_menu)
 	%DiscoveryPatron.closed.connect(_finish_visit)
 	%Cartography.closed.connect(_finish_visit)
 	%Items.pressed.connect(func():
@@ -106,17 +116,18 @@ func _ready() -> void:
 	%Equipment.closed.connect(func():
 		menu.show()
 		%Items.grab_focus())
-	%FleetCommand.pressed.connect(func():
-		if session.load_port_world() and %FleetManifest.begin(session.story, session.port_ocean.world, opening):
-			menu.hide())
+	%FleetCommand.pressed.connect(_open_fleet.bind(Manifest.Section.TRANSFER))
+	%Information.pressed.connect(_open_fleet.bind(Manifest.Section.INFORMATION))
+	%Management.pressed.connect(_open_fleet.bind(Manifest.Section.MANAGEMENT))
 	%FleetManifest.closed.connect(func():
 		menu.show()
-		%FleetCommand.grab_focus())
-	%DockSupplies.closed.connect(func():
-		%DockServices.show()
-		%Supply.grab_focus())
+		_refresh_commands()
+		var source: Button = [%FleetCommand, %Information, %Management][%FleetManifest.section]
+		(%Information if source.disabled else source).grab_focus())
+	%DockSupplies.closed.connect(_show_dock_menu.bind(%Supply))
 	$DuelPanel.resolved.connect(_finish_duel)
 	%RecruitPanel.get_node("Rows/Leave").pressed.connect(_leave_recruit_panel)
+	%RecruitPanel.closed.connect(_show_shop_menu)
 	%Wait.pressed.connect(_wait_hour)
 	pointer_position = size / 2
 	var route: Dictionary = session.ROUTES[session.route]
@@ -144,14 +155,21 @@ func _ready() -> void:
 			%Chart.visible = FileAccess.file_exists("res://assets/generated/world/world.json")
 			if %Chart.visible:
 				%Chart.pressed.connect(func(): get_tree().change_scene_to_file("res://src/world_chart.tscn"))
-			%Resume.text = port.labels.resume
 			%Save.text = port.labels.save
 			%Load.text = port.labels.load
 			var candidate := Opening.new()
 			if candidate.load_for(session):
 				opening = candidate
+				%Books.show()
+				%Information.text = %FleetManifest.get_node("%Info").text
+				%Management.text = %FleetManifest.get_node("%Manage").text
+				%Save.hide()
+				%Load.hide()
+				%Doors.hide()
+				%Status.hide()
 				%System.show()
 				%LocalMap.text = opening.information_labels[9]
+				%LocalMap.tooltip_text = %Doors.get_meta("controls")
 				%LocalMap.show()
 				%LocalMap.pressed.connect(_open_port_map)
 				%MapArea.draw.connect(_draw_port_map)
@@ -160,20 +178,13 @@ func _ready() -> void:
 					var buttons = %DockServices.get_node("Actions")
 					for i in opening.dock_labels.size():
 						buttons.get_child(i).text = opening.dock_labels[i]
-					%LeaveDock.text = port.labels.resume
+				%LeaveDock.text = %LeaveRoom.text
 				%Dialogue.prepare(opening, _texture.bind(session.opening_directory(session.route)))
 				%Dialogue.load_backdrops(int(port.get("region", -1)))
 				%Wait.show()
 				%Legacy.visible = not legacy_path.is_empty() and FileAccess.file_exists(legacy_path)
-				var doors := PackedStringArray()
-				for name_id in opening.facilities:
-					var door: Array = opening.facilities[name_id].cell
-					doors.append("%s (%d, %d)" % [_facility_label(name_id), int(door[0]), int(door[1])])
-				var lines := PackedStringArray([%Doors.get_meta("controls")])
-				for i in range(0, doors.size(), 3):
-					lines.append("   ".join(doors.slice(i, i + 3)))
-				%Doors.text = "\n".join(lines)
 			else:
+				%Resume.text = port.labels.resume
 				%Doors.text = %Doors.get_meta("story_materials")
 				if route.has("dispatch"):
 					%Doors.text += "\n" + str(%Doors.get_meta("scenario_materials"))
@@ -216,12 +227,17 @@ func _texture(filename: String, directory: String) -> Texture2D:
 	return Opening.texture(directory + filename)
 
 
+func _report(key: String) -> void:
+	%Status.text = %Status.get_meta(key)
+	%Status.show()
+
+
 func _save() -> void:
 	if opening and save_path == session.default_save_path(session.route):
 		_open_save_slots(true)
 		return
 	var saved: bool = session.save_to(save_path) if opening else not legacy_path.is_empty() and state.save_to(legacy_path)
-	%Status.text = %Status.get_meta("saved" if saved else "save_failed")
+	_report("saved" if saved else "save_failed")
 
 
 func _load_save() -> void:
@@ -232,7 +248,7 @@ func _load_save() -> void:
 	elif session.load_from(save_path):
 		_apply_loaded_save()
 	else:
-		%Status.text = %Status.get_meta("no_save")
+		_report("no_save")
 
 
 func _open_save_slots(writing: bool) -> void:
@@ -245,7 +261,9 @@ func _return_from_slots() -> void:
 		%GameMenu.resume()
 		return
 	menu.show()
-	if %SaveSlots.writing:
+	if opening:
+		%System.grab_focus()
+	elif %SaveSlots.writing:
 		%Save.grab_focus()
 	else:
 		%Load.grab_focus()
@@ -259,23 +277,24 @@ func _apply_loaded_save() -> void:
 	else:
 		if opening:
 			opening.refresh_name(session)
+			_refresh_commands()
 		_reset_pose()
-		%Status.text = %Status.get_meta("loaded")
+		_report("loaded")
 
 
 func _replay_ending() -> void:
 	if session.load_from(session.ending_checkpoint(save_path), true):
 		session.begin_ending(save_path)
 	else:
-		%Status.text = %Status.get_meta("no_ending")
+		_report("no_ending")
 
 
 func _load_position() -> void:
 	if not legacy_path.is_empty() and state.load_from(legacy_path):
 		_reset_pose()
-		%Status.text = %Status.get_meta("position_loaded")
+		_report("position_loaded")
 	else:
-		%Status.text = %Status.get_meta("no_save")
+		_report("no_save")
 
 
 func _reset_pose() -> void:
@@ -487,18 +506,16 @@ func _advance_dialogue() -> void:
 			return
 	if facility == "exchange" and not visit_result.suppress_service:
 		if %Exchange.begin(visit_result.story, state.port_id, opening.service_messages, visit_result.protagonist_id):
-			%Dialogue.show_page(facility, {"active": -1, "faces": {}}, "")
-			%Next.hide()
-			%Speech.hide()
+			_begin_shop(%Exchange, %Exchange.get_node("%Mode"))
 			return
 	if facility == "shipyard" and visit_result.messages.is_empty() and not visit_result.suppress_service:
-		if _open_shipyard():
+		if %ShipyardPanel.begin(visit_result.story, state.port_id, visit_result.protagonist_id,
+				opening.shipyard_labels, opening.refit_labels, opening.service_messages):
+			_begin_shop(%ShipyardPanel, %ShipyardPanel.get_node("%Work"))
 			return
 	if opening.counter_labels.has(facility) and visit_result.messages.is_empty() and not visit_result.suppress_service:
 		if %PortCounter.begin(visit_result, facility, opening):
-			%Dialogue.show_page(facility, {"active": -1, "faces": {}}, "")
-			%Speech.hide()
-			%Next.hide()
+			_begin_shop(%PortCounter, %PortCounter.get_node("%Work"))
 			return
 	if facility == "manor" and not visit_result.suppress_service:
 		if visit_result.has("lesson"):
@@ -521,9 +538,7 @@ func _advance_dialogue() -> void:
 		return
 	if facility == "tavern" and not visit_result.suppress_service:
 		if session.load_port_world() and %RecruitPanel.begin(visit_result, opening, session.port_ocean.world):
-			%Dialogue.show_page(facility, {"active": -1, "faces": {}}, "")
-			%Speech.hide()
-			%Next.hide()
+			_begin_shop(%RecruitPanel, %RecruitPanel.get_node("Rows/Work"))
 			return
 	if facility == "dock" and not visit_result.suppress_service:
 		if not visit_result.has("summons"):
@@ -537,16 +552,7 @@ func _advance_dialogue() -> void:
 		var announced: bool = not visit_result.summons.is_empty()
 		if announced:
 			visit_result.story.common_bank.flags[session.ScenarioEvent.SUMMONS_HEARD] = true
-		var greet: bool = not announced and not visit_result.common_event and not visit_result.route_event
-		%Dialogue.show_page(facility, {"active": 0 if greet else -1, "faces": {}}, opening.dock_greeting if greet else "")
-		%Speech.visible = greet
-		%Next.hide()
-		%DockServices.show()
-		%Depart.disabled = not visit_result.story.has("flagship") or not visit_result.story.has("crew")
-		%Supply.disabled = not visit_result.story.has("flagship")
-		%Shipyard.visible = session.load_port_world() and Market.is_capital(session.port_ocean.world, session.port_ocean.harbor(state.port_id))
-		%Shipyard.disabled = %Supply.disabled
-		%LeaveDock.grab_focus()
+		_show_dock_menu(%LeaveDock)
 		return
 	_finish_visit()
 
@@ -600,6 +606,19 @@ func _confirm_tuition() -> void:
 		_end_lesson(opening.page(lesson.poor, opening.service_messages))
 
 
+func _room_page(text: String, commands: Container = null) -> void:
+	# The facility list calls both places of worship a church.
+	var mosque := bool(state.doors[facility].get("mosque", false))
+	%RoomTitle.text = "%s  %s" % [city_name, opening.worship_label if mosque else _facility_label(facility)]
+	%RoomCash.text = %PortCounter.get_meta("cash") % int(visit_result.story.gold)
+	%Next.hide()
+	%Speech.visible = not text.is_empty()
+	if not commands:
+		commands = %RoomServices
+	commands.show()
+	%Dialogue.show_page(facility, {"active": 0, "faces": {}}, text)
+
+
 func _show_room() -> void:
 	var record := 66
 	if facility == "church":
@@ -612,23 +631,45 @@ func _show_room() -> void:
 		if (nation == 2) != mosque:
 			visit_result.denied_worship = true
 		record = (802 if mosque else 90) + int(not visit_result.has("denied_worship"))
-	%Dialogue.show_page(facility, {"active": 2, "faces": {}}, opening.page(record, opening.service_messages))
+	var text: String = opening.page(record, opening.service_messages)
 	if visit_result.has("denied_worship"):
+		%Dialogue.show_page(facility, {"active": 2, "faces": {}}, text)
 		return
-	%Next.hide()
 	%RoomInterview.visible = facility == "inn"
 	%RoomInterview.text = opening.interview_label
 	%RoomAction.text = opening.lodging_label if facility == "inn" else opening.worship_label
 	%RoomExtra.text = opening.standings_label if facility == "inn" else opening.donation_label
 	%RoomServices.move_child(%RoomExtra, 1 if facility == "inn" else %RoomServices.get_child_count() - 2)
 	%RoomExtra.show()
-	%RoomExtra.disabled = session.port_ocean == null if facility == "inn" else int(visit_result.story.gold) == 0
-	%DonationAmount.visible = facility == "church"
-	if %DonationAmount.visible:
-		%DonationAmount.max_value = maxi(1, int(visit_result.story.gold))
-		%DonationAmount.value = 1
-	%RoomServices.show()
+	%RoomExtra.disabled = facility == "inn" and session.port_ocean == null
+	if facility == "church":
+		_update_donation()
+	_room_page(text)
 	%RoomAction.grab_focus()
+
+
+func _update_donation() -> void:
+	var gold := int(visit_result.story.gold)
+	%RoomExtra.disabled = gold == 0
+	%DonationAmount.set_limit(gold)
+
+
+func _edit_donation(editing: bool) -> void:
+	%RoomAction.visible = not editing
+	%DonationAmount.visible = editing
+	%LeaveRoom.text = %MapBack.text if editing else leave_room_label
+
+
+func _leave_room() -> void:
+	if %DonationAmount.visible:
+		_edit_donation(false)
+		_room_page(visit_result.donation_return)
+		visit_result.erase("donation_return")
+		%RoomExtra.grab_focus()
+	elif facility == "fortune_teller" and not %RoomTopic.visible:
+		_fortune_menu()
+	else:
+		_finish_visit()
 
 
 func _inn_interview() -> void:
@@ -637,6 +678,7 @@ func _inn_interview() -> void:
 	if %RecruitPanel.begin(visit_result, opening, session.port_ocean.world, true):
 		%RoomServices.hide()
 		%Speech.hide()
+		%Dialogue.show_page(facility, {"active": -1, "faces": {}}, %Speech.text)
 
 
 func _leave_recruit_panel() -> void:
@@ -644,11 +686,10 @@ func _leave_recruit_panel() -> void:
 		return
 	if facility == "inn":
 		%RecruitPanel.hide()
-		%RoomServices.show()
-		%Speech.show()
+		_room_page(%Speech.text)
 		%RoomInterview.grab_focus()
 	else:
-		_finish_visit()
+		_show_shop_menu()
 
 
 func _use_room() -> void:
@@ -665,10 +706,10 @@ func _use_room() -> void:
 		var id := int(visit_result.protagonist_id)
 		var story: Dictionary = visit_result.story
 		var stat := int(story.get("people", {}).get(str(id), {}).get("challenge_stat", session.ScenarioEvent.Records.initial([3, id, 35], 8, -1)))
-		session.ScenarioEvent.write_person(story, str(id), "challenge_stat", mini(100, stat + randi_range(0, 1)))
+		session.ScenarioEvent.write_person(story, str(id), "challenge_stat", mini(100, stat + session.Voyage.GameRandom.service_roll(story, 2)))
 		visit_result.prayed = true
 	var record := 804 if state.doors[facility].get("mosque", false) else 92
-	%Dialogue.show_page(facility, {"active": 2, "faces": {}}, opening.page(record, opening.service_messages))
+	_room_page(opening.page(record, opening.service_messages))
 	%LeaveRoom.grab_focus()
 
 
@@ -686,17 +727,27 @@ func _room_extra() -> void:
 			for i in mini(shares.size(), countries.size()):
 				if int(shares[i]) > 0:
 					support.append(%RoomExtra.get_meta("support") % [countries[i], int(shares[i])])
-		%Dialogue.show_page(facility, {"active": 2, "faces": {}}, "\n".join(support) if not support.is_empty() else %RoomExtra.get_meta("no_support"))
+		_room_page("\n".join(support) if not support.is_empty() else %RoomExtra.get_meta("no_support"))
+		return
+	if facility != "church":
+		return
+	var mosque := bool(state.doors[facility].get("mosque", false))
+	if not %DonationAmount.visible:
+		visit_result.donation_return = %Speech.text
+		_edit_donation(true)
+		%DonationAmount.value = %DonationAmount.min_value
+		_room_page(opening.page(805 if mosque else 93, opening.service_messages))
+		%DonationAmount.get_line_edit().grab_focus()
 		return
 	var amount := int(%DonationAmount.value)
-	if facility != "church" or amount <= 0 or amount > int(story.gold):
+	if amount <= 0 or amount > int(story.gold):
 		return
 	story.gold -= amount
-	var mosque := bool(state.doors[facility].get("mosque", false))
 	var response := (806 if mosque else 94) if amount < int(%DonationAmount.get_meta("substantial")) else (807 if mosque else 96)
-	%Dialogue.show_page(facility, {"active": 2, "faces": {}}, opening.page(response, opening.service_messages))
-	%DonationAmount.max_value = maxi(1, int(story.gold))
-	%RoomExtra.disabled = int(story.gold) == 0
+	visit_result.erase("donation_return")
+	_edit_donation(false)
+	_update_donation()
+	_room_page(opening.page(response, opening.service_messages))
 	%LeaveRoom.grab_focus()
 
 
@@ -704,37 +755,55 @@ func _show_fortune() -> void:
 	%RoomTopic.clear()
 	for i in opening.fortune_labels.size():
 		%RoomTopic.add_item(opening.fortune_labels[i], i)
+		var button: Button = %RoomTopic.get_child(i)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.custom_minimum_size.y = %LeaveRoom.custom_minimum_size.y
 	%Companion.clear()
 	for id in Fortune.companions(visit_result.story):
 		var person := Market.Contracts.person(visit_result.story, id)
 		%Companion.add_item("%s・%s" % [person.name, person.surname], id)
-	%RoomTopic.set_item_disabled(Fortune.Topic.LOVE, visit_result.protagonist_id == Fortune.CATALINA)
-	%RoomTopic.set_item_disabled(Fortune.Topic.COMPANION, %Companion.item_count == 0)
-	%RoomTopic.show()
 	%RoomExtra.hide()
 	%RoomAction.text = %RoomAction.get_meta("reading") % %RoomTopic.get_meta("fee")
+	_fortune_menu()
+
+
+func _fortune_menu(reply: Variant = null) -> void:
+	%RoomTopic.show()
+	%Companion.hide()
+	%RoomAction.hide()
+	%LeaveRoom.text = leave_room_label
 	%RoomAction.disabled = int(visit_result.story.gold) < int(%RoomTopic.get_meta("fee"))
-	%Dialogue.show_page(facility, {"active": 2, "faces": {}}, opening.page(300 if %RoomAction.disabled else 298, opening.service_messages))
-	%Next.hide()
-	%RoomServices.show()
-	%RoomTopic.focus_selection()
+	for i in %RoomTopic.item_count:
+		var unavailable: bool = (i == Fortune.Topic.LOVE and visit_result.protagonist_id == Fortune.CATALINA) \
+				or (i == Fortune.Topic.COMPANION and %Companion.item_count == 0)
+		%RoomTopic.set_item_disabled(i, unavailable or %RoomAction.disabled)
+	var greeting := 300 if %RoomAction.disabled else 298
+	_room_page(opening.page(greeting, opening.service_messages) if reply == null else reply)
+	if reply != null or %RoomAction.disabled:
+		%LeaveRoom.grab_focus()
+	else:
+		%RoomTopic.focus_selection()
 
 
 func _fortune_topic(index: int) -> void:
+	if not %RoomTopic.is_visible_in_tree() or %RoomTopic.is_item_disabled(index):
+		return
+	%RoomTopic.hide()
+	%RoomAction.show()
+	%LeaveRoom.text = %MapBack.text
 	%Companion.visible = index == Fortune.Topic.COMPANION and %Companion.item_count > 0
+	var prompt: String = opening.page(792 if %Companion.visible else 299, opening.service_messages)
+	_room_page("%s\n%s" % [opening.fortune_labels[index], prompt])
 	if %Companion.visible:
-		%Dialogue.show_page(facility, {"active": 2, "faces": {}}, opening.page(792, opening.service_messages))
 		%Companion.grab_focus()
 	else:
-		%Dialogue.show_page(facility, {"active": 2, "faces": {}}, opening.page(299, opening.service_messages))
-		if not %RoomAction.disabled:
-			%RoomAction.grab_focus()
+		%RoomAction.grab_focus()
 
 
 func _read_fortune() -> void:
 	var story: Dictionary = visit_result.story
 	var fee := int(%RoomTopic.get_meta("fee"))
-	if not %RoomTopic.is_visible_in_tree() or int(story.gold) < fee:
+	if not %RoomAction.is_visible_in_tree() or %RoomAction.disabled or int(story.gold) < fee:
 		return
 	var topic: int = %RoomTopic.get_selected_id()
 	var reading := Fortune.reading(visit_result, opening, topic, %Companion.get_selected_id())
@@ -742,9 +811,7 @@ func _read_fortune() -> void:
 		return
 	story.gold -= fee
 	var response := "%s\n%s" % [opening.fortune_labels[topic], reading]
-	%Dialogue.show_page(facility, {"active": 2, "faces": {}}, response)
-	%RoomAction.disabled = int(story.gold) < fee
-	%LeaveRoom.grab_focus()
+	_fortune_menu(response)
 
 
 func _show_guild_menu() -> void:
@@ -763,11 +830,9 @@ func _show_guild_menu() -> void:
 			labels.append(session.ScenarioEvent.Records.guild_jobs[int(kind)])
 	else:
 		labels = PackedStringArray(opening.guild_labels)
-	labels.append(%Resume.text)
-	%Dialogue.show_page(facility, {"active": -1, "faces": {}}, "")
-	%Speech.hide()
-	%Next.hide()
+	labels.append(%MapBack.text if visit_result.get("guild_board", false) else %LeaveRoom.text)
 	%GuildServices.present(labels)
+	_room_page("", %GuildServices)
 
 
 func _next_guild_page() -> void:
@@ -783,10 +848,8 @@ func _next_guild_page() -> void:
 
 
 func _guild_prompt(record: int, labels: PackedStringArray) -> void:
-	%Dialogue.show_page(facility, {"active": 1, "faces": {}}, opening.page(record, opening.service_messages))
-	%Speech.show()
-	%Next.hide()
 	%GuildServices.present(labels)
+	_room_page(opening.page(record, opening.service_messages), %GuildServices)
 
 
 func _guild_selection(index: int) -> void:
@@ -824,7 +887,7 @@ func _guild_selection(index: int) -> void:
 				push_error("Reimport the guild intelligence materials.")
 				return
 			var countries := PackedStringArray(session.ScenarioEvent.Records.guild_info.countries.slice(0, session.Diplomacy.STATELESS))
-			countries.append(%Resume.text)
+			countries.append(%MapBack.text)
 			visit_result.guild_nations = true
 			_guild_prompt(162, countries)
 			return
@@ -861,11 +924,9 @@ func _show_palace_menu() -> void:
 		labels.clear()
 		for area in palace.world.national_rules.income_divisors.size():
 			labels.append(_palace_text(Palace.FIRST_REGION + area))
-	labels.append(%Resume.text)
-	%Dialogue.show_page(facility, {"active": -1, "faces": {}}, "")
-	%Speech.hide()
-	%Next.hide()
+	labels.append(%MapBack.text if regions or ordinary else %LeaveRoom.text)
 	%PalaceServices.present(labels)
+	_room_page("", %PalaceServices)
 	if regions:
 		return
 	if ordinary:
@@ -1073,24 +1134,68 @@ func _finish_duel(balance: int) -> void:
 	_advance_dialogue()
 
 
+func _show_dock_menu(focus: Button) -> void:
+	var greet: bool = visit_result.summons.is_empty() and not visit_result.common_event and not visit_result.route_event
+	%Depart.disabled = not visit_result.story.has("flagship") or not visit_result.story.has("crew")
+	%Supply.disabled = not visit_result.story.has("flagship")
+	%Shipyard.visible = session.load_port_world() and Market.is_capital(session.port_ocean.world, session.port_ocean.harbor(state.port_id))
+	%Shipyard.disabled = %Supply.disabled
+	_room_page(opening.dock_greeting if greet else "", %DockServices)
+	focus.grab_focus()
+
+
 func _open_supplies() -> void:
 	if not %Supply.is_visible_in_tree() or %Supply.disabled:
 		return
 	if %DockSupplies.begin(visit_result.story, state.port_id, opening.service_messages, opening.supply_labels):
 		confirming_departure = false
+		%DockServices.hide()
 		%Dialogue.show_page(facility, {"active": -1, "faces": {}}, "")
 		%Speech.hide()
-		%DockServices.hide()
 
 
-func _open_shipyard() -> bool:
-	if not %ShipyardPanel.begin(visit_result.story, state.port_id, visit_result.protagonist_id,
-			opening.shipyard_labels, opening.refit_labels, opening.service_messages):
-		return false
+func _begin_shop(panel: Control, commands: CommandStrip) -> void:
+	# Keep the same offers, stock and pending ledger until the player leaves.
+	shop_panel = panel
+	shop_commands = commands
+	_show_shop_menu()
+
+
+func _show_shop_menu() -> void:
+	if shop_panel == %ShipyardPanel and visit_result.story.get("yard_refused", false):
+		_finish_visit()
+		return
+	shop_panel.hide()
+	var labels := PackedStringArray()
+	for i in shop_commands.item_count:
+		labels.append(shop_commands.get_item_text(i))
+	labels.append(%LeaveRoom.text)
+	%ShopServices.present(labels)
+	var focus: int = shop_commands.selected
+	for i in shop_commands.item_count:
+		%ShopServices.get_child(i).disabled = shop_commands.is_item_disabled(i)
+		if i == focus and shop_commands.is_item_disabled(i):
+			focus = shop_commands.item_count
+	_room_page("", %ShopServices)
+	%ShopServices.get_child(focus).grab_focus()
+
+
+func _shop_selection(index: int) -> void:
+	if index == shop_commands.item_count:
+		_finish_visit()
+		return
+	if shop_commands.is_item_disabled(index):
+		return
+	%ShopServices.hide()
 	%Dialogue.show_page(facility, {"active": -1, "faces": {}}, "")
 	%Speech.hide()
 	%Next.hide()
-	return true
+	shop_panel.show()
+	shop_commands.select(index)
+	shop_commands.focus_selection()
+	shop_commands.item_selected.emit(index)
+	if shop_panel == %PortCounter:
+		%PortCounter.focus_order()
 
 
 func _open_dock_storage() -> void:
@@ -1098,9 +1203,9 @@ func _open_dock_storage() -> void:
 		return
 	if %DockStorage.begin(visit_result.story, session.port_ocean.world, state.port_id, opening.storage_labels, opening.service_messages):
 		confirming_departure = false
+		%DockServices.hide()
 		%Dialogue.show_page(facility, {"active": -1, "faces": {}}, "")
 		%Speech.hide()
-		%DockServices.hide()
 
 
 func _depart() -> void:
@@ -1110,8 +1215,7 @@ func _depart() -> void:
 	if not confirming_departure:
 		var message := preload("res://src/voyage.gd").departure_message(pending)
 		var prompt := opening.departure_prompt(message, pending)
-		%Dialogue.show_page("dock", {"active": 0, "faces": {}}, prompt)
-		%Speech.show()
+		_room_page(prompt, %DockServices)
 		confirming_departure = message in [58, 60, 61]
 		return
 	var ocean := preload("res://src/voyage.gd").new()
@@ -1119,7 +1223,8 @@ func _depart() -> void:
 		var before: int = pending.time % session.PERIODS_PER_DAY
 		session.finish_visit(visit_result)
 		if int(pending.time) % session.PERIODS_PER_DAY < before:
-			ocean.finish_day(pending)
+			# finish_visit already advanced the port economy through midnight.
+			ocean.finish_sea_day(pending)
 			pending.voyage.day_event_pending = true
 		ocean.update_weather(pending, session.PERIODS_PER_DAY, true)
 		get_tree().change_scene_to_file("res://src/sailing.tscn")
@@ -1137,9 +1242,12 @@ func _close_dialogue() -> void:
 	%RoomTopic.hide()
 	%Companion.hide()
 	%RoomInterview.hide()
-	%DonationAmount.hide()
+	_edit_donation(false)
 	%RoomAction.disabled = false
 	%RoomServices.hide()
+	%ShopServices.hide()
+	shop_panel = null
+	shop_commands = null
 	%GuildServices.hide()
 	%PalaceServices.hide()
 	%RoyalShip.hide()
@@ -1204,6 +1312,26 @@ func _draw_port_map() -> void:
 	%MapLegend.text = "\n".join(legend)
 
 
+func _update_instruments() -> void:
+	# Keep the street labels from showing through the translucent ledgers.
+	if is_node_ready():
+		$Bar.visible = not (%PortMap.visible or %FleetManifest.visible or %Equipment.visible
+				or %GameMenu.visible or %SaveSlots.visible)
+
+
+func _open_fleet(section: Manifest.Section) -> void:
+	if session.load_port_world() and %FleetManifest.begin(session.story, session.port_ocean.world, opening, section):
+		menu.hide()
+
+
+func _refresh_commands() -> void:
+	# MENU.DAT groups 26 and 27 remain accessible separately in port.
+	var has_ship: bool = session.story.has("flagship")
+	%Management.disabled = not has_ship
+	%FleetCommand.disabled = not has_ship
+	%ReplayEnding.visible = opening != null and FileAccess.file_exists(session.ending_checkpoint(save_path))
+
+
 func _toggle_menu() -> void:
 	if state == null or %Dialogue.visible or $DuelPanel.visible or %Equipment.visible or %FleetManifest.visible or %SaveSlots.visible or %GameMenu.visible:
 		return
@@ -1215,9 +1343,9 @@ func _toggle_menu() -> void:
 	menu.visible = not menu.visible
 	$Bar/Row/MenuButton.disabled = menu.visible
 	if menu.visible:
-		%ReplayEnding.visible = opening != null and FileAccess.file_exists(session.ending_checkpoint(save_path))
-		%Status.text = "(%d, %d)" % [state.cell.x, state.cell.y]
-		%Resume.grab_focus()
+		%Status.hide()
+		_refresh_commands()
+		(%Information if opening else %Resume).grab_focus()
 	else:
 		get_viewport().gui_release_focus()
 	_refresh_street()
@@ -1238,7 +1366,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		get_viewport().push_input(click, true)
 		return
-	if %SaveSlots.visible or %GameMenu.visible:
+	if %AmountPad.visible or %SaveSlots.visible or %GameMenu.visible:
 		return
 	if %FleetManifest.visible:
 		if event.is_action_pressed("ui_cancel"):
@@ -1298,7 +1426,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			_show_palace_menu()
 		return
-	if (%RoomServices.visible or %GuildServices.visible or %PalaceServices.visible or %DockServices.visible or %DialogueChoice.visible) and event.is_action("ui_accept"):
+	if (%Dialogue.services or %DialogueChoice.visible) and event.is_action("ui_accept"):
 		return # Let the focused service menu button handle confirmation.
 	if %Dialogue.visible and (event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel")):
 		get_viewport().set_input_as_handled()
@@ -1306,7 +1434,9 @@ func _input(event: InputEvent) -> void:
 			_guild_selection(%GuildServices.get_child_count() - 1)
 		elif %PalaceServices.visible:
 			_palace_selection(%PalaceServices.get_child_count() - 1)
-		elif %DockServices.visible or %RoomServices.visible:
+		elif %RoomServices.visible:
+			_leave_room()
+		elif %DockServices.visible or %ShopServices.visible:
 			_finish_visit()
 		elif event.is_action_pressed("ui_cancel"):
 			if visit_result.has("lesson") or visit_result.has("palace_question"):

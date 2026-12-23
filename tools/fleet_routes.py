@@ -16,14 +16,15 @@ NODE = struct.Struct('<HH4H4B')
 NO_EDGE = 0xffff
 
 
-def route_graph(raw, width, height):
-    if len(raw) % NODE.size:
-        raise ValueError('Truncated sea route node')
-    nodes = list(NODE.iter_unpack(raw))
-    while nodes and not any(nodes[-1]):
-        nodes.pop()
-    if not nodes:
-        raise ValueError('Missing sea route nodes')
+def route_graph(raw, count_record, width, height):
+    # MAIN 0x1A7A6 reads DATA1 entry 5 into DS:C022. Entry 4 contains
+    # nonzero records beyond this count that 0x2787B never visits.
+    if len(count_record) != 2:
+        raise ValueError('Invalid sea route count record')
+    count, = struct.unpack('<H', count_record)
+    if not count or len(raw) % NODE.size or count * NODE.size > len(raw):
+        raise ValueError('Invalid sea route table extent')
+    nodes = list(NODE.iter_unpack(raw[:count * NODE.size]))
     for row in nodes:
         if row[0] >= width or row[1] >= height:
             raise ValueError('Sea route node lies outside the chart')
@@ -41,6 +42,8 @@ def itinerary(nodes, start, destination, width):
             return min(dx, width - dx) ** 2 + (point[1] - y) ** 2
         return min(reversed(range(len(nodes))), key=squared)
 
+    # Retain the original cache's full list for saves indexed into it. New
+    # voyages refill the four slots at runtime in fleet_course.gd.
     # MAIN 0x27952 expands from the goal. The first discovery of the start
     # ends the search after that node's four edges. Reconstruct in slot order.
     first, goal = nearest(start), nearest(destination)

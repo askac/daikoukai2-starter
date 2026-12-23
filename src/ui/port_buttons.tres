@@ -1,0 +1,58 @@
+[gd_resource type="Theme" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://src/ui/brass_button.gd" id="brass"]
+
+[sub_resource type="StyleBox" id="Normal"]
+script = ExtResource("brass")
+
+[sub_resource type="StyleBox" id="Hover"]
+script = ExtResource("brass")
+state = 1
+
+[sub_resource type="StyleBox" id="Pressed"]
+script = ExtResource("brass")
+state = 2
+
+[sub_resource type="StyleBox" id="Disabled"]
+script = ExtResource("brass")
+state = 3
+
+[sub_resource type="StyleBox" id="Focus"]
+script = ExtResource("brass")
+state = 4
+
+[sub_resource type="StyleBoxFlat" id="Field"]
+bg_color = Color(0.062, 0.125, 0.16, 1)
+border_color = Color(0.46, 0.28, 0.13, 1)
+border_width_left = 1
+border_width_right = 1
+border_width_top = 1
+border_width_bottom = 1
+content_margin_left = 6.0
+content_margin_right = 6.0
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+
+[resource]
+Button/colors/font_color = Color(1, 0.926, 0.788, 1)
+Button/colors/font_focus_color = Color(1, 0.945, 0.725, 1)
+Button/colors/font_hover_color = Color(1, 0.99, 0.913, 1)
+Button/colors/font_pressed_color = Color(1, 0.921, 0.752, 1)
+Button/colors/font_disabled_color = Color(0.71, 0.71, 0.67, 1)
+Button/styles/normal = SubResource("Normal")
+Button/styles/disabled = SubResource("Disabled")
+Button/styles/hover = SubResource("Hover")
+Button/styles/hover_pressed = SubResource("Pressed")
+Button/styles/pressed = SubResource("Pressed")
+Button/styles/focus = SubResource("Focus")
+LineEdit/styles/normal = SubResource("Field")
+LineEdit/styles/focus = SubResource("Focus")
+LineEdit/styles/read_only = SubResource("Field")
+SpinBox/styles/up_background = SubResource("Field")
+SpinBox/styles/up_background_hovered = SubResource("Hover")
+SpinBox/styles/up_background_pressed = SubResource("Pressed")
+SpinBox/styles/up_background_disabled = SubResource("Field")
+SpinBox/styles/down_background = SubResource("Field")
+SpinBox/styles/down_background_hovered = SubResource("Hover")
+SpinBox/styles/down_background_pressed = SubResource("Pressed")
+SpinBox/styles/down_background_disabled = SubResource("Field")

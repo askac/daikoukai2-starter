@@ -14,6 +14,7 @@ var bargained := false
 
 
 func _ready() -> void:
+	%Amount.setup(%Apply, %Maximum, %Work.focus_selection)
 	%Work.item_selected.connect(func(_index):
 		%Notice.text = ""
 		_list_items())
@@ -43,16 +44,24 @@ func begin(pending: Dictionary, facility: String, opening) -> bool:
 	%Work.clear()
 	for work: int in actions:
 		%Work.add_item(labels[work], work)
+		%Work.get_child(work).size_flags_horizontal = SIZE_EXPAND_FILL
 	%Item.visible = not is_bank
-	%Amount.visible = is_bank
+	$Rows/Payment.visible = is_bank
+	$Rows/Actions.size_flags_vertical = SIZE_EXPAND | SIZE_SHRINK_END if is_bank else SIZE_FILL
 	%Notice.text = ""
 	_list_items()
 	show()
-	if %Item.visible and %Item.selected >= 0:
+	focus_order()
+	return true
+
+
+func focus_order() -> void:
+	if is_bank and not %Apply.disabled:
+		%Amount.get_line_edit().grab_focus()
+	elif %Item.visible and %Item.selected >= 0:
 		%Item.grab_focus()
 	else:
 		%Work.focus_selection()
-	return true
 
 
 func _list_items(preferred := -1) -> void:
@@ -81,11 +90,12 @@ func _quote() -> void:
 	if is_bank:
 		var ledger := Bank.account(story)
 		%Cash.text = summary + get_meta("account") % [ledger.balance, ledger.debt]
-		var limit := Bank.limit(story, work)
-		%Amount.set_block_signals(true)
-		%Amount.min_value = mini(limit, 1)
-		%Amount.max_value = limit
-		%Amount.set_block_signals(false)
+		var offer := Bank.quote(story, work)
+		var limit := int(offer.limit)
+		if offer.has("message"):
+			%Notice.text = texts.page(offer.message, texts.service_messages)
+		%Amount.set_limit(limit)
+		%Maximum.disabled = limit == 0
 		%Quote.text = get_meta("limit") % limit
 		if work == Bank.Work.DEPOSIT or work == Bank.Work.BORROW:
 			var rate := Bank.DEPOSIT_RATE if work == Bank.Work.DEPOSIT else Bank.DEBT_RATE
@@ -125,8 +135,11 @@ func _apply() -> void:
 	var work: int = %Work.get_selected_id()
 	var id: int = %Item.get_selected_id()
 	var completed := Bank.transact(story, work, int(%Amount.value)) if is_bank else Counter.shop(visit, items, work, id, bargained)
-	%Notice.text = get_meta("completed" if completed else "unavailable")
 	_list_items(id)
+	if is_bank and not completed and work == Bank.Work.WITHDRAW:
+		%Notice.text = texts.page(109, texts.service_messages)
+	else:
+		%Notice.text = get_meta("completed" if completed else "unavailable")
 	if %Apply.disabled:
 		%Work.focus_selection()
 

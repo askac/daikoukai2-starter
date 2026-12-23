@@ -63,9 +63,13 @@ func _ready() -> void:
 	set_process(false)
 	%Save.pressed.connect(_save)
 	%Load.pressed.connect(_open_save_slots.bind(false))
+	%CourseRose.gui_input.connect(func(input):
+		if input is InputEventMouseButton and input.pressed and input.button_index == MOUSE_BUTTON_LEFT:
+			_choose_point())
+	%SeaTarget.closed.connect(_point_selected)
 	%System.pressed.connect(func():
 		%Commands.hide()
-		%GameMenu.present(%SaveSlots))
+		%GameMenu.present(%SaveSlots, ocean))
 	%GameMenu.settings_changed.connect(_apply_settings)
 	%GameMenu.closed.connect(func():
 		%Commands.show()
@@ -95,7 +99,7 @@ func _ready() -> void:
 	%FleetManifest.closed.connect(func():
 		%Commands.show()
 		get_viewport().gui_release_focus()
-		if session.story.voyage.has("passage") and not Voyage.AutoCourse.qualified(session.story):
+		if session.story.voyage.get("passage", {}).has("port") and not Voyage.AutoCourse.qualified(session.story):
 			session.story.voyage.erase("passage")
 			%Status.text = texts.page(856, texts.service_messages)
 		_refresh())
@@ -110,7 +114,7 @@ func _ready() -> void:
 		_refresh())
 	%Hail.pressed.connect(%Contacts.open.bind(self, false))
 	%Opponents.pressed.connect(%Contacts.open.bind(self, true))
-	%Anchor.pressed.connect(_enter_port)
+	%Anchor.pressed.connect(_request_entry)
 	%SupplyPort.updated.connect(_refresh)
 	%SupplyPort.closed.connect(func():
 		_show_sailing_hud(true)
@@ -140,8 +144,8 @@ func _ready() -> void:
 	%Opponents.visible = %Hail.visible
 	coast = ImageTexture.create_from_image(Image.load_from_file(Voyage.DIRECTORY + "coast.png"))
 	_index_chart_sites()
-	if FileAccess.file_exists(Voyage.DIRECTORY + "sea-tiles.bin"):
-		scenery = FileAccess.get_file_as_bytes(Voyage.DIRECTORY + "sea-tiles.bin")
+	if not ocean.scenery.is_empty():
+		scenery = ocean.scenery
 		if scenery.size() == ocean.terrain.size():
 			sea_tiles = Opening.texture(Voyage.DIRECTORY + "sea-tiles.png")
 			if sea_tiles:
@@ -299,6 +303,23 @@ func _answer(value: Variant) -> void:
 	%ChoiceYes.hide()
 	%ChoiceNo.hide()
 	%Next.show()
+	if event.has("entry"):
+		var automatic: bool = event.entry
+		event = {}
+		%Message.hide()
+		_clear_stage()
+		_show_sailing_hud(true)
+		get_viewport().gui_release_focus()
+		if value:
+			_enter_port()
+		elif automatic:
+			session.story.voyage.erase("passage")
+			session.story.voyage.stopped = true
+			speed_knots = 0
+			_refresh()
+		else:
+			%Anchor.grab_focus()
+		return
 	%Next.grab_focus()
 	_advance_event()
 
@@ -385,7 +406,9 @@ func _refresh() -> void:
 	%Course.text = str(course) if course >= 0 else %Course.get_meta("unset")
 	%Travel.text = %Travel.get_meta("format") % [speed_knots, ship.days]
 	if %Status.text.is_empty():
-		if ship.has("passage"):
+		if ship.get("passage", {}).has("point"):
+			%Status.text = %Status.get_meta("direct") % ship.passage.point
+		elif ship.has("passage"):
 			var city := int(ship.passage.port)
 			%Status.text = %Status.get_meta("automatic") % session.story.get("port_names", {}).get(str(city), ocean.world.ports[city].name)
 		elif ship.has("stopped"):
@@ -415,11 +438,7 @@ func _refresh() -> void:
 	%Conditions.visible = not warnings.is_empty()
 	%FleetStatus.refresh(session.story, Voyage.Traffic.design(ocean.world, session.story.flagship))
 	%Stats.text = %Stats.get_meta("format") % [session.story.water / 10.0, session.story.food / 10.0]
-	arrival = {}
-	for harbor in ocean.world.ports:
-		if harbor.has("anchorage") and harbor.anchorage[0] == ship.x and harbor.anchorage[1] == ship.y:
-			arrival = harbor
-			break
+	arrival = {} if ship.has("shore_wait") else ocean.arrival_at(Vector2i(ship.x, ship.y))
 	%Anchor.visible = not arrival.is_empty()
 	landings = Shore.landings(ocean, ship, scenery, chart_villages) if arrival.is_empty() else {}
 	%Land.visible = not landings.is_empty() or ship.has("shore_wait")
@@ -467,7 +486,7 @@ func sail(heading: int, automatic := false) -> void:
 	var previous := _sailing_position()
 	var previous_waterline := _waterline(session.story.voyage)
 	var payroll := ocean.advance(session.story, heading, session.PERIODS_PER_DAY)
-	if session.story.flagship.get("condition", {}).get("hull", 1) == 0:
+	if ocean.flagship_lost or not Voyage.Stores.has_hull(session.story):
 		var date := Voyage.date_at(session.story.time, session.PERIODS_PER_DAY)
 		var id := int(session.story.flagship.captain_id)
 		var given := Voyage.Records.display_name([3, id, 0], session.story)
@@ -715,10 +734,28 @@ func _show_sailing_hud(enabled: bool) -> void:
 		panel.visible = enabled
 
 
+# MAIN 0x202CD and 0x202A0 use the same confirmation for both commands.
+func _request_entry(automatic := false) -> void:
+	if not %Anchor.is_visible_in_tree() or arrival.is_empty() or not event.is_empty():
+		return
+	event = {"entry": automatic, "choice_pending": true}
+	_show_sailing_hud(false)
+	_clear_stage()
+	%Message.anchor_top = 0.6
+	%Message.anchor_bottom = 0.96
+	var label: String = session.story.get("port_names", {}).get(str(int(arrival.id)), arrival.name)
+	%Page.text = texts.page(365, texts.service_messages) % label
+	%Next.hide()
+	%ChoiceYes.show()
+	%ChoiceNo.show()
+	%Message.show()
+	%ChoiceYes.grab_focus()
+
+
 func _enter_port() -> void:
 	if %Anchor.is_visible_in_tree() and not arrival.is_empty() and event.is_empty():
 		if Voyage.is_supply_port(arrival):
-			if %SupplyPort.begin(arrival, ocean.world.ports, texts):
+			if %SupplyPort.begin(arrival, ocean, texts):
 				session.story.voyage.erase("passage")
 				session.story.voyage.erase("stopped")
 				%Status.text = ""
@@ -734,6 +771,8 @@ func _enter_port() -> void:
 			Voyage.credit_arrival(session.story)
 			Voyage.chart_port(session.story, arrival)
 			session.Dock.Yard.arrive(session.story, ocean.world, arrival)
+			var ship: Dictionary = session.story.voyage
+			session.story.mooring = {"port": int(arrival.id), "x": ship.x, "y": ship.y, "fx": ship.fx, "fy": ship.fy}
 			session.story.erase("voyage")
 			session.port = street
 			get_tree().change_scene_to_file("res://src/port.tscn")
@@ -756,7 +795,41 @@ func _leave_shore() -> void:
 		get_viewport().gui_release_focus()
 
 
+# MAIN 0x252B4, DS:ABB0 entry 8. The center of the compass and key 5
+# open the same 2x2 selector. Keep the current order until confirmation.
+func _choose_point() -> void:
+	if not coast or not sea_tiles or voyage_lost or not event.is_empty() or _panel_open():
+		return
+	var ship: Dictionary = session.story.voyage
+	if ship.has("shore_wait"):
+		return
+	var scroll := Vector2i((tracking_offset / SEA_TILE_SIZE).round())
+	_show_sailing_hud(false)
+	%Sighting.hide()
+	%SeaTarget.begin(ocean.watch_window(ship, scroll), Vector2i(ship.x, ship.y),
+			SEA_TILE_SIZE, ocean.HULL_WIDTH, repeat_seconds)
+	queue_redraw()
+
+
+func _point_selected(accepted: bool, point: Vector2i) -> void:
+	_show_sailing_hud(true)
+	if accepted:
+		Voyage.AutoCourse.begin_point(ocean, session.story, %SeaTarget.window, point)
+		%Status.text = ""
+		hold_time = repeat_seconds
+	_refresh()
+
+
 func _input(action: InputEvent) -> void:
+	if %SeaTarget.visible:
+		if not action is InputEventMouse:
+			%SeaTarget.handle_action(action)
+			get_viewport().set_input_as_handled()
+		return
+	if event.has("entry") and action.is_action_pressed("ui_cancel"):
+		_answer(false)
+		get_viewport().set_input_as_handled()
+		return
 	if %SaveSlots.visible or %GameMenu.visible:
 		return
 	if %SeaOrders.visible:
@@ -790,7 +863,10 @@ func _input(action: InputEvent) -> void:
 		return
 	if not coast or voyage_lost or not event.is_empty() or %Contacts.visible:
 		return
-	if action.is_action_pressed("ui_cancel"):
+	if action is InputEventKey and action.pressed and not action.echo and action.keycode in [KEY_5, KEY_KP_5]:
+		_choose_point()
+		get_viewport().set_input_as_handled()
+	elif action.is_action_pressed("ui_cancel"):
 		if get_viewport().gui_get_focus_owner():
 			get_viewport().gui_release_focus()
 		else:
@@ -817,11 +893,20 @@ func _physics_process(delta: float) -> void:
 		var ship: Dictionary = session.story.voyage
 		if ship.has("passage"):
 			# MAIN 0x35A95 attempts entry on reaching the selected port.
-			if arrival.get("id", -1) == ship.passage.port:
-				_enter_port()
-				return
 			var heading := pilot.heading(ocean, session.story)
-			if heading == Voyage.AutoCourse.BLOCKED:
+			if heading == Voyage.AutoCourse.ARRIVED:
+				if not arrival.is_empty() and arrival.id == ship.passage.get("port", arrival.id):
+					_request_entry(true)
+					return
+				# 0x35AC5 prompts for the next nearby point away from a harbor.
+				if ship.passage.has("point"):
+					ship.erase("passage")
+					ship.stopped = true
+					speed_knots = 0
+					%Status.text = ""
+					_choose_point()
+					return
+			if heading < 0:
 				ship.erase("passage")
 				ship.stopped = true
 				speed_knots = 0
@@ -837,7 +922,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _panel_open() -> bool:
-	return (%Contacts.visible or %Shore.visible or %SupplyPort.visible or %Equipment.visible
+	return (%SeaTarget.visible or %Contacts.visible or %Shore.visible or %SupplyPort.visible or %Equipment.visible
 			or %FleetManifest.visible or %SeaOrders.visible or %SaveSlots.visible or %GameMenu.visible)
 
 
@@ -928,7 +1013,16 @@ func _concealed_tile(row: int) -> int:
 	return 81 if band == 0 or row >= ocean.dimensions.y - 24 else (65 if band >= 14 and band <= 30 else 73)
 
 
+func _camera(flagship: Vector2) -> Vector2:
+	if %SeaTarget.visible:
+		return Vector2(%SeaTarget.window.get_center() * SEA_TILE_SIZE)
+	return flagship - tracking_offset
+
+
 func _projection() -> Vector3:
+	# Use the flat grid while choosing a target so every visible cell is selectable.
+	if %SeaTarget.visible:
+		return Vector3(1.0, 1.0, 0.0)
 	# The shader inverts this transform to sample terrain and foam on the same plane.
 	return Vector3(WATER_ZOOM, WATER_TILT, DEPTH_FALLOFF / (size.y * 0.5))
 
@@ -936,7 +1030,7 @@ func _projection() -> Vector3:
 func _draw_terrain() -> void:
 	var side := SEA_TILE_SIZE
 	var center := (size * 0.5).floor()
-	var position_px := _waterline(session.story.voyage) - tracking_offset
+	var position_px := _camera(_waterline(session.story.voyage))
 	if surface:
 		surface.set_shader_parameter("flagship_position", _waterline(session.story.voyage))
 	if chart_texture:
@@ -971,7 +1065,7 @@ func _draw_ships() -> void:
 	var ship: Dictionary = session.story.voyage
 	var side := SEA_TILE_SIZE
 	var flagship := _waterline(ship)
-	var camera := flagship - tracking_offset
+	var camera := _camera(flagship)
 	var margin := ShipArt.DISPLAY_SIZE * ShipArt.ANCHOR.y if ship_frame_size > 0 else float(side)
 	var bounds := Rect2(Vector2.ZERO, size).grow(margin)
 	var states: Dictionary = session.story.get("traffic", {})

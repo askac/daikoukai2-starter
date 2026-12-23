@@ -1,7 +1,8 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://src/fleet_manifest.gd" id="fleet"]
 [ext_resource type="Theme" path="res://src/port_chrome.tres" id="chrome"]
+[ext_resource type="Theme" path="res://src/ui/port_buttons.tres" id="buttons"]
 [ext_resource type="Script" path="res://src/ui/order_amount.gd" id="amount"]
 
 [ext_resource type="PackedScene" path="res://src/fleet_book.tscn" id="book"]
@@ -25,6 +26,7 @@ metadata/no_target = "艦隊には一隻しかありません。"
 metadata/limit = "移せる数量 %s"
 
 [node name="Rows" type="VBoxContainer" parent="."]
+theme = ExtResource("buttons")
 
 [node name="Status" type="Label" parent="Rows"]
 unique_name_in_owner = true
@@ -59,6 +61,7 @@ unique_name_in_owner = true
 theme_override_fonts/font = SubResource("Font")
 
 [node name="Actions" type="HBoxContainer" parent="Rows"]
+size_flags_vertical = 10
 
 [node name="Move" type="Button" parent="Rows/Actions"]
 unique_name_in_owner = true
@@ -89,6 +92,7 @@ theme_override_fonts/font = SubResource("Font")
 text = "戻る"
 
 [node name="Settings" type="VBoxContainer" parent="."]
+theme = ExtResource("buttons")
 unique_name_in_owner = true
 visible = false
 
@@ -150,6 +154,7 @@ script = ExtResource("amount")
 
 [node name="Raise" type="Button" parent="Settings/Payroll"]
 unique_name_in_owner = true
+size_flags_vertical = 10
 theme_override_fonts/font = SubResource("Font")
 text = "月給の変更"
 
@@ -159,4 +164,5 @@ theme_override_fonts/font = SubResource("Font")
 text = "戻る"
 
 [node name="Book" parent="." instance=ExtResource("book")]
+theme = ExtResource("buttons")
 unique_name_in_owner = true

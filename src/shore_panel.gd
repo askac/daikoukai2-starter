@@ -31,7 +31,6 @@ func _ready() -> void:
 		var button := Button.new()
 		button.add_theme_font_override("font", %LandingPoints.get_theme_font("font"))
 		button.add_theme_font_size_override("font_size", 14)
-		button.add_theme_color_override("font_disabled_color", %LandingPoints.get_theme_color("font_color", "Label"))
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.pressed.connect(_select_landing.bind(index))
 		%LandingPoints.add_child(button)

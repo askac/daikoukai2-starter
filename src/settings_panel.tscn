@@ -1,8 +1,10 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://src/settings_panel.gd" id="settings"]
 [ext_resource type="Theme" path="res://src/port_chrome.tres" id="chrome"]
+[ext_resource type="Theme" path="res://src/ui/port_buttons.tres" id="buttons"]
 [ext_resource type="Script" path="res://src/ui/instrument_plate.gd" id="plate"]
+[ext_resource type="PackedScene" path="res://src/ui/update_panel.tscn" id="updates"]
 
 [sub_resource type="StyleBox" id="Face"]
 script = ExtResource("plate")
@@ -12,6 +14,8 @@ studs = true
 font_names = PackedStringArray("Microsoft JhengHei", "Noto Sans CJK TC", "PingFang TC")
 
 [sub_resource type="ButtonGroup" id="MusicVersions"]
+
+[sub_resource type="ButtonGroup" id="RuleVersions"]
 
 [node name="SettingsPanel" type="CenterContainer"]
 visible = false
@@ -36,7 +40,7 @@ theme_override_constants/margin_bottom = 14
 
 [node name="Rows" type="VBoxContainer" parent="Panel/Margin"]
 alignment = 1
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
 [node name="Version" type="Label" parent="Panel/Margin/Rows"]
 theme_override_fonts/font = SubResource("Font")
@@ -65,6 +69,7 @@ metadata/japanese = "日本語"
 metadata/traditional = "繁體中文"
 
 [node name="Translations" type="Button" parent="Panel/Margin/Rows/LanguageRow"]
+theme = ExtResource("buttons")
 unique_name_in_owner = true
 theme_override_fonts/font = SubResource("Font")
 theme_override_font_sizes/font_size = 13
@@ -78,6 +83,31 @@ autowrap_mode = 3
 theme_override_fonts/font = SubResource("Font")
 theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(1, 0.8, 0.54, 1)
+
+[node name="Rules" type="HBoxContainer" parent="Panel/Margin/Rows"]
+theme_override_constants/separation = 10
+
+[node name="Caption" type="Label" parent="Panel/Margin/Rows/Rules"]
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(1, 0.88, 0.62, 1)
+text = "ゲームルール"
+
+[node name="OriginalRules" type="CheckBox" parent="Panel/Margin/Rows/Rules"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+button_group = SubResource("RuleVersions")
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+text = "原作"
+
+[node name="ModernRules" type="CheckBox" parent="Panel/Margin/Rows/Rules"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+button_group = SubResource("RuleVersions")
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 14
+text = "現代版（ヒント・大修理）"
 
 [node name="Versions" type="HBoxContainer" parent="Panel/Margin/Rows"]
 
@@ -112,7 +142,7 @@ text = "計器の左右を入れ替え"
 [node name="Adjust" type="GridContainer" parent="Panel/Margin/Rows"]
 columns = 3
 theme_override_constants/h_separation = 9
-theme_override_constants/v_separation = 12
+theme_override_constants/v_separation = 9
 
 [node name="MusicVolumeLabel" type="Label" parent="Panel/Margin/Rows/Adjust"]
 theme_override_fonts/font = SubResource("Font")
@@ -182,7 +212,17 @@ theme_override_fonts/font = SubResource("Font")
 theme_override_colors/font_color = Color(1, 0.88, 0.62, 1)
 horizontal_alignment = 2
 
+[node name="CheckUpdate" type="Button" parent="Panel/Margin/Rows"]
+theme = ExtResource("buttons")
+unique_name_in_owner = true
+visible = false
+theme_override_fonts/font = SubResource("Font")
+text = "更新を確認"
+
 [node name="AudioBack" type="Button" parent="Panel/Margin/Rows"]
+theme = ExtResource("buttons")
 unique_name_in_owner = true
 theme_override_fonts/font = SubResource("Font")
 text = "戻る"
+
+[node name="UpdatePanel" parent="." instance=ExtResource("updates")]

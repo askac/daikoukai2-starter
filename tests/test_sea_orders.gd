@@ -226,6 +226,92 @@ func check_sightings() -> void:
 	sea._refresh()
 
 
+func point_key(code: Key) -> void:
+	var input := InputEventKey.new()
+	input.keycode = code
+	input.pressed = true
+	root.push_input(input, true)
+	input.pressed = false
+	root.push_input(input, true)
+
+
+func check_nearby_course() -> void:
+	var previous: Dictionary = session.story.duplicate(true)
+	var story: Dictionary = session.story
+	var ship: Dictionary = story.voyage
+	var selector = sea.get_node("%SeaTarget")
+	var start := Vector2i(138, 374)
+	var finish := Vector2i(132, 377)
+	ship.merge({"x": start.x, "y": start.y, "fx": 0, "fy": 0, "wind": 0, "current": 0}, true)
+	sea._refresh()
+	var before := story.duplicate(true)
+	point_key(KEY_KP_5)
+	check(selector.visible and selector.window == sea.ocean.watch_window(ship), "Missing nearby course selector")
+	if not selector.visible:
+		return
+	for i in selector.window.size.x - Voyage.HULL_WIDTH + 1:
+		press("ui_left")
+	check(selector.cell + selector.window.position == start, "Selector did not wrap at the hull boundary")
+	sea._physics_process(1.0)
+	press("ui_cancel")
+	check(not selector.visible and story == before, "Cancelling a map selection advanced time")
+	var area: Rect2i = selector.window
+	check(not Pilot.begin_point(sea.ocean, story, area, area.end - Vector2i.ONE), "Accepted a clipped hull")
+	check(not Pilot.qualified(story), "Expected an unqualified crew for manual selection")
+	point_key(KEY_5)
+	for i in start.x - finish.x:
+		point_key(KEY_KP_4)
+	for i in finish.y - start.y:
+		press("ui_down")
+	press("ui_accept")
+	check(not selector.visible and ship.get("passage", {}).get("point") == [finish.x, finish.y]
+			and story.time == before.time, "Selecting a nearby course consumed a sailing period")
+	if not ship.has("passage"):
+		return
+	check(Pilot.valid(sea.ocean, story, ship.passage), "A nearby course required a qualified deputy")
+	for bad in [{"point": [0, 0]}, {"point": [1]}, {"point": [start.x, "0"]}, {"port": 1},
+			{"window": [-1, 0]}, {"window": []}, {"origin": [start.x, start.y]}, {"leg": 0}]:
+		var invalid: Dictionary = ship.passage.duplicate(true)
+		invalid.merge(bad, true)
+		check(not Pilot.valid(sea.ocean, story, invalid), "Accepted an invalid nearby course")
+	sea.get_node("%FleetCommand").pressed.emit()
+	sea.get_node("%FleetManifest").close()
+	check(ship.has("passage"), "Closing the roster erased manual steering")
+	sea._physics_process(1.0)
+	check(ship.has("passage") and session.save_to(save_path) and session.load_from(save_path),
+			"Cannot reload a nearby course")
+	story = session.story
+	ship = story.voyage
+	for i in session.PERIODS_PER_DAY:
+		if selector.visible or not ship.has("passage"):
+			break
+		sea._physics_process(1.0)
+		check(sea.ocean.can_sail_at(Vector2i(ship.x, ship.y)), "Nearby course crossed a blocked hull position")
+	check(selector.visible and Vector2i(ship.x, ship.y) == finish, "Failed to round the Seville headland")
+	point_key(KEY_KP_0)
+	check(ship.get("stopped", false) and not ship.has("passage"), "Did not stop after selecting the final point")
+	point_key(KEY_5)
+	press("ui_right")
+	press("ui_accept")
+	sea.sail(2)
+	check(not ship.has("passage"), "Manual command did not override a selected point")
+	session.story = previous
+	ship = previous.voyage
+	sea._refresh()
+	var city: Dictionary = sea.ocean.harbor("lisbon")
+	point_key(KEY_5)
+	selector._select(Pilot._point(city.position) - selector.window.position)
+	press("ui_accept")
+	for i in session.PERIODS_PER_DAY:
+		if sea.event.has("entry") or not ship.has("passage"):
+			break
+		sea._physics_process(1.0)
+	check(sea.event.get("entry", false) and sea.arrival.id == city.id, "Selecting a harbor skipped its entry prompt")
+	press("ui_cancel")
+	check(ship.get("stopped", false) and not ship.has("passage"), "Declining entry did not stop a nearby course")
+	sea._refresh()
+
+
 func check_pilot() -> void:
 	var story: Dictionary = session.story
 	var ship: Dictionary = story.voyage
@@ -283,25 +369,52 @@ func check_pilot() -> void:
 		sea._physics_process(1.0)
 	var expected: int = sea.pilot.heading(sea.ocean, story)
 	check(session.save_to(save_path), "Could not save underway")
-	for field in ["port", "leg", "origin", "stopped", "role"]:
+	for field in ["port", "leg", "origin", "stopped", "role", "waypoint", "approach", "new_leg",
+			"error", "chart_count", "other_port", "missing_target", "blocked_bend"]:
 		var invalid: Dictionary = session.read_save(save_path)
 		match field:
 			"origin":
 				invalid.story.voyage.passage.origin = [0, -1]
 			"stopped":
 				invalid.story.voyage.stopped = true
+			"error":
+				invalid.story.voyage.passage.error = "0"
+			"chart_count":
+				invalid.story.voyage.chart_count = -1
 			"role":
 				invalid.story.people["69"].role = 6
+			"other_port":
+				invalid.story.voyage.passage.approach = sea.ocean.harbor("lisbon").anchorage
+			"missing_target":
+				invalid.story.voyage.passage.new_leg = false
+				invalid.story.voyage.passage.erase("waypoint")
 			_:
 				invalid.story.voyage.passage[field] = -1
 		check(not session._restore_save(invalid, false), "Accepted invalid passage " + field)
+	var legacy: Dictionary = session.read_save(save_path)
+	var old: Dictionary = legacy.story.voyage
+	old.erase("chart_count")
+	old.passage = {"port": destination, "origin": old.passage.origin, "leg": 0}
+	check(session._restore_save(legacy, false), "Rejected a previous short passage")
+	var resumed := Pilot.new()
+	var location := Vector2i(old.x, old.y)
+	check(resumed.heading(sea.ocean, session.story) >= 0
+			and Pilot._point(session.story.voyage.passage.origin) == location, "Legacy passage did not resume in place")
 	check(session.load_from(save_path), "Could not resume passage")
 	await open_sea()
 	check(sea.pilot.heading(sea.ocean, session.story) == expected, "Different bearing after reload")
 	for i in 500:
 		if not session.story.has("voyage") or not session.story.voyage.has("passage"):
 			break
-		if not sea.event.is_empty():
+		if sea.event.has("entry"):
+			check(sea.get_node("%ChoiceYes").has_focus() and sea.arrival.id == destination, "Missing entry prompt")
+			var docked_time: int = session.story.time
+			press("ui_cancel")
+			check(session.story.voyage.get("stopped", false) and not session.story.voyage.has("passage")
+					and session.story.time == docked_time and sea.event.is_empty(), "Declined automatic entry advanced time")
+			sea.get_node("%Anchor").pressed.emit()
+			sea.get_node("%ChoiceYes").pressed.emit()
+		elif not sea.event.is_empty():
 			sea.get_node("%Next").pressed.emit()
 		else:
 			sea._physics_process(1.0)
@@ -310,6 +423,11 @@ func check_pilot() -> void:
 	check(not session.story.has("voyage") and session.port.port_id == "seville"
 			and session.story.voyage_log.back().kind == Voyage.Logbook.Kind.ARRIVAL
 			and session.story.voyage_log.back().port == destination, "Did not enter Seville")
+	check(session.save_to(save_path), "Could not save mooring")
+	var moored: Dictionary = session.read_save(save_path)
+	moored.story.mooring.port = int(session.port_ocean.harbor("lisbon").id)
+	check(not session._restore_save(moored, false), "Loaded a mooring belonging to another harbor")
+	check(session.load_from(save_path) and session.story.mooring.port == destination, "Lost mooring on reload")
 
 
 func _run() -> void:
@@ -317,6 +435,10 @@ func _run() -> void:
 	save_path = temporary.get_path_absolute()
 	temporary.close()
 	await setup()
+	var original: Dictionary = session.story.duplicate(true)
+	check_nearby_course()
+	session.story = original
+	sea._refresh()
 	check_order()
 	check_watch()
 	check_sightings()
