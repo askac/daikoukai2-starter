@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import shutil
+import tarfile
 
 import starter
 from build.portable import BUILD, GODOT, SYNTH, SYNTH_SHA256
@@ -32,20 +33,27 @@ def sources(engine):
     yield SYNTH + '.tar.gz', f'https://github.com/FluidSynth/fluidsynth/archive/refs/tags/v{tag}.tar.gz', SYNTH_SHA256
 
 
+def unpack(path):
+    # The remaining audio archives are unpacked by audio.sh and synth.cmd.
+    print(f'Extracting {path.name}...')
+    with tarfile.open(path) as archive:
+        files = (m for m in archive if m.isfile() and not m.name.lower().endswith(('.mid', '.sf2', '.sf3')))
+        archive.extractall(path.parent, members=files, filter='data')
+
+
 def fetch(group, folder):
     starter.RUNTIME.mkdir(exist_ok=True)
     folder.mkdir(parents=True, exist_ok=True)
     for name, url, checksum in sources(group == 'engine'):
         target = folder / name
-        if target.exists():
-            if starter.digest(target) != checksum:
-                raise ValueError(f'Changed build input: {target}')
-            continue
-        path = starter.package(dict(url=url, sha256=checksum))
-        with path.open('rb') as source, target.open('xb') as output:
-            shutil.copyfileobj(source, output)
+        if not target.exists():
+            path = starter.package(dict(url=url, sha256=checksum))
+            with path.open('rb') as source, target.open('xb') as output:
+                shutil.copyfileobj(source, output)
         if starter.digest(target) != checksum:
-            raise ValueError(f'Incomplete build input: {target}')
+            raise ValueError(f'Changed build input: {target}')
+        if group == 'engine' or (group == 'audio' and name.startswith(('libsndfile-', SYNTH))):
+            unpack(target)
     if group == 'player':
         spec = json.loads(starter.SPEC.read_bytes())
         for key in ('python', 'soundfont'):

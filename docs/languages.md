@@ -19,7 +19,7 @@
 
 **New to translation?** Try the [one-button example](#trialjson). [Translate by scene](story-translation.md#english) when you want to work on dialogue. Missing entries use Japanese or the original card image.
 
-**Updates and troubleshooting.** Close the game, extract the new ZIP separately and run its `Update.cmd` to select the old folder. From v0.1.2 you can also check for updates in Settings on the title screen. Both paths leave your drafts intact. Version 0.1.1 restores the first menu in your selected language. On 0.1.0, reselect the language and press **戻る** if the first menu stays Japanese. On a different PC, import the game there before copying your JSON. If your file is missing, check for a hidden `.txt` extension. If it is rejected, compare the indicated ID, `ja`, control codes and choice lines with a fresh template.
+**Updates and troubleshooting.** Close the game, extract the new ZIP separately and run its `Update.cmd` to select the old folder. For v0.1.2, use the new Base ZIP to upgrade. Starting with v0.2.0, you can also check for Base updates in Settings on the title screen. Both paths leave your drafts intact. Version 0.1.1 restores the first menu in your selected language. On 0.1.0, reselect the language and press **戻る** if the first menu stays Japanese. On a different PC, import the game there before copying your JSON. If your file is missing, check for a hidden `.txt` extension. If it is rejected, compare the indicated ID, `ja`, control codes and choice lines with a fresh template.
 
 The optional modern rules add a two-level story guide to the system menu and an overhaul to the shipyard. The default is the original rules. New interface labels and tips are written separately in [extra.jsonl](../src/ui/extra.jsonl). Each line has a stable `id`, `source` set to `starter`, and matching `ja` and `zh-TW` text. These are newly written additions. The game uses the Chinese entries for `zh-TW.json` and `zh-TW-*.json` and Japanese for other selections. They stay out of the imported template and your drafts.
 
@@ -46,7 +46,7 @@ Add the entries you want from the [blank example](language-placeholder.json) to 
 
 **初めて訳す場合**　まずは[ボタン一つの例](#trialjson)で動作を確認できます。[台詞を場面ごとに翻訳する手順](story-translation.md#日本語)もあります。空欄の場合は日本語の文章や元のカード画像が表示されます。
 
-**更新とトラブル対応**　ゲームを閉じて新版を別の場所に展開し、新版の `Update.cmd` で旧版のフォルダーを選びます。v0.1.2 以降はタイトルの「環境設定 → 更新を確認」からも更新できます。どちらの方法でも訳稿はそのまま残ります。0.1.1 では起動直後のメニューにも保存した言語が反映されます。0.1.0 でメニューが日本語のままなら、同じ言語を選び直して「戻る」を押します。別の PC ではゲームを取り込んでから訳稿をコピーしてください。表示されない場合は拡張子が `.json.txt` になっていないか確認します。エラーが出たら、該当 ID の `ja`、制御記号、選択肢の行を新しいひな形と照合してください。
+**更新とトラブル対応**　ゲームを閉じて新版を別の場所に展開し、新版の `Update.cmd` で旧版のフォルダーを選びます。v0.1.2 からの移行には新しい Base ZIP を使ってください。v0.2.0 以降はタイトルの「環境設定 → 更新を確認」からも Base を更新できます。どちらの方法でも訳稿はそのまま残ります。0.1.1 では起動直後のメニューにも保存した言語が反映されます。0.1.0 でメニューが日本語のままなら、同じ言語を選び直して「戻る」を押します。別の PC ではゲームを取り込んでから訳稿をコピーしてください。表示されない場合は拡張子が `.json.txt` になっていないか確認します。エラーが出たら、該当 ID の `ja`、制御記号、選択肢の行を新しいひな形と照合してください。
 
 ゲームルールの初期設定は「原作」です。「現代版」を選ぶとシステムに「次の一歩」、造船所に「大修理」が加わります。新たに書き下ろした案内と項目名は [extra.jsonl](../src/ui/extra.jsonl) に日本語と繁体字で収録しています。`zh-TW.json` と `zh-TW-*.json` を選ぶと繁体字、それ以外では日本語で表示します。取り込んだ原文や個人の翻訳ファイルは変更しません。
 
@@ -71,7 +71,7 @@ Steam 日本語版でも、オープニングの文章は英語の画像です�
 %APPDATA%\Godot\app_userdata\Daikoukai2 Starter\translations\
 ```
 
-**更新版本或換電腦**　關閉遊戲，在另一個資料夾解壓縮新版，執行新版的 `Update.cmd` 選取舊版資料夾。從 v0.1.2 起也可在標題畫面選「環境設定 → 檢查更新」。同一台電腦和 Windows 帳號會共用譯稿、存檔和語言設定。v0.1.1 會直接用上次的語言顯示主選單。v0.1.0 若重開後只有主選單跑回日文，重新選一次語言再按「戻る」。換電腦時，先在新電腦匯入自備遊戲，再複製自己的譯稿。
+**更新版本或換電腦**　關閉遊戲，在另一個資料夾解壓縮新版，執行新版的 `Update.cmd` 選取舊版資料夾。從 v0.1.2 升級時請使用新版 Base ZIP。從 v0.2.0 起，也可以在標題畫面選「環境設定 → 檢查更新」下載 Base。同一台電腦和 Windows 帳號會共用譯稿、存檔和語言設定。v0.1.1 會直接用上次的語言顯示主選單。v0.1.0 若重開後只有主選單跑回日文，重新選一次語言再按「戻る」。換電腦時，先在新電腦匯入自備遊戲，再複製自己的譯稿。
 
 **找不到檔案或套用失敗**　確認檔案沒有放到子資料夾、遊戲安裝目錄或解壓縮目錄，也沒有多出 `.txt`。範本本身不列入選單。如果畫面顯示出錯的 ID，對照新版範本檢查原文、替換碼及選項行數。檢查失敗會保留目前語言。
 
