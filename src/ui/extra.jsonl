@@ -481,7 +481,7 @@
 {"id":"UI/update_panel:@latest","source":"starter","ja":"新しい正式版はありません。","zh-TW":"目前沒有更新的正式版。"}
 {"id":"UI/update_panel:@available","source":"starter","ja":"v%s を利用できます。\nWindows 版をダウンロードしますか？（%.1f MiB）","zh-TW":"有新版 v%s。\n要下載 Windows 玩家包嗎？（%.1f MiB）"}
 {"id":"UI/update_panel:@downloading","source":"starter","ja":"v%s をダウンロード中　%d%%","zh-TW":"正在下載 v%s　%d%%"}
-{"id":"UI/update_panel:@ready","source":"starter","ja":"v%s の照合が完了しました。ゲームを終了して更新しますか？\n更新後は Play.cmd から起動してください。","zh-TW":"v%s 已通過檔案檢查。要結束遊戲並更新嗎？\n更新完成後，請用 Play.cmd 重新啟動。"}
+{"id":"UI/update_panel:@ready","source":"starter","ja":"v%s の照合が完了しました。ゲームを終了して更新しますか？\n更新後は Play.exe から起動してください。","zh-TW":"v%s 已通過檔案檢查。要結束遊戲並更新嗎？\n更新完成後，請用 Play.exe 重新啟動。"}
 {"id":"UI/update_panel:@download","source":"starter","ja":"ダウンロード","zh-TW":"下載"}
 {"id":"UI/update_panel:@apply","source":"starter","ja":"終了して更新","zh-TW":"結束並更新"}
 {"id":"UI/update_panel:@cancel","source":"starter","ja":"キャンセル","zh-TW":"取消"}
