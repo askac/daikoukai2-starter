@@ -23,7 +23,7 @@ Play with your own copy of [Uncharted Waters II on Steam (Japanese edition)](htt
 3. Confirm the detected Steam installation and choose **Import and play**. To pick it yourself, use **Choose folder…** and select the folder containing `Daikoukai2.exe` (Steam Library → Manage → Browse local files). The starter checks the tools first and asks before downloading any missing tools (about 27.5 MiB). A matching `*-tools.zip` beside `Play.exe` supports offline installation. After import, keep the tools or recycle them.
 4. Select **ゲーム開始**, choose a captain and enter a name or keep the default. Use the arrow keys to move, Enter to confirm and Esc to go back. Run `Play.exe` again to reuse your local import.
 
-**Windows updates.** Close the game, extract the same Base ZIP into a new folder and run `Play.exe`. Saves, settings, translations and compatible imports follow your Windows account. This is also the easiest way to move from v0.1.2. To update an existing folder in place, run the new `Update.cmd` and select the old player folder. Starting with v0.2.0, **環境設定 → 更新を確認** downloads Base after confirmation. Normal updates need no Python. The game will tell you if an update requires a new import.
+**Windows updates.** Close the game, extract the same Base ZIP into a new folder and run `Play.exe`. Saves, settings, translations and compatible imports follow your Windows account. Use this method for v0.1.2 and preview builds that include `Play.cmd`. Their built-in updaters cannot install this Base. To update an existing folder in place, run the new `Update.cmd` and select the old player folder. Starting with v0.2.0, **環境設定 → 更新を確認** downloads Base after confirmation. Normal updates need no Python. The game will tell you if an update requires a new import.
 
 **Manage local data.** Title screen → **環境設定** offers **データ削除** (clear), **データ取込** (import) and **データ出力** (export). Saved games and game settings are separate opt-ins. See `START-HERE.html` for moving backups between PCs and keeping personal translations private.
 
@@ -50,7 +50,7 @@ Play with your own copy of [Uncharted Waters II on Steam (Japanese edition)](htt
 3. Steam の検出先を確認し、**「取り込んで始める」** を押します。手動の場合は **「フォルダーを選ぶ…」** で `Daikoukai2.exe` のある場所を指定します（Steam の「管理 → ローカルファイルを閲覧」）。ツールを確認し、ダウンロード（約 27.5 MiB）が必要なときだけ許可を求めます。同じ版の `*-tools.zip` を `Play.exe` の横に置けばオフラインでも導入できます。取り込み後はツールを残すか、ごみ箱に移すか選べます。
 4. **ゲーム開始** から主人公を選びます。名前はそのままでも、直接入力して変更しても構いません。方向キーで移動、Enter で決定、Esc で戻ります。次回も `Play.exe` で起動できます。
 
-**Windows 版の更新**　ゲームを閉じ、同じ Base ZIP を新しいフォルダーに展開して `Play.exe` を開きます。v0.1.2 からも同じ Windows ユーザーのセーブ、設定、翻訳、対応する素材を引き継げます。旧フォルダーを更新する場合は、新版の `Update.cmd` を開いて旧フォルダーを選択してください。v0.2.0 以降は「環境設定 → 更新を確認」からも Base をダウンロードできます。通常の更新に Python は不要です。素材の再取り込みが必要な場合は起動時にお知らせします。
+**Windows 版の更新**　ゲームを閉じ、同じ Base ZIP を新しいフォルダーに展開して `Play.exe` を開きます。v0.1.2 と `Play.cmd` が付属したプレビュー版では、内蔵の更新機能がこの Base に対応していないため、この手順で移行してください。同じ Windows ユーザーのセーブ、設定、翻訳、対応する素材を引き継げます。旧フォルダーを更新する場合は、新版の `Update.cmd` を開いて旧フォルダーを選択してください。v0.2.0 以降は「環境設定 → 更新を確認」からも Base をダウンロードできます。通常の更新に Python は不要です。素材の再取り込みが必要な場合は起動時にお知らせします。
 
 **データ管理**　タイトルの「環境設定」に「データ削除」「データ取込」「データ出力」があります。セーブと環境設定は個別に選択できます。初期状態ではどちらも選択されません。バックアップの移行や個人翻訳の保管は `START-HERE.html` をご覧ください。
 
@@ -77,7 +77,7 @@ Play with your own copy of [Uncharted Waters II on Steam (Japanese edition)](htt
 3. 確認自動找到的 Steam 位置，按 **「匯入並開始遊戲」**。也可按「自行選擇資料夾…」，指定含 `Daikoukai2.exe` 的資料夾（Steam 收藏庫 → 管理 → 瀏覽本機檔案）。啟動器會先檢查工具，需要下載時才詢問（約 27.5 MiB）。將同版 `*-tools.zip` 放在 `Play.exe` 旁即可離線安裝。匯入成功後，可保留工具或移到資源回收筒。
 4. 選 **ゲーム開始**，選擇主角，直接輸入名字或保留預設值。用方向鍵移動，Enter 確認，Esc 返回。以後直接開啟 `Play.exe` 就能沿用快取。
 
-**更新 Windows 版**　關閉遊戲，把同一種 Base ZIP 解壓縮到新資料夾，雙擊 `Play.exe`。從 v0.1.2 升級也適用。同一個 Windows 帳號會沿用存檔、設定、譯稿和相容的素材。想更新原資料夾，請執行新版的 `Update.cmd`，選取舊版所在的資料夾。從 v0.2.0 起，也可以在「環境設定 → 檢查更新」下載 Base。一般更新不需要 Python，若新版需要重建素材，啟動時會說明。
+**更新 Windows 版**　關閉遊戲，把同一種 Base ZIP 解壓縮到新資料夾，雙擊 `Play.exe`。v0.1.2 和附有 `Play.cmd` 的試玩版無法用內建更新器安裝這次的 Base，請用上述方式升級。同一個 Windows 帳號會沿用存檔、設定、譯稿和相容的素材。想更新原資料夾，請執行新版的 `Update.cmd`，選取舊版所在的資料夾。從 v0.2.0 起，也可以在「環境設定 → 檢查更新」下載 Base。一般更新不需要 Python，若新版需要重建素材，啟動時會說明。
 
 **資料管理**　在標題畫面的「環境設定」可選「清除資料」、「匯入資料」或「匯出資料」。遊戲存檔和環境設定可分別勾選，預設都不勾。備份還原和私人譯稿的保存方式請見 `START-HERE.html`。
 
@@ -99,8 +99,8 @@ Play with your own copy of [Uncharted Waters II on Steam (Japanese edition)](htt
 %APPDATA%\Godot\app_userdata\Daikoukai2 Starter\
 ```
 
-- Back up this folder to keep saves, imports, settings and translations. For setup diagnostics, run `Play.cmd -PrepareOnly`.
-- セーブデータ、取り込んだ素材、設定、翻訳を残すには、このフォルダーをバックアップしてください。環境の確認には `Play.cmd -PrepareOnly` を使います。
-- 備份此資料夾即可保留存檔、已匯入的素材、設定和譯稿。可執行 `Play.cmd -PrepareOnly` 單獨檢查啟動環境。
+- Back up this folder to keep saves, imports, settings and translations. Run `Play.exe -Check` for a silent launcher check. Exit code 0 means it passed.
+- セーブデータ、取り込んだ素材、設定、翻訳を残すには、このフォルダーをバックアップしてください。起動環境を確認するには `Play.exe -Check` を実行します。画面は表示されず、正常終了時の終了コードは 0 です。
+- 備份此資料夾即可保留存檔、已匯入的素材、設定和譯稿。執行 `Play.exe -Check` 可檢查啟動環境，過程不開視窗，結束代碼 0 代表通過。
 
 [Blank JSON / 空の例 / 空白範例](docs/language-placeholder.json) · [Sources and build notes / 素材とビルド / 來源與建置](docs/materials.md)

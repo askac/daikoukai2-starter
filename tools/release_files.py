@@ -8,7 +8,8 @@ BASE_SCHEMA = 'starter-base-v1'
 # The optional importer also reads the Japanese UI catalog and the cache format.
 SHARED = {'src/ui/ja.json', 'tools/import_format.json'}
 CONVERTERS = {'tools/ym2203-render.exe', 'third_party/ymfm/LICENSE', 'tools/resource_codecs/LICENSE'}
-DEV_ONLY = {'tools/start.ps1', 'tools/update.py', 'tools/release_files.py'}
+# Keep the source launcher in the legacy v1 layout only. Base starts from Play.exe.
+DEV_ONLY = {'Play.cmd', 'tools/start.ps1', 'tools/update.py', 'tools/release_files.py'}
 GUIDE = 'docs/START-HERE.html'
 BESIDE_APP = {'Play.cmd', 'Update.cmd', 'ai_translation_prompt.md'}
 REQUIRED = {

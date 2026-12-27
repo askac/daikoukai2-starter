@@ -38,10 +38,15 @@ def check(archive, tmp):
         files = set(doc['files']) | {MANIFEST}
         if sorted(player.namelist()) != sorted(f'{folder}/{name}' for name in files):
             raise ValueError('Unexpected files in the player')
+        if 'Play.exe' not in files or 'Update.cmd' not in files or 'Play.cmd' in files:
+            raise ValueError('Base must launch with Play.exe and update with Update.cmd')
         if any(name.endswith(('.py', '.sf2', '.wav', '.ogg', '.dll', 'render.exe')) for name in files):
             raise ValueError('Import tools or game audio in Base')
         runtime = root / 'app/.runtime'
         manifest = json.loads((runtime / 'base.json').read_bytes())
+        layout = '\n'.join(sorted(doc['files'])).encode('utf-8')
+        if manifest['layout'] != sha256(layout).hexdigest():
+            raise ValueError('Wrong player file list')
         kit = manifest['kit']
         version = doc['version']
         asset = f'Daikoukai2-Starter-v{version}-windows-x64-tools.zip'
@@ -95,7 +100,33 @@ def check(archive, tmp):
     if verify(root) != doc or note.read_bytes() != b'keep' or list(runtime.glob('import-*')):
         raise ValueError('Recovery failed or the update touched unrelated files')
     subprocess.run(launcher, cwd=root, env=env, check=True, timeout=30)
-    print('Base, optional tools, update without Python and recovery passed.')
+    # An omitted file must not pass just because it was also removed from update.json.
+    candidate = tmp / 'separate' / folder
+    index = candidate / MANIFEST
+    original = index.read_bytes()
+    incomplete = json.loads(original)
+    incomplete['files'].pop('Update.cmd')
+    index.write_text(json.dumps(incomplete), encoding='utf-8')
+    missing = (candidate / 'Update.cmd').rename(tmp / 'held.cmd')
+    result = subprocess.run(run + [helper, '-Target', root], cwd=root, env=env, timeout=240)
+    if not result.returncode or verify(root) != doc or (runtime / 'update.pending').exists():
+        raise ValueError('Incomplete player inventory accepted or the old player changed')
+    missing.rename(candidate / 'Update.cmd')
+    index.write_bytes(original)
+    # A pre-release Base tracked both launchers. Retire only its managed wrapper.
+    wrapper = root / 'Play.cmd'
+    wrapper.write_bytes(b'@echo off\r\n')
+    doc['files'][wrapper.name] = digest(wrapper)
+    (root / MANIFEST).write_text(json.dumps(doc), encoding='utf-8')
+    subprocess.run(run + [helper, '-Target', root], cwd=root, env=env, check=True, timeout=240)
+    if verify(root)['version'] != version or wrapper.exists():
+        raise ValueError('Update left the old launcher in place')
+    latest, = set(root.glob('.backup-*/restore.json')) - {backup}
+    shutil.copyfile(latest, runtime / 'update.pending')
+    subprocess.run(run + [helper, '-Target', root], cwd=root, env=env, check=True, timeout=240)
+    if verify(root) != doc or note.read_bytes() != b'keep':
+        raise ValueError('Recovery failed to restore the previous launchers')
+    print('Base, optional tools, update without Python, launcher migration and recovery passed.')
 
 
 if __name__ == '__main__':

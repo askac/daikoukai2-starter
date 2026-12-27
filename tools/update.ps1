@@ -11,6 +11,7 @@ $source = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . "$PSScriptRoot\check_player.ps1"
 $sha = [Security.Cryptography.SHA256]::Create()
 $maxUnpacked = 512MB
+$maxManifest = 2MB
 $versionPattern = '^(?:0|[1-9][0-9]{0,8})(?:\.(?:0|[1-9][0-9]{0,8})){2}\z'
 $lock = $null
 $work = $null
@@ -69,7 +70,7 @@ function Get-PlayerPath([string]$root, [string]$name) {
 
 function Read-Index([string]$root, [switch]$Existing) {
     $index = Get-PlayerPath $root 'update.json'
-    if (![IO.File]::Exists($index) -or (Get-Item -LiteralPath $index).Length -gt 2MB) {
+    if (![IO.File]::Exists($index) -or (Get-Item -LiteralPath $index).Length -gt $maxManifest) {
         throw "Missing or oversized update manifest: $root"
     }
     $json = [IO.File]::ReadAllText($index)
@@ -95,17 +96,19 @@ function Read-Index([string]$root, [switch]$Existing) {
         $files[$name] = $prop.Value
     }
     if ([regex]::Matches($json,'"\s*:').Count -ne $files.Count + 4) { throw 'Unexpected or duplicate manifest fields.' }
-    $required = @('Play.cmd','Update.cmd','app/project.godot','app/tools/update.ps1','app/src/main.tscn',
-                  'app/src/steam_import.tscn','app/tools/runtime.json','app/src/ui/ja.json','app/src/ui/extra.jsonl')
-    if (!$legacy) {
-        $required += @('Play.exe','app/.runtime/base.json','app/.runtime/win-base/godot.exe','app/.runtime/win-base/kit.ps1',
-                       'app/.godot/global_script_class_cache.cfg','app/tools/check_player.ps1','app/tools/check_starter.gd',
-                       'app/tools/import_format.json','app/src/ui/tool_kit.tscn','app/src/ui/update_panel.gd',
-                       'app/src/ui/update_panel.tscn','app/LICENSE','app/.runtime/win-base/licenses/NOTICE.txt',
-                       'app/.runtime/win-base/licenses/Godot-COPYRIGHT.txt','app/.runtime/win-base/licenses/Godot-LICENSE.txt')
-    }
-    foreach ($name in $required) {
-        if (!$files.ContainsKey($name)) { throw "Missing required player file: $name" }
+    if (!$files.ContainsKey('app/project.godot')) { throw 'Missing player identity for recovery.' }
+    if (!$Existing) {
+        # Play.exe -Check verifies base.json in staging. Each release defines its own inventory.
+        $base = Get-PlayerPath $root 'app/.runtime/base.json'
+        if (![IO.File]::Exists($base) -or [IO.FileInfo]::new($base).Length -gt $maxManifest) {
+            throw 'Missing or oversized Base manifest.'
+        }
+        $layout = ([IO.File]::ReadAllText($base) | ConvertFrom-Json).layout
+        [string[]]$paths = $files.Keys
+        [Array]::Sort($paths, [StringComparer]::Ordinal)
+        $bytes = [Text.Encoding]::UTF8.GetBytes($paths -join "`n")
+        $actual = [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-', '').ToLowerInvariant()
+        if ($layout -isnot [string] -or $layout -cne $actual) { throw 'Incomplete or unexpected Base file list.' }
     }
     $files['update.json'] = Get-Checksum $index
     return @{Files=$files; Version=$doc.version; Legacy=$legacy}

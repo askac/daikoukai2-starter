@@ -16,6 +16,7 @@ FFMPEG = 'ffmpeg-7.1.6'
 SYNTH = 'fluidsynth-2.6.4'
 SYNTH_SHA256 = 'ee31ce876b17ab2d0e65f8f53269e99994e9b0621bf870dfdd1d2da750a10f9f'
 BUILD = Path(__file__).parent
+LAUNCHER = 'Play.exe'
 
 
 def audio_sources(build):
@@ -131,12 +132,12 @@ def launcher(root, manifest, files, home):
             code = ','.join(map(str, bytes.fromhex(digest)))
             config.write('constexpr unsigned char ' + key + '[] = {' + code + '};\n')
     subprocess.run([BUILD / 'launcher.cmd'], cwd=root, check=True)
-    exe = root / 'Play.exe'
+    exe = root / LAUNCHER
     subprocess.run([exe, '-Check'], cwd=runtime, check=True, timeout=30)
     return exe
 
 
-def assemble(root, build, cache, archive, save_kit, converters):
+def assemble(root, build, cache, archive, save_kit, converters, player_paths):
     """Package the engine alone. Probe exactly the kit the player will install."""
     root = root.resolve()
     player = root / 'app'
@@ -164,11 +165,15 @@ def assemble(root, build, cache, archive, save_kit, converters):
         with path.open('xb') as output:
             output.write(data)
     manifest = runtime / starter.BASE_MANIFEST
-    info = dict(spec=starter.digest(spec_path), files=files,
+    classes = player / starter.CLASS_CACHE
+    extras = [manifest, classes, *(runtime / name for name in core)]
+    # Bind the exact update.json path set to this launcher, independent of file contents.
+    paths = [*player_paths, LAUNCHER, *(file.relative_to(root).as_posix() for file in extras)]
+    layout = sha256('\n'.join(sorted(paths)).encode('utf-8')).hexdigest()
+    info = dict(spec=starter.digest(spec_path), layout=layout, files=files,
                 kit=dict(folder=home, asset=archive.name, bytes=archive.stat().st_size,
                          unpacked=sum(map(len, kit.values())), sha256=starter.digest(archive)))
     manifest.write_text(json.dumps(info, indent=2) + '\n', encoding='utf-8')
-    classes = player / starter.CLASS_CACHE
     classes.parent.mkdir()
     classes.write_bytes(b'list=Array[Dictionary]([])\n')
     exe = launcher(root, manifest, files, home)
@@ -181,6 +186,5 @@ def assemble(root, build, cache, archive, save_kit, converters):
     if starter.digest(runtime / home / 'tools/python.exe') != spec['python']['exe']:
         raise ValueError('The verified kit did not install the expected interpreter')
     # An explicit list excludes both the installed tools and local runtime state.
-    yield from (exe, manifest, classes)
-    for name in core:
-        yield runtime / name
+    yield exe
+    yield from extras

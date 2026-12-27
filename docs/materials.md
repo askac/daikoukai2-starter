@@ -112,7 +112,7 @@ Godot 的 `user://` 對應 Windows 的 `%APPDATA%\Godot\app_userdata\Daikoukai2 
 
 建置需要 Windows x64、Git、Python 與下列已備妥的依賴。[封裝器](../tools/build_release.py)從同一份 Git 提交讀取 `project.godot` 版號及玩家檔案。ZIP 註解會記錄來源提交，主控台列出 SHA-256。輸出預設在 `dist/`。若已有同名但不同內容的檔案，請另選 `--out` 目錄。
 
-Base 解壓縮後，最上層有 `Play.exe`、`Play.cmd`、`Update.cmd`、`update.json`、[三語離線指南](START-HERE.html)、[AI 翻譯指引](../ai_translation_prompt.md) 和 `app`。遊戲程式、引擎、插畫與授權聲明都在 `app` 內。`update.json` 列出隨主包安裝的檔案，匯入工具另包，玩家資料另存。
+Base 解壓縮後，最上層有 `Play.exe`、`Update.cmd`、`update.json`、[三語離線指南](START-HERE.html)、[AI 翻譯指引](../ai_translation_prompt.md) 和 `app`。遊戲程式、引擎、插畫與授權聲明都在 `app` 內。`update.json` 列出隨主包安裝的檔案，匯入工具另包，玩家資料另存。
 
 [分場翻譯](translation.html)與[虛構練習〈第二盞燈〉](scene.md)放在玩家包的 `app/docs/`。[設定畫面](showcase/language-settings.webp)只顯示專案介面和可選語言名稱。這三份檔案都不含玩家譯稿。離線頁面讀取使用者選擇的檔案，匯出工作副本。Muse Code 和 Codex CLI 由玩家自行選用，啟動器不會安裝或執行它們。
 
@@ -130,9 +130,11 @@ Base 解壓縮後，最上層有 `Play.exe`、`Play.cmd`、`Update.cmd`、`updat
 
 ### 更新與還原
 
-從 v0.1.2 升級請直接解壓縮 Base，執行 `Play.exe`。舊版內建更新器不認得 Base 的檔名與清單。若要沿用已成功啟動過的舊資料夾，請關閉遊戲，從別處解壓縮的新版執行 `Update.cmd`，選取舊版有 `Play.cmd` 的資料夾。從 v0.2.0 起，在標題畫面按「環境設定 → 檢查更新」才會查詢 GitHub 最新正式版。點選下載後只取得對應的 Base ZIP，核對大小與 SHA-256，再由玩家確認「結束並更新」。
+從 v0.1.2 或早期試玩版升級，請將 Base 解壓縮到新資料夾，執行 `Play.exe`。v0.1.2 的內建更新器不認得 Base 格式，早期試玩版則要求新包也含有 `Play.cmd`。若要沿用已成功啟動過的舊資料夾，請關閉遊戲，從別處解壓縮的新版執行 `Update.cmd`，選取舊版有 `update.json` 的資料夾。舊清單內的 `Play.cmd` 會先通過檔案檢查，再隨舊版一起備份。還原時會一併復原。從 v0.2.0 起，在標題畫面按「環境設定 → 檢查更新」才會查詢 GitHub 最新正式版。點選下載後只取得對應的 Base ZIP，核對大小與 SHA-256，再由玩家確認「結束並更新」。
 
 [更新器](../tools/update.ps1)使用 Windows PowerShell 與隨附引擎。等待遊戲結束並取得啟動鎖後，核對新舊清單、檔案、版本順序，先在暫存區檢查啟動器與引擎、介面及場景，再備份及安裝。寫入後會再次核對與試跑。成功後請用原路徑的 `Play.exe` 啟動。更新不執行 Python，不下載工具，也不處理玩家資料。若程式檔已修改、缺檔或無法確認舊版狀態，請改將 Base 解壓縮到新資料夾。
+
+每版以 `update.json` 的 `files` 列出受管理的相對路徑與各檔案的 SHA-256。建置時將路徑依序碼排序，以 LF 連接後按 UTF-8 計算 SHA-256，存為 `app/.runtime/base.json` 的 `layout`。安裝前會比對新版清單，並在暫存區用新版 `Play.exe -Check` 核對 `base.json`。這樣即使某個檔案和清單項目一起遺漏也能偵測。舊版更新器不必預先列出新版的介面檔名。
 
 更新失敗會嘗試還原。若中途斷電，請先關閉遊戲，從另一份完整的玩家包執行 `Update.cmd` 選取原資料夾。遇到 `app/.runtime/update.pending` 會先還原後停止，確認可啟動後才重新更新。成功備份位於原資料夾下的 `.backup-<舊版號>-<識別碼>`。若要撤回最近一次更新，先備份玩家資料，確定原路徑沒有待還原的 `update.pending`，將最近一份備份中的 `restore.json` 複製成 `app/.runtime/update.pending`，再依同一方式還原。請保留備份的原始名稱及內容。舊版可能無法讀取新版新增的存檔欄位或圖卡 ID。
 
@@ -147,7 +149,7 @@ certutil -hashfile build\ym2203-render.exe SHA256
 
 建置結果位於 `build\ym2203-render.exe`，會保留隨附版本。要使用自建版本，先核對原始碼與建置環境，再替換 `tools\ym2203-render.exe` 並同步更新下載清單的 `renderer` 值。執行 `Play.cmd -PrepareOnly` 檢查執行環境。此步驟不匯入遊戲。
 
-在 Windows 建置端執行 `python -B tests/check_base.py <本機建置的 Base ZIP>`，讓同一版工具 ZIP 放在旁邊。這項測試在暫存目錄核對兩包清單，測試拒絕驗證失敗的更新、未安裝匯入工具時升級、還原及重新啟動檢查。只使用自己建置的可信任 ZIP。
+在 Windows 建置端執行 `python -B tests/check_base.py <本機建置的 Base ZIP>`，讓同一版工具 ZIP 放在旁邊。這項測試在暫存目錄核對兩包清單，測試拒絕驗證失敗的更新、未安裝匯入工具時升級、舊啟動腳本的移除與還原及重新啟動檢查。只使用自己建置的可信任 ZIP。
 
 在已有 NumPy 的開發環境中執行 `python -B -m unittest discover -s tests` 可檢查匯入器、音訊處理與啟動器。若有自備日文版，可先把環境變數 `DAIKOUKAI2_STEAM` 指到安裝資料夾，加入實際來源測試。
 

@@ -86,7 +86,8 @@ def build(out, base, cache=None):
             target.write_bytes(data)
         extras = {file.relative_to(root.parent).as_posix(): file.read_bytes()
                   for file in assemble(root, base, cache or ROOT / '.runtime', kit,
-                                       lambda path, data: save(path, data, timestamp, commit, staged=True), converters)}
+                                       lambda path, data: save(path, data, timestamp, commit, staged=True), converters,
+                                       (name.removeprefix(folder + '/') for name in files))}
         if files.keys() & extras.keys():
             raise ValueError('The base runtime overlaps the player files')
         files.update(extras)
