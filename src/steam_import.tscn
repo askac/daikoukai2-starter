@@ -1,12 +1,16 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://src/steam_import.gd" id="import"]
 [ext_resource type="Theme" path="res://src/port_chrome.tres" id="chrome"]
 [ext_resource type="Script" path="res://src/ui/instrument_plate.gd" id="plate"]
+[ext_resource type="Theme" path="res://src/ui/port_buttons.tres" id="buttons"]
+[ext_resource type="PackedScene" path="res://src/ui/tool_kit.tscn" id="kit"]
 
 [sub_resource type="StyleBox" id="Face"]
 script = ExtResource("plate")
 studs = true
+
+[sub_resource type="ButtonGroup" id="languages"]
 
 [sub_resource type="SystemFont" id="Font"]
 font_names = PackedStringArray("Microsoft JhengHei", "Noto Sans CJK TC", "PingFang TC")
@@ -26,6 +30,7 @@ metadata/wrong_folder = "Daikoukai2.exe がありません。Steam の「ロー�
 metadata/no_tools = "tools/import_steam.py がありません。取り込みツールを確認してください。"
 metadata/no_python = "取り込みツールが起動できません。初回は Python 3.10 以降が必要です。"
 metadata/failed = "取り込みに失敗しました。ファイルを確認してください。\n%s"
+metadata/outdated = "この更新では素材を作り直す必要があります。Steam のフォルダーを選んでください。セーブと翻訳ファイルは残ります。"
 metadata/invalid = "素材を検証または有効化できません。保存先の権限を確認し、再度取り込んでください。"
 metadata/source = "原版のデータを読み込み、整合性を確認中…"
 metadata/text = "日本語の文章と名前を整理中…"
@@ -47,38 +52,92 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 
 [node name="Panel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(504, 0)
+custom_minimum_size = Vector2(572, 0)
 theme_override_styles/panel = SubResource("Face")
 
 [node name="Margin" type="MarginContainer" parent="Center/Panel"]
 theme_override_constants/margin_left = 24
 theme_override_constants/margin_right = 24
-theme_override_constants/margin_top = 18
-theme_override_constants/margin_bottom = 18
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_bottom = 14
 
 [node name="Rows" type="VBoxContainer" parent="Center/Panel/Margin"]
-theme_override_constants/separation = 9
+theme_override_constants/separation = 7
 
 [node name="Heading" type="Label" parent="Center/Panel/Margin/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 29)
 theme_override_fonts/font = SubResource("Font")
-theme_override_font_sizes/font_size = 23
+theme_override_font_sizes/font_size = 21
 theme_override_colors/font_color = Color(1, 0.88, 0.62, 1)
-horizontal_alignment = 1
+vertical_alignment = 1
 text = "ゲーム素材の取り込み"
 
-[node name="Guide" type="Label" parent="Center/Panel/Margin/Rows"]
-theme_override_fonts/font = SubResource("Font")
-theme_override_font_sizes/font_size = 14
-theme_override_colors/font_color = Color(0.92, 0.93, 0.9, 1)
-horizontal_alignment = 1
-text = "Steam 版『大航海時代 II』のインストール先を選んでください。\nDaikoukai2.exe を読み取り、素材をユーザーフォルダーに保存します。"
-
-[node name="Choose" type="Button" parent="Center/Panel/Margin/Rows"]
+[node name="Languages" type="HBoxContainer" parent="Center/Panel/Margin/Rows/Heading"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 33)
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 0
+alignment = 2
+theme_override_constants/separation = 4
+theme = ExtResource("buttons")
+
+[node name="Chinese" type="Button" parent="Center/Panel/Margin/Rows/Heading/Languages"]
+custom_minimum_size = Vector2(70, 0)
 theme_override_fonts/font = SubResource("Font")
-theme_override_colors/font_color = Color(1, 0.88, 0.62, 1)
-text = "ゲームフォルダーを選んで取り込む"
+theme_override_font_sizes/font_size = 13
+toggle_mode = true
+button_group = SubResource("languages")
+text = "繁體中文"
+
+[node name="Japanese" type="Button" parent="Center/Panel/Margin/Rows/Heading/Languages"]
+custom_minimum_size = Vector2(70, 0)
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+toggle_mode = true
+button_group = SubResource("languages")
+text = "日本語"
+
+[node name="English" type="Button" parent="Center/Panel/Margin/Rows/Heading/Languages"]
+custom_minimum_size = Vector2(70, 0)
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+toggle_mode = true
+button_group = SubResource("languages")
+text = "English"
+
+[node name="Rule" type="HSeparator" parent="Center/Panel/Margin/Rows"]
+
+[node name="Guide" type="Label" parent="Center/Panel/Margin/Rows"]
+unique_name_in_owner = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.98, 0.97, 0.9, 1)
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Location" type="HBoxContainer" parent="Center/Panel/Margin/Rows"]
+theme_override_constants/separation = 9
+alignment = 1
+
+[node name="Folder" type="Label" parent="Center/Panel/Margin/Rows/Location"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.76, 0.88, 0.94, 1)
+text_overrun_behavior = 3
+clip_text = true
+
+[node name="Browse" type="Button" parent="Center/Panel/Margin/Rows/Location"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 27)
+theme = ExtResource("buttons")
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+
+[node name="Separator" type="HSeparator" parent="Center/Panel/Margin/Rows"]
 
 [node name="Selected" type="Label" parent="Center/Panel/Margin/Rows"]
 unique_name_in_owner = true
@@ -90,6 +149,7 @@ clip_text = true
 text = "原版の日本語を使用"
 
 [node name="Personal" type="HBoxContainer" parent="Center/Panel/Margin/Rows"]
+theme = ExtResource("buttons")
 theme_override_constants/separation = 8
 alignment = 1
 
@@ -112,6 +172,8 @@ theme_override_fonts/font = SubResource("Font")
 theme_override_font_sizes/font_size = 14
 text = "翻訳フォルダーを開く"
 
+[node name="InfoRule" type="HSeparator" parent="Center/Panel/Margin/Rows"]
+
 [node name="AudioNote" type="Label" parent="Center/Panel/Margin/Rows"]
 unique_name_in_owner = true
 visible = false
@@ -119,6 +181,7 @@ theme_override_fonts/font = SubResource("Font")
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(1, 0.81, 0.57, 1)
 horizontal_alignment = 1
+autowrap_mode = 3
 text = "音源ツールがないため、音楽と効果音の作成を省略します。"
 
 [node name="Progress" type="ProgressBar" parent="Center/Panel/Margin/Rows"]
@@ -136,7 +199,17 @@ theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.92, 0.87, 0.78, 1)
 horizontal_alignment = 1
 autowrap_mode = 3
+max_lines_visible = 2
+text_overrun_behavior = 3
 text = "初回は数分かかります。翻訳用のひな形も作成し、訳文はこの端末だけに保存します。"
+
+[node name="Choose" type="Button" parent="Center/Panel/Margin/Rows"]
+unique_name_in_owner = true
+theme = ExtResource("buttons")
+custom_minimum_size = Vector2(0, 32)
+theme_override_fonts/font = SubResource("Font")
+theme_override_colors/font_color = Color(1, 0.88, 0.62, 1)
+text = "ゲームフォルダーを選んで取り込む"
 
 [node name="Back" type="Button" parent="Center/Panel/Margin/Rows"]
 unique_name_in_owner = true
@@ -159,3 +232,5 @@ file_mode = 0
 access = 2
 filters = PackedStringArray("*.json ; JSON")
 use_native_dialog = true
+
+[node name="ToolKit" parent="." instance=ExtResource("kit")]

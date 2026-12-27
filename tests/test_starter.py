@@ -79,6 +79,112 @@ class StarterTests(unittest.TestCase):
         (folder / 'test.dll').rename(self.root / 'removed.dll')
         self.assertIsNone(starter.installed())
 
+    def base_fixture(self):
+        runtime = self.root / 'player/.runtime'
+        folder = runtime / starter.BASE
+        home = runtime / 'import-0123456789abcdef/tools'
+        files = {}
+        for path in [home / 'python.exe', folder / 'godot.exe', home / 'ffmpeg.exe',
+                     home / 'fluidsynth.exe', home / starter.SOUNDFONT, home / 'sndfile.dll',
+                     home / 'libfluidsynth-3.dll']:
+            path.parent.mkdir(exist_ok=True, parents=True)
+            path.write_bytes(b'test')
+            files[path.relative_to(runtime).as_posix()] = starter.digest(path)
+        manifest = runtime / starter.BASE_MANIFEST
+        (home / starter.RENDERER.name).write_bytes(starter.RENDERER.read_bytes())
+        files[(home / starter.RENDERER.name).relative_to(runtime).as_posix()] = starter.digest(starter.RENDERER)
+        doc = dict(spec=starter.digest(starter.SPEC), files=files, kit=dict(folder=home.parent.name))
+        manifest.write_bytes(json.dumps(doc).encode())
+        active = runtime / 'import.json'
+        cache = runtime.parent / starter.CLASS_CACHE
+        cache.parent.mkdir()
+        cache.write_bytes(b'list=[]')
+        return runtime, folder, home, manifest, doc, active
+
+    def test_base_staging_probe_rollback_and_reinstall(self):
+        runtime, folder, home, _, _, active = self.base_fixture()
+        stage = runtime / 'kit-test'
+        stage.mkdir()
+        source = stage / home.parent.name
+        home.parent.rename(source)
+        active.write_bytes(b'{}')
+        with patch.multiple(starter, RUNTIME=runtime, ACTIVE=active), \
+                patch.object(starter, 'install', side_effect=AssertionError), \
+                patch.object(starter, 'probe') as probe:
+            for failure in [[OSError('stage')], [None, OSError('location')]]:
+                probe.side_effect = failure
+                with self.assertRaises(OSError):
+                    starter.prepare(base=True, stage=stage)
+                self.assertTrue((source / 'tools/python.exe').is_file())
+                self.assertFalse(home.exists())
+                self.assertEqual(active.read_bytes(), b'{}')
+            probe.side_effect = None
+            self.assertEqual(starter.prepare(base=True, stage=stage), folder)
+            self.assertEqual(starter.installed(), folder)
+            self.assertEqual(probe.call_args_list[-2].args[1]['DAIKOUKAI2_PYTHON'], str(source / 'tools/python.exe'))
+            self.assertEqual(probe.call_args.args[1]['DAIKOUKAI2_PYTHON'], str(home / 'python.exe'))
+            home.parent.rename(source)
+            self.assertIsNone(starter.installed())
+            self.assertEqual(starter.prepare(base=True, stage=stage), folder)
+            self.assertEqual(starter.installed(), folder)
+
+    def test_base_repair_preserves_incomplete_install_on_failure(self):
+        runtime, folder, home, _, _, active = self.base_fixture()
+        stage = runtime / 'kit-test'
+        stage.mkdir()
+        source = stage / home.parent.name
+        home.parent.rename(source)
+        home.mkdir(parents=True)
+        broken = home / 'python.exe'
+        broken.write_bytes(b'partial')
+        with patch.multiple(starter, RUNTIME=runtime, ACTIVE=active), \
+                patch.object(starter, 'install', side_effect=AssertionError), \
+                patch.object(starter, 'probe') as probe:
+            for failure in [[OSError('stage')], [None, OSError('location')]]:
+                probe.side_effect = failure
+                with self.assertRaises(OSError):
+                    starter.prepare(base=True, stage=stage)
+                self.assertEqual(broken.read_bytes(), b'partial')
+                self.assertEqual((source / 'tools/python.exe').read_bytes(), b'test')
+            probe.side_effect = None
+            self.assertEqual(starter.prepare(base=True, stage=stage), folder)
+            self.assertEqual(starter.installed(), folder)
+            self.assertEqual(broken.read_bytes(), b'test')
+            self.assertEqual((runtime / 'previous-kit-test/tools/python.exe').read_bytes(), b'partial')
+
+    def test_base_boot_move_and_failure_never_download(self):
+        runtime, folder, home, manifest, doc, active = self.base_fixture()
+        files = doc['files']
+        with patch.multiple(starter, RUNTIME=runtime, ACTIVE=active), \
+                patch.object(starter, 'install', side_effect=AssertionError), \
+                patch.object(starter, 'probe') as probe:
+            self.assertEqual(starter.prepare(base=True), folder)
+            self.assertEqual(starter.environment(folder)['DAIKOUKAI2_PYTHON'], str(home / 'python.exe'))
+            self.assertEqual(starter.prepare(), folder)
+            probe.assert_called_once()
+            info = json.loads(active.read_bytes())
+            active.write_bytes(json.dumps(dict(info, location='old')).encode())
+            self.assertEqual(starter.prepare(), folder)
+            self.assertEqual(probe.call_count, 2)
+            previous = active.read_bytes()
+            for change in [dict(doc, spec='other'), dict(doc, files={}),
+                           dict(doc, files={**files, starter.BASE + '/../other': 'data'})]:
+                manifest.write_bytes(json.dumps(change).encode())
+                with self.assertRaises(ValueError):
+                    starter.prepare(base=True)
+            manifest.write_bytes(json.dumps(doc).encode())
+            (home / 'sndfile.dll').write_bytes(b'changed')
+            with self.assertRaisesRegex(ValueError, 'sndfile'):
+                starter.prepare()
+            self.assertEqual(active.read_bytes(), previous)
+            self.assertEqual(probe.call_count, 2)
+
+    def test_missing_base_runtime_never_uses_installer(self):
+        with patch.object(starter, 'install', side_effect=AssertionError):
+            with self.assertRaises(FileNotFoundError):
+                starter.prepare(base=True)
+            self.assertFalse(self.active.exists())
+
     def test_invalid_pointer_and_changed_renderer(self):
         for document in ('{', 'null', '[]', '{}', json.dumps(dict(spec=starter.digest(starter.SPEC), folder='../win-other'))):
             self.active.write_text(document)

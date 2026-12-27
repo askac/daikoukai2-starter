@@ -13,6 +13,7 @@ const DIRECTORY := "res://assets/generated/world/"
 const HEADINGS := [Vector2i.UP, Vector2i(1, -1), Vector2i.RIGHT, Vector2i(1, 1),
 		Vector2i.DOWN, Vector2i(-1, 1), Vector2i.LEFT, Vector2i(-1, -1)]
 const FRACTIONS := 60
+const FIRST_LAND_TILE := 0x34 # MAIN 0x3576C..0x35785 tests the final tile IDs.
 const HULL_WIDTH := 2 # MAIN 0x3573E requires a square of four water cells.
 const STRIPS := 3 # MAIN 0x35B6E and 0x35CF3 divide the world into three strips.
 # MAIN 0x202CD scans the twelve surrounding positions in DS:A88E order.
@@ -41,6 +42,7 @@ var world: Dictionary
 var dimensions: Vector2i
 var terrain: PackedByteArray
 var scenery: PackedByteArray
+var new_sand: PackedInt32Array
 var climate: PackedByteArray
 
 
@@ -67,6 +69,8 @@ func load_world() -> bool:
 		return false
 	dimensions = Vector2i(int(extent[0]), int(extent[1]))
 	terrain = FileAccess.get_file_as_bytes(DIRECTORY + "terrain.bin")
+	scenery.clear()
+	new_sand.clear()
 	if FileAccess.file_exists(DIRECTORY + "sea-tiles.bin"):
 		scenery = FileAccess.get_file_as_bytes(DIRECTORY + "sea-tiles.bin")
 	climate = FileAccess.get_file_as_bytes(DIRECTORY + "climate.bin")
@@ -74,6 +78,19 @@ func load_world() -> bool:
 	if (dimensions != Cartography.GRID * Cartography.SECTOR or terrain.size() != dimensions.x * dimensions.y
 			or climate.size() * int(data.climate_cell) ** 2 != terrain.size() * 3):
 		return false
+	if data.has("new_sand") or not scenery.is_empty():
+		if scenery.size() != terrain.size():
+			return false
+		if not data.has("new_sand"):
+			new_sand = Shore.upgrade_chart(scenery, dimensions.x)
+		elif data.new_sand is Array:
+			for cell in data.new_sand:
+				if (not Event._in_range(cell, scenery.size()) or scenery[int(cell)] != Shore.DRY_TILE
+						or (not new_sand.is_empty() and cell <= new_sand[-1])):
+					return false
+				new_sand.append(int(cell))
+		else:
+			return false
 	if not Encounters.valid_table(self, data.get("sea_events")):
 		push_error("Rebuild the sea event table with tools/import_main_rules.py and tools/import_world.py.")
 		return false
@@ -151,6 +168,21 @@ func watch_window(ship: Dictionary, scroll := Vector2i.ZERO) -> Rect2i:
 	return Rect2i(start.clamp(Vector2i(left, 0), Vector2i(left + strip, dimensions.y) - Vector2i.ONE * side), Vector2i.ONE * side)
 
 
+# MAIN 0xC41C, 0xC58F..0xC5A3 and 0xC6FB..0xC765. Accumulate each
+# active hold in a word before converting water and food to whole barrels.
+# The %5d formatter at 0x8AA2 reads the result as a signed word.
+@warning_ignore("integer_division")
+static func supply_totals(story: Dictionary) -> Array[int]:
+	var totals: Array[int] = []
+	totals.resize(Stores.STORES.size())
+	for ship in Shore._active_ships(story):
+		for i in totals.size():
+			totals[i] += int(ship.get(Stores.STORES[i], 0))
+	for i in totals.size():
+		totals[i] = Records.signed_word((totals[i] & 0xffff) / int(Stores.UNITS[i]))
+	return totals
+
+
 # MAIN 0x0C57C..0x0C60A takes the largest watch, then applies the spyglass.
 @warning_ignore("integer_division")
 static func lookout(story: Dictionary) -> int:
@@ -220,7 +252,7 @@ func water_at(cell: Vector2i) -> bool:
 	if cell.y < 0 or cell.y >= dimensions.y:
 		return false
 	var index := cell.y * dimensions.x + posmod(cell.x, dimensions.x)
-	return scenery[index] < 0x34 if scenery.size() == terrain.size() else terrain[index] == 0
+	return scenery[index] < FIRST_LAND_TILE if scenery.size() == terrain.size() else terrain[index] == 0
 
 
 func can_sail_at(cell: Vector2i) -> bool:
@@ -229,6 +261,9 @@ func can_sail_at(cell: Vector2i) -> bool:
 	var west := posmod(cell.x, dimensions.x)
 	var east := posmod(west + 1, dimensions.x)
 	var row := cell.y * dimensions.x
+	if scenery.size() == terrain.size():
+		return (scenery[row + west] < FIRST_LAND_TILE and scenery[row + east] < FIRST_LAND_TILE
+				and scenery[row + dimensions.x + west] < FIRST_LAND_TILE and scenery[row + dimensions.x + east] < FIRST_LAND_TILE)
 	return (terrain[row + west] | terrain[row + east]
 			| terrain[row + dimensions.x + west] | terrain[row + dimensions.x + east]) == 0
 
@@ -461,7 +496,8 @@ func advance(story: Dictionary, heading: int, periods_per_day: int) -> int:
 	var ship: Dictionary = story.voyage
 	if not world.fleets.is_empty():
 		attacker = Traffic.advance(self, story, periods_per_day)
-	var before := Vector2i(ship.x, ship.y) / Cartography.SECTOR
+	# MAIN 0xB1A2 jumps over the survey when the clamped chart is unchanged.
+	var before := Traffic.local_window(ship, world.climate_cell, dimensions).position
 	if not ship.has("shore_wait") and heading >= 0 and heading < HEADINGS.size():
 		ship.heading = heading
 		var current := int(ship.current)
@@ -482,7 +518,7 @@ func advance(story: Dictionary, heading: int, periods_per_day: int) -> int:
 			if result == Step.BLOCKED or cycle:
 				Traffic.Course.retry(self, passage, Traffic.local_window(ship, world.climate_cell, dimensions), at, cycle)
 	var after := Vector2i(ship.x, ship.y)
-	if before != after / Cartography.SECTOR:
+	if before != Traffic.local_window(ship, world.climate_cell, dimensions).position:
 		Cartography.survey(story, after)
 	encounter = Encounters.check(story, world.sea_events) if attacker.is_empty() else Encounters.NONE
 	story.time += 1
@@ -547,6 +583,24 @@ func issue_rations(story: Dictionary) -> void:
 @warning_ignore_restore("integer_division")
 
 
+# The old map saved these exact cells as ordinary coast. Normalize only
+# the in-memory candidate. The full landing and state checks still follow.
+func upgrade_shore_wait(candidate: Variant, story: Dictionary) -> void:
+	if not candidate is Dictionary or candidate.get("shore_wait") != Shore.WAIT_COAST:
+		return
+	if (not Event._in_range(candidate.get("x"), dimensions.x) or not Event._in_range(candidate.get("y"), dimensions.y)
+			or not Event._in_range(candidate.get("shore_direction"), Shore.EDGES.size())):
+		return
+	var choices := Shore.landings(self, candidate, scenery, Shore.villages(story), story)
+	var landing: Dictionary = choices.get(int(candidate.shore_direction), {})
+	if landing.is_empty() or not landing.dry:
+		return
+	# A concealed settlement also used to look like ordinary coast.
+	var point: Vector2i = landing.point
+	if not landing.site.is_empty() or new_sand.has(point.y * dimensions.x + point.x):
+		candidate.shore_wait = Shore.WAIT_DRY
+
+
 func valid_state(candidate: Variant, story := {}) -> bool:
 	if not candidate is Dictionary:
 		return false
@@ -582,7 +636,7 @@ func valid_state(candidate: Variant, story := {}) -> bool:
 		if candidate.has("shore_direction"):
 			if not Event._in_range(candidate.shore_direction, Shore.EDGES.size()):
 				return false
-			var choices := Shore.landings(self, candidate, scenery, Shore.villages(story))
+			var choices := Shore.landings(self, candidate, scenery, Shore.villages(story), story)
 			var landing: Dictionary = choices.get(int(candidate.shore_direction), {})
 			if landing.is_empty() or landing.dry != (candidate.shore_wait == Shore.WAIT_DRY):
 				return false

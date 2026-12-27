@@ -33,6 +33,7 @@ const SUMMONS_HEARD := 17
 const ROYAL_MISSION := 18
 const MISSION_BLOCK := 30 # MAIN 0x2EBA7 reads the low byte of this common word.
 const BATTLE_OPPONENT := 60 # MAIN 0x150A7 writes both banks before battle.
+const GOLD_PER_INGOT := 10000 # MAIN 0xCABB and 0xCACF split the purse into coins and ingots.
 const MAX_GOLD := Bank.MAX_GOLD # MAIN 0x3668A, upper bound for the signed cash addition.
 # Byte writes in the Lisbon scripts, keyed by [data group, record, offset].
 const STORY_BYTES := {
@@ -83,6 +84,15 @@ static func _element(array: Variant, index: int) -> Variant:
 	if array is Array and _in_range(index, array.size()):
 		return array[index]
 	return null
+
+
+# The street panel and the script VM both divide the signed wallet.
+# MAIN 0xCAE3 uses a signed remainder and an unsigned word for the ingots.
+@warning_ignore("integer_division")
+static func split_gold(gold: int) -> Dictionary:
+	if gold >= 0x80000000:
+		gold -= 0x100000000
+	return {"coins": gold % GOLD_PER_INGOT, "ingots": (gold / GOLD_PER_INGOT) & 0xffff}
 
 
 static func new_bank() -> Dictionary:
@@ -810,11 +820,7 @@ func advance(result: Dictionary) -> bool:
 			"read_gold_in_ten_thousands":
 				if not _in_range(op.destination_variable, BANK_SIZE):
 					return _fail("Invalid cash destination.")
-				var gold := int(result.story.gold)
-				if gold >= 0x80000000:
-					gold -= 0x100000000
-				@warning_ignore("integer_division")
-				bank.variables[int(op.destination_variable)] = (gold / 10000) & 0xffff
+				bank.variables[int(op.destination_variable)] = split_gold(int(result.story.gold)).ingots
 			"set_gold", "add_gold", "subtract_gold":
 				if not _in_range(op.get("amount_variable"), BANK_SIZE):
 					return _fail("Invalid gold variable.")

@@ -42,13 +42,18 @@ def day_palette(rgb):
     return rgb[index:index + PALETTE_BYTES]
 
 
+def extract_palette(main, index):
+    start = PALETTE_BASE + index * PALETTE_BYTES
+    raw = main[start:start + PALETTE_BYTES]
+    if len(raw) != PALETTE_BYTES or max(raw) > 15:
+        raise ValueError('Invalid MAIN palette')
+    return bytes(raw[i + channel] * 17 for i in range(0, len(raw), 3) for channel in (1, 2, 0))
+
+
 def extract_port_palettes(main, daylight=None):
     if main[PHASE_TABLE:PHASE_TABLE + 6] != bytes((0, 1, 2, 2, 3, 0)):
         raise ValueError('Unsupported MAIN street lighting schedule')
-    raw = main[PALETTE_BASE:PALETTE_BASE + len(PHASES) * PALETTE_BYTES]
-    if len(raw) != len(PHASES) * PALETTE_BYTES or max(raw) > 15:
-        raise ValueError('Invalid MAIN street palettes')
-    rgb = bytes(raw[i + channel] * 17 for i in range(0, len(raw), 3) for channel in (1, 2, 0))
+    rgb = b''.join(extract_palette(main, i) for i in range(len(PHASES)))
     street_palettes(rgb, day_palette(rgb) if daylight is None else daylight)
     return rgb
 

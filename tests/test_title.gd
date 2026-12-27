@@ -50,11 +50,13 @@ func _run() -> void:
 	var start := menu.get_node("%ChooseCaptain")
 	check(art.playing and not start.is_visible_in_tree(), "The prologue must own input on first launch")
 	if session.music_track == 0:
-		check(session.music.stream.loop_mode == AudioStreamWAV.LOOP_DISABLED, "The prologue must not restart the score")
+		var cue: AudioStream = session.music.stream
+		check((cue is AudioStreamWAV and cue.loop_mode == AudioStreamWAV.LOOP_DISABLED)
+				or (cue is AudioStreamOggVorbis and not cue.loop), "The prologue must not restart the score")
 		var span: float = art.TITLE_SECONDS
 		for i in art.LAST + 1:
 			span += art.BIOGRAPHY_SECONDS if i in art.BIOGRAPHY.values() else art.CARD_SECONDS
-		check(is_equal_approx(span * art.page_scale, session.music.stream.get_length()), "Cards do not fit the music")
+		check(is_equal_approx(span * art.page_scale, cue.get_length()), "Cards do not fit the music")
 	else:
 		check(art.page_scale == 1.0, "Silent prologue changed its original timing")
 	press("ui_right")

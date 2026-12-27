@@ -1,9 +1,11 @@
 extends RefCounted
 
+const OFFICER_REPLY := 851 # MAIN 0x28DEB
 var posted: int
 var minimum: int
 var accept_at: int
 var agreed := -1
+var accountant_speaks := false
 var speaker_skills: int
 var accountant_skills: int
 
@@ -37,7 +39,8 @@ func offer(bid: int) -> Array:
 		speaker_skills = accountant_skills
 		if not (speaker_skills & 2):
 			return pages
+		accountant_speaks = true
 	agreed = minimum
-	pages.append([851, minimum])
+	pages.append([OFFICER_REPLY, minimum])
 	pages.append([852, minimum])
 	return pages

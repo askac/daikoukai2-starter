@@ -18,17 +18,17 @@ func _run() -> void:
 	check(session.music_track == 0 and session.music.playing, "Prologue music missing")
 	press("ui_accept")
 	check(session.music_track == 3, "Menu cue missing")
-	var menu_stream: AudioStreamWAV = session.music.stream
-	var arranged_menu := FileAccess.file_exists(session.MODERN_AUDIO + "track-3.wav")
+	var menu_stream: AudioStream = session.music.stream
+	var arranged_menu: bool = not session.music_path(session.MODERN_AUDIO + "track-3").is_empty()
 	if arranged_menu:
-		check(menu_stream.data == AudioStreamWAV.load_from_file(session.MODERN_AUDIO + "track-3.wav").data,
+		check(_matches(menu_stream, session.MODERN_AUDIO + "track-3"),
 				"Modern title music fell back to the native mix")
 	var settings := menu.get_node("%VolumePanel")
 	menu.get_node("%Audio").pressed.emit()
 	check(settings.get_node("%MusicVolume").has_focus(), "Missing keyboard focus on music volume")
 	var modern := settings.get_node("%ModernMusic") as CheckBox
 	var native := settings.get_node("%NativeMusic") as CheckBox
-	var installed := arranged_menu or FileAccess.file_exists(session.MODERN_AUDIO + "track-10.wav")
+	var installed: bool = arranged_menu or not session.music_path(session.MODERN_AUDIO + "track-10").is_empty()
 	check(session.music_track == (10 if installed and not arranged_menu else 3) and modern.button_pressed == installed,
 			"Incorrect preview default")
 	if arranged_menu:
@@ -36,18 +36,18 @@ func _run() -> void:
 	check(modern.disabled != installed, "Incorrect availability")
 	if installed:
 		await create_timer(0.5).timeout
-		var preview: AudioStreamWAV = session.music.stream
+		var preview: AudioStream = session.music.stream
 		var position: float = session.music.get_playback_position()
 		native.grab_focus()
 		press("ui_accept")
 		await process_frame
 		check(not session.modern_music and not modern.button_pressed, "Native selection failed")
-		check(preview.data != session.music.stream.data, "Preview did not switch audio")
+		check(_samples(preview) != _samples(session.music.stream), "Preview did not switch audio")
 		check(position > 0.0 and session.music.get_playback_position() >= position - 0.05, "Preview restarted")
 		if arranged_menu:
-			check(session.music_track == 3 and session.music.stream.loop_begin == preview.loop_begin
-					and session.music.stream.loop_end == preview.loop_end, "Title loop changed between versions")
-			check(session.music.stream.data == AudioStreamWAV.load_from_file(session.AUDIO + "track-3.wav").data,
+			check(session.music_track == 3 and _begin(session.music.stream) == _begin(preview)
+					and session.music.stream.get_length() == preview.get_length(), "Title loop changed between versions")
+			check(_matches(session.music.stream, session.AUDIO + "track-3"),
 					"Native title music was not restored")
 	settings.get_node("%MusicVolume").value = 0
 	settings.get_node("%EffectVolume").grab_focus()
@@ -126,21 +126,38 @@ func _run() -> void:
 	quit(int(failures > 0))
 
 
+func _samples(stream: AudioStream) -> Variant:
+	if stream is AudioStreamWAV:
+		return stream.data
+	return stream.packet_sequence.packet_data
+
+
+func _matches(stream: AudioStream, stem: String) -> bool:
+	var path: String = session.music_path(stem)
+	if path.get_extension() == "ogg":
+		return stream is AudioStreamOggVorbis and _samples(stream) == _samples(AudioStreamOggVorbis.load_from_file(path))
+	return stream is AudioStreamWAV and _samples(stream) == _samples(AudioStreamWAV.load_from_file(path))
+
+
+func _begin(stream: AudioStream) -> int:
+	if stream is AudioStreamWAV:
+		return stream.loop_begin if stream.loop_mode == AudioStreamWAV.LOOP_FORWARD else -1
+	return roundi(stream.loop_offset * stream.packet_sequence.sampling_rate) if stream.loop else -1
+
+
 func _check_replay(menu: Node, directory: String) -> void:
-	var intro := directory + "track-0.wav"
-	var title := directory + "track-3.wav"
-	if not FileAccess.file_exists(intro):
-		intro = session.AUDIO + "track-0.wav"
-	if not FileAccess.file_exists(title):
-		title = session.AUDIO + "track-3.wav"
+	var intro := directory + "track-0"
+	var title := directory + "track-3"
+	if session.music_path(intro).is_empty():
+		intro = session.AUDIO + "track-0"
+	if session.music_path(title).is_empty():
+		title = session.AUDIO + "track-3"
 	menu.get_node("%Replay").pressed.emit()
-	check(session.music_track == 0 and session.music.stream.loop_mode == AudioStreamWAV.LOOP_DISABLED
-			and session.music.stream.data == AudioStreamWAV.load_from_file(intro).data,
-			"Replay ignored the music selection")
+	check(session.music_track == 0 and _begin(session.music.stream) == -1
+			and _matches(session.music.stream, intro), "Replay ignored the music selection")
 	press("ui_accept")
-	check(session.music_track == 3 and session.music.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD
-			and session.music.stream.data == AudioStreamWAV.load_from_file(title).data,
-			"Returning from the prologue changed the music selection")
+	check(session.music_track == 3 and _begin(session.music.stream) >= 0
+			and _matches(session.music.stream, title), "Returning from the prologue changed the music selection")
 
 
 func _check_tracks() -> void:
@@ -148,7 +165,7 @@ func _check_tracks() -> void:
 		session.play_music(track)
 		var stream: AudioStream = session.music.stream
 		check(session.music_track == track and session.music.playing, "Missing YM2203 cue %d" % track)
-		var parts: Array[AudioStreamWAV] = []
+		var parts: Array[AudioStream] = []
 		if track in [14, 19]:
 			var group := stream as AudioStreamSynchronized
 			check(group != null and group.stream_count == 4, "Missing independent parts")
@@ -156,21 +173,26 @@ func _check_tracks() -> void:
 				for channel in group.stream_count:
 					parts.append(group.get_sync_stream(channel))
 				if track == 14:
-					check(parts[2].loop_begin > parts[0].loop_begin, "FM3 lost its short repeat")
+					check(_begin(parts[2]) > _begin(parts[0]), "FM3 lost its short repeat")
 				else:
-					check(parts[2].loop_end < parts[0].loop_end and parts[0].loop_end < parts[3].loop_end, "Tavern loops flattened")
+					check(parts[2].get_length() < parts[0].get_length() and parts[0].get_length() < parts[3].get_length(), "Tavern loops flattened")
 		else:
 			parts.append(stream)
 		for channel in parts.size():
 			var part := parts[channel]
-			var file := "track-%d.wav" % track if parts.size() == 1 else "voice-%d-%d.wav" % [track, channel]
+			var file := "track-%d" % track if parts.size() == 1 else "voice-%d-%d" % [track, channel]
 			var directory: String = session.AUDIO
-			if session.modern_music and FileAccess.file_exists(session.MODERN_AUDIO + file):
+			if session.modern_music and not session.music_path(session.MODERN_AUDIO + file).is_empty():
 				directory = session.MODERN_AUDIO
-			check(part.data == AudioStreamWAV.load_from_file(directory + file).data, "Wrong audio source for " + file)
-			check(part.mix_rate == 44100, "Wrong sample rate")
-			check(part.loop_mode == (AudioStreamWAV.LOOP_DISABLED if track == 21 else AudioStreamWAV.LOOP_FORWARD), "Wrong loop mode")
+			check(_matches(part, directory + file), "Wrong audio source for " + file)
+			var rate: float = part.mix_rate if part is AudioStreamWAV else part.packet_sequence.sampling_rate
+			check(rate == 44100, "Wrong sample rate")
+			var start := _begin(part)
+			var expected := -1
 			if track != 21:
-				check(part.loop_begin >= 0 and part.loop_begin < part.loop_end, "Invalid loop bounds")
+				expected = session._voice_loops[str(track)][channel] if parts.size() > 1 else session.music_loops[str(track)]
+			check(start == expected, "Wrong loop start for " + file)
+			if track != 21:
+				check(start >= 0 and start < roundi(rate * part.get_length()), "Invalid loop bounds")
 		session.play_music(track)
 		check(session.music.stream == stream, "Same track restarted")

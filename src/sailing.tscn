@@ -191,22 +191,27 @@ theme_override_styles/normal = SubResource("Nameplate")
 theme_override_colors/font_color = Color(1, 0.92, 0.68, 1)
 vertical_alignment = 1
 
-[node name="Calendar" type="Label" parent="Heading/Log"]
+[node name="DateLine" type="HBoxContainer" parent="Heading/Log"]
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Space" type="Control" parent="Heading/Log/DateLine"]
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Calendar" type="Label" parent="Heading/Log/DateLine"]
 unique_name_in_owner = true
 theme_override_fonts/font = SubResource("Font")
 theme_override_font_sizes/font_size = 13
 horizontal_alignment = 1
 
-[node name="Conditions" type="Label" parent="Heading/Log"]
+[node name="Weather" type="Label" parent="Heading/Log/DateLine"]
 unique_name_in_owner = true
-visible = false
+size_flags_horizontal = 3
 theme_override_fonts/font = SubResource("Font")
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.6, 0.1, 0.04, 1)
 horizontal_alignment = 1
-metadata/weather = PackedStringArray("", "嵐", "無風", "濃霧")
-metadata/rats = "ネズミ"
-metadata/scurvy = "壊血病"
 
 [node name="Rule" type="HSeparator" parent="Heading/Log"]
 mouse_filter = 2
@@ -222,6 +227,17 @@ theme_override_constants/v_separation = 2
 columns = 3
 script = ExtResource("fleet_status")
 gauge_labels = PackedStringArray("旋回力", "推進力", "耐久", "水夫", "士気")
+
+[node name="Conditions" type="Label" parent="Heading/Log"]
+unique_name_in_owner = true
+visible = false
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.6, 0.1, 0.04, 1)
+horizontal_alignment = 1
+metadata/weather = PackedStringArray("", "嵐", "無風", "濃霧")
+metadata/rats = "ネズミ"
+metadata/scurvy = "壊血病"
 
 [node name="Navigation" type="PanelContainer" parent="."]
 anchor_left = 1.0
@@ -330,20 +346,21 @@ horizontal_alignment = 1
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 6.0
-offset_top = -42.0
-offset_right = 182.0
-offset_bottom = -5.0
+offset_top = -10.0
+offset_right = 96.0
+offset_bottom = -10.0
+grow_vertical = 0
 mouse_filter = 2
 theme = ExtResource("chrome")
 theme_override_styles/panel = SubResource("InstrumentPaper")
 
-[node name="Stats" type="Label" parent="Stores"]
+[node name="Stats" type="GridContainer" parent="Stores"]
 unique_name_in_owner = true
-theme_override_fonts/font = SubResource("Font")
-theme_override_font_sizes/font_size = 13
-horizontal_alignment = 1
-vertical_alignment = 1
-metadata/format = "水 %.1f　食料 %.1f"
+mouse_filter = 2
+theme = SubResource("MeterTheme")
+theme_override_constants/h_separation = 7
+theme_override_constants/v_separation = 0
+columns = 2
 
 [node name="Commands" type="PanelContainer" parent="."]
 unique_name_in_owner = true
@@ -356,13 +373,17 @@ offset_right = -6.0
 offset_top = -50.0
 offset_bottom = -5.0
 grow_horizontal = 0
+grow_vertical = 0
 theme = ExtResource("chrome")
 theme_override_styles/panel = SubResource("Console")
 
-[node name="Actions" type="HBoxContainer" parent="Commands"]
-alignment = 1
+[node name="Actions" type="HFlowContainer" parent="Commands"]
+alignment = 2
+last_wrap_alignment = 2
+reverse_fill = true
 theme = SubResource("DeckButtons")
-theme_override_constants/separation = 2
+theme_override_constants/h_separation = 2
+theme_override_constants/v_separation = 4
 
 [node name="Anchor" type="Button" parent="Commands/Actions"]
 unique_name_in_owner = true
@@ -714,6 +735,7 @@ anchor_left = 0.08
 anchor_top = 0.12
 anchor_right = 0.92
 anchor_bottom = 0.91
+grow_vertical = 0
 theme = ExtResource("chrome")
 theme_override_fonts/font = SubResource("Font")
 script = ExtResource("2")
@@ -729,11 +751,24 @@ metadata/missing_prelude = "開戦前のイベントを読み込めません。"
 
 [node name="ContactRows" type="VBoxContainer" parent="Contacts"]
 unique_name_in_owner = true
-[node name="ContactText" type="Label" parent="Contacts/ContactRows"]
+[node name="ContactSpeech" type="HBoxContainer" parent="Contacts/ContactRows"]
+theme_override_constants/separation = 12
+
+[node name="ContactFrame" type="PanelContainer" parent="Contacts/ContactRows/ContactSpeech"]
 unique_name_in_owner = true
+visible = false
+size_flags_vertical = 4
+
+[node name="ContactPortrait" type="TextureRect" parent="Contacts/ContactRows/ContactSpeech/ContactFrame"]
+unique_name_in_owner = true
+
+[node name="ContactText" type="Label" parent="Contacts/ContactRows/ContactSpeech"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
 theme_override_fonts/font = SubResource("Font")
 autowrap_mode = 3
 [node name="FleetList" type="ItemList" parent="Contacts/ContactRows"]
+script = ExtResource("list")
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 110)
 size_flags_vertical = 3
@@ -786,8 +821,11 @@ theme_override_fonts/font = SubResource("Font")
 autowrap_mode = 3
 
 [node name="ContactActions" type="HBoxContainer" parent="Contacts/ContactRows"]
+theme = ExtResource("point_buttons")
+theme_override_constants/separation = 8
 [node name="SelectFleet" type="Button" parent="Contacts/ContactRows/ContactActions"]
 unique_name_in_owner = true
+size_flags_horizontal = 3
 theme_override_fonts/font = SubResource("Font")
 metadata/inspect = "艦隊を見る"
 metadata/hail = "交渉"
@@ -796,6 +834,7 @@ metadata/start_turn = "ターン開始"
 metadata/start_encounter = "迎撃"
 [node name="ContactsBack" type="Button" parent="Contacts/ContactRows/ContactActions"]
 unique_name_in_owner = true
+size_flags_horizontal = 3
 theme_override_fonts/font = SubResource("Font")
 text = "戻る"
 

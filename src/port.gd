@@ -10,8 +10,6 @@ const Contact := preload("res://src/tavern_contact.gd")
 const Fortune := preload("res://src/fortune.gd")
 const CommandStrip := preload("res://src/ui/command_strip.gd")
 const Manifest := preload("res://src/fleet_manifest.gd")
-# MAIN 0x1DAC2 indexes this table by four-hour intervals starting at midnight.
-const STREET_LIGHT := ["night", "dawn", "day", "day", "dusk", "night"]
 var confirming_departure := false
 var save_path: String
 var legacy_path: String
@@ -32,6 +30,9 @@ var visit_result: Dictionary
 var palace: Palace
 var shop_panel: Control
 var shop_commands: CommandStrip
+var reply_panel: Control
+var reply_actions: Array[Callable] = []
+var reply_cancel: Callable
 var facility := ""
 var page_index := 0
 var terrain: Texture2D
@@ -53,6 +54,7 @@ var city_name := ""
 
 func _ready() -> void:
 	$Bar/Row/MenuButton.pressed.connect(_toggle_menu)
+	resized.connect(_fit_street_menu)
 	for panel in [%PortMap, %FleetManifest, %Equipment, %GameMenu, %SaveSlots]:
 		panel.visibility_changed.connect(_update_instruments)
 	%Resume.pressed.connect(_toggle_menu)
@@ -127,7 +129,9 @@ func _ready() -> void:
 	%DockSupplies.closed.connect(_show_dock_menu.bind(%Supply))
 	$DuelPanel.resolved.connect(_finish_duel)
 	%RecruitPanel.get_node("Rows/Leave").pressed.connect(_leave_recruit_panel)
-	%RecruitPanel.closed.connect(_show_shop_menu)
+	%RecruitPanel.closed.connect(_leave_recruit_panel)
+	for panel in [%RecruitPanel, %Exchange]:
+		panel.speaker_page.connect(_speaker_page.bind(panel))
 	%Wait.pressed.connect(_wait_hour)
 	pointer_position = size / 2
 	var route: Dictionary = session.ROUTES[session.route]
@@ -325,9 +329,7 @@ func _facility_label(place: String) -> String:
 
 
 func _refresh_terrain() -> void:
-	var period := posmod(int(session.story.time), session.PERIODS_PER_DAY)
-	@warning_ignore("integer_division")
-	var phase: String = STREET_LIGHT[period * STREET_LIGHT.size() / session.PERIODS_PER_DAY]
+	var phase: String = session.lighting_phase()
 	if phase == terrain_phase:
 		return
 	terrain_phase = phase
@@ -606,17 +608,22 @@ func _confirm_tuition() -> void:
 		_end_lesson(opening.page(lesson.poor, opening.service_messages))
 
 
-func _room_page(text: String, commands: Container = null) -> void:
+func _room_page(text: String, commands: Container = null, speaker := {}) -> void:
 	# The facility list calls both places of worship a church.
 	var mosque := bool(state.doors[facility].get("mosque", false))
-	%RoomTitle.text = "%s  %s" % [city_name, opening.worship_label if mosque else _facility_label(facility)]
+	var page := {"active": 0, "faces": {}}
+	if speaker.is_empty():
+		%RoomTitle.text = "%s  %s" % [city_name, opening.worship_label if mosque else _facility_label(facility)]
+	else:
+		%RoomTitle.text = "%s・%s" % [speaker.name, speaker.surname]
+		page = {"active": 1, "faces": {}, "speaker": %Dialogue.person_portrait(speaker)}
 	%RoomCash.text = %PortCounter.get_meta("cash") % int(visit_result.story.gold)
 	%Next.hide()
 	%Speech.visible = not text.is_empty()
 	if not commands:
 		commands = %RoomServices
 	commands.show()
-	%Dialogue.show_page(facility, {"active": 0, "faces": {}}, text)
+	%Dialogue.show_page(facility, page, text)
 
 
 func _show_room() -> void:
@@ -675,10 +682,13 @@ func _leave_room() -> void:
 func _inn_interview() -> void:
 	if not %RoomInterview.is_visible_in_tree() or not session.load_port_world():
 		return
+	var previous: String = %Speech.text
 	if %RecruitPanel.begin(visit_result, opening, session.port_ocean.world, true):
+		visit_result.inn_return = previous
 		%RoomServices.hide()
-		%Speech.hide()
-		%Dialogue.show_page(facility, {"active": -1, "faces": {}}, %Speech.text)
+		if not reply_panel:
+			%Speech.hide()
+			%Dialogue.show_page(facility, {"active": -1, "faces": {}}, "")
 
 
 func _leave_recruit_panel() -> void:
@@ -686,7 +696,8 @@ func _leave_recruit_panel() -> void:
 		return
 	if facility == "inn":
 		%RecruitPanel.hide()
-		_room_page(%Speech.text)
+		_room_page(visit_result.inn_return)
+		visit_result.erase("inn_return")
 		%RoomInterview.grab_focus()
 	else:
 		_show_shop_menu()
@@ -1180,17 +1191,42 @@ func _show_shop_menu() -> void:
 	%ShopServices.get_child(focus).grab_focus()
 
 
+func _speaker_page(speaker: Dictionary, text: String, labels: PackedStringArray,
+		actions: Array[Callable], cancel: Callable, panel: Control) -> void:
+	reply_panel = panel
+	reply_actions = actions
+	reply_cancel = cancel
+	panel.hide()
+	%ShopServices.present(labels)
+	_room_page(text, %ShopServices, speaker)
+
+
+func _show_ledger(panel: Control) -> void:
+	%ShopServices.hide()
+	%Dialogue.show_page(facility, {"active": -1, "faces": {}}, "")
+	%Speech.hide()
+	%Next.hide()
+	panel.show()
+
+
+func _answer_speaker(action: Callable) -> void:
+	_show_ledger(reply_panel)
+	reply_panel = null
+	reply_actions = []
+	reply_cancel = Callable()
+	action.call()
+
+
 func _shop_selection(index: int) -> void:
+	if reply_panel:
+		_answer_speaker(reply_actions[index])
+		return
 	if index == shop_commands.item_count:
 		_finish_visit()
 		return
 	if shop_commands.is_item_disabled(index):
 		return
-	%ShopServices.hide()
-	%Dialogue.show_page(facility, {"active": -1, "faces": {}}, "")
-	%Speech.hide()
-	%Next.hide()
-	shop_panel.show()
+	_show_ledger(shop_panel)
 	shop_commands.select(index)
 	shop_commands.focus_selection()
 	shop_commands.item_selected.emit(index)
@@ -1330,6 +1366,19 @@ func _refresh_commands() -> void:
 	%Management.disabled = not has_ship
 	%FleetCommand.disabled = not has_ship
 	%ReplayEnding.visible = opening != null and FileAccess.file_exists(session.ending_checkpoint(save_path))
+	_fit_street_menu()
+
+
+func _fit_street_menu() -> void:
+	if not menu.visible:
+		return
+	# Optional ending and legacy commands must fit below the port readings.
+	var actions: GridContainer = $Menu/Panel/Actions
+	actions.columns = 1
+	var upper := maxf($Bar/Harbor.get_rect().end.y, $Bar/Calendar.get_rect().end.y)
+	var bottom := size.y - menu.get_theme_constant("margin_bottom")
+	if $Menu/Panel.get_combined_minimum_size().y > bottom - upper:
+		actions.columns = 2
 
 
 func _toggle_menu() -> void:
@@ -1367,6 +1416,11 @@ func _input(event: InputEvent) -> void:
 		get_viewport().push_input(click, true)
 		return
 	if %AmountPad.visible or %SaveSlots.visible or %GameMenu.visible:
+		return
+	if reply_panel:
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			_answer_speaker(reply_cancel)
 		return
 	if %FleetManifest.visible:
 		if event.is_action_pressed("ui_cancel"):

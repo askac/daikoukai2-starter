@@ -2,6 +2,13 @@ extends Container
 
 signal selected(index: int)
 
+const CommandStrip := preload("res://src/ui/command_strip.gd")
+
+
+func _ready() -> void:
+	if is_class("HFlowContainer"):
+		sort_children.connect(CommandStrip.link_rows.bind(self))
+
 
 func present(labels: PackedStringArray) -> void:
 	for previous in get_children():

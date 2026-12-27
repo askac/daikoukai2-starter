@@ -11,7 +11,7 @@ from import_main_rules import load_rules
 from import_opening import NAME_RECORD_SIZE, STANDING, STANDINGS_OFFSET
 from import_materials import ROOT, load_text, verified_bytes, write_output
 from import_port import PORT, PORTS_OFFSET, PORT_COUNT, PORT_NAME_BASE, STARTING_ACTORS, indexed_png, street_id
-from import_port import TILE, TRANSPARENT, raster, unpack_tiles
+from import_port import PALETTE_REFERENCE, TILE, TRANSPARENT, raster, street_palettes, unpack_tiles
 from resource_codecs.archives import extract_entry, read_archive
 
 # MAIN 0x271E3 expands three strips of 30 by 45 blocks, 12 chips per side.
@@ -103,12 +103,21 @@ def decode_block(data):
     return chips
 
 
-def world_rows(tracks, quadrants, shores):
+# MAIN 0x26C8C..0x26CD6 selects the fourth set of eight shore tiles near sand.
+SAND = 0x59
+SAND_VARIANT = 0x18
+
+
+def world_rows(tracks, quadrants, shores, *, new_sand=None):
     if len(tracks) != STRIPS or len(quadrants) != 256 * 4 or len(shores) != 512:
         raise ValueError('Unsupported world strip or terrain lookup size')
-    # MAIN 0x274AD selects the base land tile by latitude. Special chips copy
-    # four artwork indices from DATA1 entry 18 in NW, NE, SW, SE order.
-    tiles = [quadrants[c * 4:c * 4 + 4] for c in range(256)]
+    # MAIN 0x2734C..0x27401 expands ordinary chips and temporarily removes
+    # water artwork. Keep the special quadrants for the final overlay.
+    plain = [bytes(0x41 if c & bit else 0 for bit in (8, 4, 2, 1)) for c in range(16)]
+    tiles = plain + [quadrants[c * 4:c * 4 + 4] for c in range(len(plain), 256)]
+    overlays = []
+    expanded = []
+    seed = bytes(i if i >= 0x34 else 0 for i in range(256))
     width = STRIPS * COLUMNS * SIDE * 2
     rows = [bytearray(width) for _ in range(ROWS * SIDE * 2)]
     for strip, track in enumerate(tracks):
@@ -122,31 +131,44 @@ def world_rows(tracks, quadrants, shores):
             chips = decode_block(payload[a:b])
             left = (strip * COLUMNS + i % COLUMNS) * SIDE * 2
             top = i // COLUMNS * SIDE * 2
-            latitude = i // COLUMNS
-            land = 0x51 if latitude in (0, ROWS - 1) else 0x41 if 14 <= latitude <= 30 else 0x49
-            # Flag template water for the shoreline pass after all neighboring blocks exist.
-            tiles[:16] = [bytes(land if c & bit else 0x80 for bit in (8, 4, 2, 1)) for c in range(16)]
             for j, chip in enumerate(chips):
                 x, y = left + j % SIDE * 2, top + j // SIDE * 2
                 tile = tiles[chip]
+                if chip >= len(plain):
+                    overlays.append((x, y, tile))
+                    tile = tile.translate(seed)
                 rows[y][x:x + 2] = tile[:2]
                 rows[y + 1][x:x + 2] = tile[2:]
-    collision = bytes(int(i != 0x80 and i >= 0x34) for i in range(256))
-    water_map = [row.translate(collision) for row in rows]
-    # MAIN 0x26C2A..0x26D20: clockwise from north, north = bit 0.
-    # DATA1 entry 10's second half selects the water-side shore tile.
+    # The rolling three-row mask at 0x266FA preserves the original terrain.
+    # Sand checks use the live chart instead, including earlier writes in
+    # the same row. Keep the stable center result across scrolling windows.
+    solid = bytes(int(i >= 0x29) for i in range(256))
+    water_map = [row.translate(solid) for row in rows]
     for y, row in enumerate(rows):
         latitude = y // (SIDE * 2)
         variant = 16 if latitude in (0, ROWS - 1) else 0 if 14 <= latitude <= 30 else 8
         north, middle, south = (water_map[min(max(0, y + dy), len(rows) - 1)] for dy in (-1, 0, 1))
+        above, below = rows[max(0, y - 1)], rows[min(len(rows) - 1, y + 1)]
         for x, tile in enumerate(row):
-            if tile != 0x80:
+            if tile >= SAND:
                 continue
-            east = (x + 1) % width
+            west = x - 1 if x else x
+            east = x + 1 if x + 1 < width else x
+            # MAIN 0x26C2A..0x26C85. North is bit 0, clockwise.
             mask = (north[x] | north[east] << 1 | middle[east] << 2 | south[east] << 3 |
-                    south[x] << 4 | south[x - 1] << 5 | middle[x - 1] << 6 | north[x - 1] << 7)
-            shore = shores[256 + mask]
-            row[x] = shore + variant if shore else 0
+                    south[x] << 4 | south[west] << 5 | middle[west] << 6 | north[west] << 7)
+            shore = shores[mask if middle[x] else 256 + mask]
+            desert = above[x] == SAND or row[west] == SAND or row[east] == SAND or below[x] == SAND
+            row[x] = shore + (SAND_VARIANT if desert else variant) if shore else 0
+            if row[x] == SAND:
+                expanded.append(y * width + x)
+    # MAIN 0x274D8..0x275D5. Settlements are concealed at runtime.
+    for x, y, tile in overlays:
+        rows[y][x:x + 2] = tile[:2]
+        rows[y + 1][x:x + 2] = tile[2:]
+    if new_sand is not None:
+        # Only ordinary land which changed from coast to dry may migrate an old wait.
+        new_sand.extend(i for i in expanded if rows[i // width][i % width] == SAND)
     return water_map, rows
 
 
@@ -236,7 +258,19 @@ def fleet_replacements(rules, raw, template, nations, first_design, types):
     return dict(groups=groups, bracket=rules['bracket'], names=names, initial=initial)
 
 
-def prepare(source):
+def sailing_terrain(atlas, palettes, fog=None):
+    # MAIN 0x1DAD6..0x1DB16 shares the street clock, uses night during
+    # storms, and selects the next BRG palette at DS:A6E4 in fog.
+    output = {f'sea-tiles-{phase}.png': indexed_png(atlas, rgb) for phase, rgb in palettes.items()}
+    if fog is not None:
+        fixed = len(palettes['day']) // 2
+        if len(fog) != len(palettes['day']) or fog[:fixed] != palettes['day'][:fixed]:
+            raise ValueError('Invalid fixed ship colors in the fog palette')
+        output['sea-tiles-fog.png'] = indexed_png(atlas, fog)
+    return output
+
+
+def prepare(source, *, fog=None):
     main = load_rules(source)
     rules = main['world']
     national = rules['national_rules']
@@ -250,8 +284,9 @@ def prepare(source):
 
     archive = material('WORLDMAP.LZW')
     data = material('DATA1.LZW')
+    new_sand = []
     rows, scenery = world_rows([extract_entry(archive, e['index']) for e in read_archive(archive)],
-                               extract_entry(data, 18), extract_entry(data, 10))
+                               extract_entry(data, 18), extract_entry(data, 10), new_sand=new_sand)
     sheet = extract_entry(data, 11)
     # 0xB350 adds 16 before multiplying by two phases and 512 bytes per frame.
     ship_start = 16 * 2 * 512
@@ -376,7 +411,7 @@ def prepare(source):
         raise ValueError('Unsupported protagonist standing table')
     first_design = (first - designs['base']) // designs['stride']
     replacements = fleet_replacements(rules['replacements'], material('NAME.TBL'), template, len(nations), first_design, count)
-    chart = dict(schema='native-world-v1', replacements=replacements, size=[len(rows[0]), len(rows)],
+    chart = dict(schema='native-world-v1', new_sand=new_sand, replacements=replacements, size=[len(rows[0]), len(rows)],
                  national_rules=national, shipyard=yard, wind_factor=rules['wind_factor'], sea_events=events,
                  route_nodes=[dict(position=row[:2], links=[[n, cost] for n, cost in zip(row[2:6], row[6:]) if n != 0xffff]) for row in graph],
                  fleets=opening_fleets(template, graph, names, len(rows[0])),
@@ -389,9 +424,11 @@ def prepare(source):
                                      for i in range(rules['replacements']['people'])], rations=list(template[0x2e61 - 0xcec:0x2e63 - 0xcec]),
                  initial_morale=template[0x531c - 0xcec + 0x1c])
     # The chart and the simulation share geometry, independent of display colors.
-    return {'coast.png': indexed_png(rows, bytes.fromhex('204c69 bcac77')),
-            'sailing-ships.png': sailing_ships(sheet[ship_start:], verified_bytes(
-                source / 'reference/lisbon-day.rgb', manifest['lisbon_day_palette'])),
+    daylight = verified_bytes(source / 'reference/lisbon-day.rgb', manifest['lisbon_day_palette'])
+    palettes = street_palettes((source / PALETTE_REFERENCE).read_bytes(), daylight)
+    return {**sailing_terrain(atlas, palettes, fog),
+            'coast.png': indexed_png(rows, bytes.fromhex('204c69 bcac77')),
+            'sailing-ships.png': sailing_ships(sheet[ship_start:], daylight),
             'sea-tiles.png': indexed_png(atlas, sea_palette), 'sea-tiles.bin': b''.join(scenery),
             'sea-water-mask.png': indexed_png(mask_atlas, bytes.fromhex('000000 ffffff')),
             'sea-shore-depth.png': shore_depth(rows),

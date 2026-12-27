@@ -71,6 +71,17 @@ static func industry(story: Dictionary, city: Dictionary) -> int:
 	return int(story.get("investments", {}).get(city.street, {}).get("industry", city.industry))
 
 
+# MAIN 0x1F79C averages the ten category bytes before adding the 50% base
+# at 0xCB95. The shipyard at 0x2FE21 uses the same whole percentage.
+@warning_ignore("integer_division")
+static func average_price(story: Dictionary, city: Dictionary) -> int:
+	var indices: Array = story.get("market_indices", {}).get(city.street, city.market_indices)
+	var total := 0
+	for value in indices:
+		total += int(value)
+	return 50 + total / indices.size()
+
+
 static func industrial_limit(story: Dictionary, city: Dictionary) -> int:
 	if not city.has("industry") or industry(story, city) >= DEVELOPMENT_CAP:
 		return 0

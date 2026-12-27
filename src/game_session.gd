@@ -12,6 +12,8 @@ const Language := preload("res://src/game_language.gd")
 const SAVE_SCHEMA := "native-session-v1"
 const PERIODS_PER_HOUR := 3
 const PERIODS_PER_DAY := 24 * PERIODS_PER_HOUR
+# MAIN 0x1DAC2 uses the same four-hour lighting schedule in port and at sea.
+const DAYLIGHT := ["night", "dawn", "day", "day", "dusk", "night"]
 # The opening slice starts at the documented 08:40 street sample, before the first visit.
 const JOAO_START_TIME := 8 * PERIODS_PER_HOUR + 2
 const JOAO_INITIAL := {
@@ -101,20 +103,29 @@ func _enter_tree() -> void:
 	get_tree().root.close_requested.connect(quit_game)
 
 
-func use_materials(id: String) -> bool:
+func use_materials(id: String, restore_language := false) -> bool:
+	var selected := ""
+	if restore_language:
+		# The old cache could not be mounted at startup. Use the saved choice,
+		# not the temporary language of the import screen.
+		var settings := ConfigFile.new()
+		if settings.load(save_directory.path_join(SETTINGS_FILE)) == OK:
+			selected = settings.get_value("display", "language", "")
 	if not steam_cache.activate(id):
 		return false
 	stop_music()
 	music_loops.clear()
 	_voice_loops.clear()
 	ScenarioEvent.programs.clear()
-	language.configure(steam_cache)
+	var draft = steam_cache.receipt.get("translation_file", "")
+	if draft is String and not draft.is_empty():
+		selected = draft
+	language.configure(steam_cache, selected)
 	if not language.prepare_folder():
 		push_warning("Cannot create the local translation template. Retry from Settings.")
 	_clear_text_cache()
-	# A reimport explicitly selects Japanese or the supplied draft.
-	# Do not let a previous language choice override it on the next launch.
-	if FileAccess.file_exists(save_directory.path_join(SETTINGS_FILE)):
+	# Keep a saved preference when a draft needs review against new source text.
+	if language.current == selected or (selected.is_empty() and FileAccess.file_exists(save_directory.path_join(SETTINGS_FILE))):
 		save_settings()
 	intro_seen = false
 	return true
@@ -162,7 +173,7 @@ func load_settings() -> void:
 	language.configure(steam_cache, settings.get_value("display", "language", ""))
 
 
-func save_settings() -> void:
+func settings_config() -> ConfigFile:
 	var settings := ConfigFile.new()
 	settings.set_value("gameplay", "modern_rules", modern_rules)
 	settings.set_value("audio", "music", music_volume)
@@ -173,7 +184,11 @@ func save_settings() -> void:
 	settings.set_value("display", "swap", swap_instruments)
 	settings.set_value("controls", "pointer", pointer_level)
 	settings.set_value("controls", "scroll", scroll_margin)
-	if settings.save(save_directory.path_join(SETTINGS_FILE)) != OK:
+	return settings
+
+
+func save_settings() -> void:
+	if settings_config().save(save_directory.path_join(SETTINGS_FILE)) != OK:
 		push_warning("Unable to save game settings.")
 
 
@@ -255,9 +270,24 @@ func _music_finished(player: AudioStreamPlayer) -> void:
 		play_music(_follow_up)
 
 
-func _music_wav(path: String, loop_start: int) -> AudioStreamWAV:
-	if not FileAccess.file_exists(path):
+func music_path(stem: String) -> String:
+	for extension in [".ogg", ".wav"]:
+		var path: String = stem + extension
+		if FileAccess.file_exists(path):
+			return path
+	return ""
+
+
+func _music_clip(stem: String, loop_start: int) -> AudioStream:
+	var path := music_path(stem)
+	if path.is_empty():
 		return null
+	if path.get_extension() == "ogg":
+		var compressed := AudioStreamOggVorbis.load_from_file(path)
+		if compressed and loop_start >= 0:
+			compressed.loop_offset = loop_start / compressed.packet_sequence.sampling_rate
+			compressed.loop = true
+		return compressed
 	var stream := AudioStreamWAV.load_from_file(path)
 	if stream and loop_start >= 0:
 		stream.loop_begin = loop_start
@@ -272,14 +302,14 @@ func _music_stream(track: int, directory: String) -> AudioStream:
 		var voices := AudioStreamSynchronized.new()
 		voices.stream_count = starts.size()
 		for channel in starts.size():
-			var voice := _music_wav(directory + "voice-%d-%d.wav" % [track, channel], int(starts[channel]))
+			var voice := _music_clip(directory + "voice-%d-%d" % [track, channel], int(starts[channel]))
 			if not voice:
 				return null
 			voices.set_sync_stream(channel, voice)
 		return voices
 	# MAIN 0x3621C disables looping for the fanfare.
 	var start := -1 if track == FANFARE else int(music_loops[str(track)])
-	return _music_wav(directory + "track-%d.wav" % track, start)
+	return _music_clip(directory + "track-%d" % track, start)
 
 
 func play_music(track: int, follow_up := -1, from_position := -1.0) -> void:
@@ -396,6 +426,12 @@ func enter_port(definition: Dictionary) -> PortState:
 		port = PortState.new(definition)
 		story.discovery_seed = randi()
 	return port
+
+
+@warning_ignore("integer_division")
+func lighting_phase() -> String:
+	var period := posmod(int(story.time), PERIODS_PER_DAY)
+	return DAYLIGHT[period * DAYLIGHT.size() / PERIODS_PER_DAY]
 
 
 func time_label() -> String:
@@ -1162,6 +1198,7 @@ func _restore_save(data: Dictionary, require_ending: bool) -> bool:
 	if candidate.has("voyage"):
 		if not restored.has("flagship") or not restored.has("morale") or restored.get("crew", 0) <= 0:
 			return false
+		ocean.upgrade_shore_wait(candidate.voyage, restored)
 		if not ocean.valid_state(candidate.voyage, restored):
 			return false
 		restored.voyage = candidate.voyage

@@ -3,9 +3,11 @@ config_version=5
 
 [application]
 config/name="Daikoukai2 Starter"
-config/version="0.1.2"
+config/version="0.2.0"
 run/main_scene="res://src/main.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
+config/icon="res://src/ui/carrack.png"
+config/windows_native_icon="res://src/ui/carrack.ico"
 
 [autoload]
 GameSession="*res://src/game_session.gd"

@@ -22,7 +22,6 @@ const DAYS := {
 	"ali_2_0_next": 1, "ali_2_3": 5
 }
 # SNR5 and SNR6 compare the number of entire gold ingots, before payment.
-const GOLD_PER_INGOT := 10000
 const INGOTS := {
 	"pietro_1_0": 1, "ali_1_0_tavern": 1, "ali_1_0_dock": 2, "ali_1_0_bank": 2,
 	"ali_1_0_yard": 1, "ali_2_0": 100, "ali_3_3_bank": 40
@@ -51,7 +50,7 @@ static func next_step(route: String, info: Dictionary, story: Dictionary, world:
 	if DAYS.has(hint.id):
 		hint.day = DAYS[hint.id]
 	if INGOTS.has(hint.id):
-		hint.cost = INGOTS[hint.id] * GOLD_PER_INGOT
+		hint.cost = INGOTS[hint.id] * Event.GOLD_PER_INGOT
 	# The tavern and fortune teller write destinations into the route bank.
 	var word := -1
 	match stage:
@@ -70,7 +69,7 @@ static func next_step(route: String, info: Dictionary, story: Dictionary, world:
 				hint.target = 30 if stage == "ali_3_0" else 50
 		"ali_5_2":
 			if flags[1] and Event._in_range(bank.variables[21], 10001):
-				hint.cost = int(bank.variables[21]) * GOLD_PER_INGOT
+				hint.cost = int(bank.variables[21]) * Event.GOLD_PER_INGOT
 	if word >= 0:
 		if Event._in_range(bank.variables[word], Records.STREET_PORT_COUNT):
 			hint.port = int(bank.variables[word])

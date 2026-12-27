@@ -5,7 +5,6 @@ signal closed
 const Contact := preload("res://src/tavern_contact.gd")
 const Action := Contact.Action
 const Question := Contact.Question
-const Dialogue := preload("res://src/facility_dialogue.gd")
 enum Page { PRICE, TALK, SHARE, GIFT, CONFIRM, ASK, NATION, CATEGORY, REPORT }
 var contact: Contact
 var page: Page
@@ -26,13 +25,7 @@ func begin(person: Contact, dialogue) -> void:
 	contact = person
 	if contact.id < 0:
 		return
-	var index: int = dialogue.ids.find(Contact.PORTRAIT_BASE + contact.id)
-	%Portrait.texture = null
-	if index >= 0 and dialogue.portraits:
-		var face := AtlasTexture.new()
-		face.atlas = dialogue.portraits
-		face.region = Rect2(Vector2(index * Dialogue.FACE.x, 0), Dialogue.FACE)
-		%Portrait.texture = face
+	%Portrait.texture = dialogue.fixed_portrait(Contact.PORTRAIT_BASE + contact.id)
 	var title := Contact.Records.display_name([5, contact.id, 0], contact.story)
 	%Name.text = title
 	last_action = Action.INVESTIGATE if contact.restricted else Action.SHARE

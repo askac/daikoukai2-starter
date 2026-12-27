@@ -28,8 +28,13 @@ def unique_keys(items):
 
 
 def personal_edits(path):
+    return read_draft(path)[1]
+
+
+def read_draft(path):
+    """Return the original bytes and edits from a single bounded read."""
     if not path:
-        return {}
+        return b'', {}
     with path.open('rb') as handle:
         data = handle.read(MAX_INPUT_BYTES + 1)
     if len(data) > MAX_INPUT_BYTES:
@@ -37,7 +42,7 @@ def personal_edits(path):
     edits = json.loads(data.decode('utf-8-sig'), object_pairs_hook=unique_keys)
     if not isinstance(edits, dict):
         raise ValueError('Expected a personal translation object')
-    return edits
+    return data, edits
 
 
 def checked_edit(key, original, entry):

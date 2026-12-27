@@ -26,8 +26,18 @@ func _run() -> void:
 		setup.get_node("%GameFolder").dir_selected.emit(OS.get_temp_dir().path_join("missing-game-folder"))
 		check(setup.process.is_empty() and not FileAccess.file_exists(Cache.ACTIVE), "Accepted an invalid folder")
 		check(setup.translation.is_empty(), "A personal translation was selected by default")
+		var kit = setup.get_node("ToolKit")
+		if FileAccess.file_exists(kit.MANIFEST) and not FileAccess.file_exists(OS.get_environment("DAIKOUKAI2_PYTHON")):
+			push_error("Prepare the Base import tools before running this test.")
+			quit(1)
+			return
 		setup.get_node("%GameFolder").dir_selected.emit(args[0])
-		while current_scene == setup and not setup.process.is_empty():
+		check(setup.folder == args[0] and setup.process.is_empty(), "The folder picker should not start a download")
+		setup.get_node("%Choose").pressed.emit()
+		while current_scene == setup and (not setup.process.is_empty() or kit.busy):
+			if kit.visible:
+				check(kit.get_cancel_button().has_focus(), "Keep tools should have focus")
+				kit.get_cancel_button().pressed.emit()
 			await process_frame
 		if current_scene == setup:
 			push_error("Import did not complete: " + setup.get_node("%Status").text)
@@ -55,7 +65,7 @@ func _run() -> void:
 	if not OS.get_environment("DAIKOUKAI2_SOUNDFONT").is_empty():
 		check(session.steam_cache.receipt.modern and session.modern_music, "The enhanced launch skipped arrangements")
 		for track in [0, session.MENU_TRACK]:
-			check(FileAccess.file_exists(session.MODERN_AUDIO + "track-%d.wav" % track), "Missing title music")
+			check(not session.music_path(session.MODERN_AUDIO + "track-%d" % track).is_empty(), "Missing title music")
 	check(current_scene.get_node("%Artwork").playing, "Prologue did not start")
 	if session.steam_cache.receipt.audio:
 		check(session.music_track == 0, "Missing title music")

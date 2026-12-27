@@ -45,9 +45,11 @@ __pycache__/
 !/src/ui/ja.json
 !/docs/language-placeholder.json
 !/tools/runtime.json
+!/tools/import_format.json
 *.json.*
 *.png
 !/src/ui/brass-frame.png
+!/src/ui/carrack.png
 !/src/ui/harbor-engravings.png
 *.webp
 !/art/rooms/*/*.webp

@@ -146,6 +146,43 @@ func check_watch() -> void:
 	story.erase("traffic")
 
 
+func check_hail() -> void:
+	var saved: Dictionary = session.story.duplicate(true)
+	var story: Dictionary = session.story
+	var contacts = sea.get_node("%Contacts")
+	var list: ItemList = sea.get_node("%FleetList")
+	var face: TextureRect = sea.get_node("%ContactPortrait")
+	var send: Button = sea.get_node("%SelectFleet")
+	var back: Button = sea.get_node("%ContactsBack")
+	story.traffic = {}
+	for id in ["1", "3"]:
+		var ship := Voyage.Traffic.initial(sea.ocean.world.fleets[id])
+		ship.merge({"x": story.voyage.x + 1, "y": story.voyage.y, "order": 0}, true)
+		story.traffic[id] = ship
+	sea.get_node("%Hail").pressed.emit()
+	check(list.has_focus() and not face.is_visible_in_tree(), "Portrait appeared on the fleet list")
+	for id in ["1", "3"]:
+		for row in list.item_count:
+			if list.get_item_metadata(row) == id:
+				list.select(row)
+		send.pressed.emit()
+		check(contacts.selected == id and face.is_visible_in_tree() and face.texture != null
+				and back.has_focus(), "Missing hail portrait or return action")
+		check((face.texture is AtlasTexture) == (id == "1"), "Wrong admiral portrait type")
+		back.pressed.emit()
+		check(list.has_focus() and list.get_item_metadata(list.get_selected_items()[0]) == id
+				and not face.is_visible_in_tree(), "Lost fleet when returning from a hail")
+	story.traffic["3"].order = 3
+	send.pressed.emit()
+	check(contacts.stage == contacts.Stage.THREAT and face.is_visible_in_tree(), "Threat lost its speaker")
+	send.pressed.emit()
+	check(contacts.stage == contacts.Stage.FORMATION and not face.is_visible_in_tree(), "Portrait covered formation")
+	back.pressed.emit()
+	back.pressed.emit()
+	session.story = saved
+	sea._refresh()
+
+
 func check_sightings() -> void:
 	var saved: Dictionary = session.story.duplicate(true)
 	var story: Dictionary = session.story
@@ -171,6 +208,18 @@ func check_sightings() -> void:
 	check(Voyage.lookout(story) == 24, "Applied lookout cap after spyglass")
 	check(ocean.observe(story, {at + Vector2i(13, 0): city}, {at: village}).is_empty() and ship.weather_seed == 1,
 			"Sighted beyond the chart window or through a hidden flag")
+	# MAIN 0x354D7 tries both axes within two before 0x35366 vetoes
+	# the long-distance check, even with a fully staffed watch and spyglass.
+	for phase in [Voyage.Conditions.PENDING, Voyage.Conditions.FIRST_DAY, 0]:
+		var mist := story.duplicate(true)
+		mist.voyage.conditions = Voyage.Conditions.FOG | phase
+		var edge := Voyage.NEAR_SIGHT
+		var outside := {at + Vector2i(edge + 1, 0): city}
+		check(ocean.observe(mist, outside, {}).is_empty() and mist.voyage.weather_seed == 1,
+				"Detected a distant port or consumed a roll in fog")
+		var close := {at + Vector2i(-edge, edge): city}
+		check(ocean.observe(mist, close, {}).get("port") == city.id and mist.voyage.weather_seed == 1,
+				"Fog prevented guaranteed close discovery")
 	story.erase("escorts")
 	story.crew = 16
 	story.navigators = [69, 255]
@@ -439,6 +488,7 @@ func _run() -> void:
 	check_nearby_course()
 	session.story = original
 	sea._refresh()
+	check_hail()
 	check_order()
 	check_watch()
 	check_sightings()

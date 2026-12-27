@@ -5,6 +5,8 @@ const GameRandom := preload("res://src/game_random.gd")
 const Traffic := preload("res://src/fleet_traffic.gd")
 const SIZE := Vector2i(52, 48)
 const PATCH := 8
+const TERRAIN_MASK := 0x1f # MAIN 0x10434, low five bits select an HDAT frame.
+const LAND := 0x84
 
 # MAIN 0x12F09 projects a six by six sample around the defending fleet.
 @warning_ignore_start("integer_division")
@@ -13,15 +15,13 @@ static func battlefield(ocean, center: Vector2i, random: GameRandom) -> PackedBy
 	for y in 6:
 		for x in 6:
 			var p := center + Vector2i(x - 2, y - 2)
-			var land: bool = p.y < 0 or p.y >= ocean.dimensions.y
-			if not land:
-				land = ocean.terrain[p.y * ocean.dimensions.x + posmod(p.x, ocean.dimensions.x)] != 0
-			sample.append(int(land))
+			# MAIN 0x12F60 reads the final sailing tile, including blocked shore shapes.
+			sample.append(int(not ocean.water_at(p)))
 	var cells := PackedByteArray()
 	cells.resize(SIZE.x * SIZE.y)
 	for y in SIZE.y:
 		for x in range(2, SIZE.x - 2):
-			cells[y * SIZE.x + x] = sample[(y / PATCH) * 6 + (x - 2) / PATCH] * 0x84
+			cells[y * SIZE.x + x] = sample[(y / PATCH) * 6 + (x - 2) / PATCH] * LAND
 	for row in 6:
 		for col in 6:
 			if sample[row * 6 + col]:
@@ -36,7 +36,34 @@ static func battlefield(ocean, center: Vector2i, random: GameRandom) -> PackedBy
 		cells[row + 1] = cells[row + 2]
 		cells[row + SIZE.x - 1] = cells[row + SIZE.x - 3]
 		cells[row + SIZE.x - 2] = cells[row + SIZE.x - 3]
+	_shape_coast(cells)
 	return cells
+
+
+# MAIN 0x12CD2..0x12F08 reads the eight neighbors in row order, with
+# northwest as bit 7. A set bit denotes water. All variants retain bit 7.
+static func _shape_coast(cells: PackedByteArray) -> void:
+	for y in SIZE.y:
+		for x in SIZE.x:
+			var i := y * SIZE.x + x
+			if not (cells[i] & 0x80):
+				continue
+			var mask := 0
+			for dy in range(-1, 2):
+				var row := clampi(y + dy, 0, SIZE.y - 1) * SIZE.x
+				for dx in range(-1, 2):
+					if dx != 0 or dy != 0:
+						var neighbor := cells[row + clampi(x + dx, 0, SIZE.x - 1)]
+						mask = (mask << 1) | int(not (neighbor & 0x80))
+			match mask:
+				0xd0, 0xd4, 0xf0, 0xf4: cells[i] = 0x85
+				0x40, 0x60, 0xc0, 0xe0: cells[i] = 0x86
+				0x68, 0x69, 0xe8, 0xe9: cells[i] = 0x87
+				0x10, 0x14, 0x90, 0x94: cells[i] = 0x88
+				0x08, 0x09, 0x28, 0x29: cells[i] = 0x89
+				0x16, 0x17, 0x96, 0x97: cells[i] = 0x8a
+				0x02, 0x03, 0x06, 0x07: cells[i] = 0x8b
+				0x01, 0x04, 0x0b, 0x0f, 0x20, 0x2b, 0x2f, 0x80: cells[i] = 0x8c
 
 
 static func participants(world: Dictionary, story: Dictionary, target: String, incoming := false) -> Array:

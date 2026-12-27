@@ -122,7 +122,7 @@ footer { padding:19px 0 28px; border-top:1px solid var(--rule); font-size:14px; 
     <div class="frame">
       <span>WINDOWS x64</span>
       <h1>Your first voyage</h1>
-      <p>Install the Japanese Steam edition of Uncharted Waters II first. Allow 3 GB of free disk space.</p>
+      <p>For first installs and upgrades, extract <code>*-windows-x64-base.zip</code>. A new import requires the Japanese Steam edition of Uncharted Waters II and about 3 GB of temporary space.</p>
     </div>
   </div>
   <div class="frame columns">
@@ -131,20 +131,20 @@ footer { padding:19px 0 28px; border-top:1px solid var(--rule); font-size:14px; 
       <ol>
         <li>
           <h3>Extract the whole ZIP</h3>
-          <p>In File Explorer, right-click the ZIP and select <strong>Extract All</strong>. Choose a folder outside the Steam game folder. Keep <code>Play.cmd</code>, this guide and the <code>app</code> folder together.</p>
+          <p>In File Explorer, right-click the ZIP and select <strong>Extract All</strong>. Choose a folder outside the Steam game folder. Keep <code>Play.exe</code>, this guide and the <code>app</code> folder together.</p>
         </li>
         <li>
-          <h3>Double-click <code>Play.cmd</code></h3>
-          <p>Leave the window open. On the first run, the starter downloads about 269 MiB of tools. This may take a few minutes. The game window opens automatically.</p>
+          <h3>Double-click <code>Play.exe</code></h3>
+          <p>Base includes the engine. Existing compatible data loads automatically. With the Japanese edition installed through Steam, the first import screen looks for the game on this PC. Choose <strong>English</strong>, <strong>日本語</strong> or <strong>繁體中文</strong> for the prompts. The game language is set separately.</p>
         </li>
         <li>
-          <h3>Choose your Steam game folder</h3>
-          <p>In your Steam Library, right-click the game and select <strong>Manage → Browse local files</strong>. Note the folder that contains <code>Daikoukai2.exe</code>.</p>
-          <p>Back in the starter, keep <strong lang="ja">原版の日本語を使用</strong>. Click <strong lang="ja">ゲームフォルダーを選んで取り込む</strong> and select that folder. The starter reads the game data and prepares the music. Wait for the opening scene.</p>
+          <h3>Confirm the Steam installation</h3>
+          <p>Check the detected path and click <strong>Import and play</strong>. If you just installed the game, click <strong>Find again</strong>. To choose the folder yourself, use <strong>Choose folder…</strong>. In Steam, right-click the game and select <strong>Manage → Browse local files</strong> to locate <code>Daikoukai2.exe</code>.</p>
+          <p>After you click import, the starter checks its tools. If it needs to download Python, NumPy and audio tools (about 27.5 MiB), it asks first. Allow a few minutes for import. Afterwards, keep the tools or send them to the Recycle Bin. Your game data stays in place.</p>
         </li>
         <li>
           <h3>Choose your captain</h3>
-          <p>Press Enter to skip the opening. Choose <strong lang="ja">ゲーム開始</strong> and a captain. Enter a name or keep the default. Next time, double-click <code>Play.cmd</code> to play.</p>
+          <p>Press Enter to skip the opening. Choose <strong lang="ja">ゲーム開始</strong> and a captain. Enter a name or keep the default. Next time, double-click <code>Play.exe</code> to play.</p>
         </li>
       </ol>
     </section>
@@ -163,10 +163,10 @@ footer { padding:19px 0 28px; border-top:1px solid var(--rule); font-size:14px; 
         <h2>Need help?</h2>
         <details>
           <summary>How do I update?</summary>
-          <p>Close the game. Extract the official new Windows ZIP to a different folder, run its <code>Update.cmd</code> and choose the old folder containing <code>Play.cmd</code>.</p>
-          <p>From v0.1.2, the title screen also offers <strong lang="ja">環境設定 → 更新を確認</strong>. This checks GitHub only on request. Choose download, then confirm exit and installation. Start again with the original <code>Play.cmd</code>.</p>
-          <p>Your saves, settings, translations and imports stay in place. For monthly fleet replacements, reimport an older Steam installation once via <strong lang="ja">素材一覧</strong>. Reselect your preferred translation if needed.</p>
-          <p>If interrupted, run <code>Update.cmd</code> from a separate ZIP to restore the old files first. If the runtime cannot be reused, run <code>Play.cmd</code> from the new folder.</p>
+          <p>Close the game. Extract Base to a new folder and open <code>Play.exe</code>. Use this method for v0.1.2 and earlier preview builds. To update the old folder instead, run the new <code>Update.cmd</code> and select the old folder containing <code>update.json</code>.</p>
+          <p>From v0.2.0, use <strong lang="ja">環境設定 → 更新を確認</strong> to check GitHub on request. Choose download, confirm exit and installation, then reopen <code>Play.exe</code>. Ordinary updates install only Base and need no Python.</p>
+          <p>Your saves, settings, translations and compatible imports stay in place. If the game needs newer materials it will ask you to reimport. For monthly fleet replacements on older imports, you can reimport once via <strong lang="ja">素材一覧</strong>.</p>
+          <p>If interrupted, run <code>Update.cmd</code> from a separately extracted Base ZIP and select the affected folder to restore the previous files.</p>
         </details>
         <details>
           <summary>Is a translation included?</summary>
@@ -185,14 +185,24 @@ footer { padding:19px 0 28px; border-top:1px solid var(--rule); font-size:14px; 
           <p>Open <strong>環境設定</strong>. Select <strong>現代アレンジ</strong> for the new arrangements or <strong>オリジナル音源</strong> for the original sound.</p>
         </details>
         <details>
+          <summary>Can I supply the import tools offline?</summary>
+          <p>Place the matching <code>*-tools.zip</code> from the same GitHub Release beside <code>Play.exe</code>. Alternatively, extract its contents directly into <code>app\.runtime\</code>, keeping the <code>import-&lt;id&gt;\tools\</code> folder structure. The starter checks the files on import. Removing installed tools leaves your ZIP in place.</p>
+        </details>
+        <details>
+          <summary>How do I export, restore or clear data?</summary>
+          <p>Open <strong lang="ja">環境設定</strong> on the title screen. Saved games and settings have separate checkboxes, both off each time. <strong lang="ja">データ出力</strong> creates a dated folder with a blank translation template by default. Select saved games or settings to include them. Copy your personal translations separately.</p>
+          <p>Use <strong lang="ja">データ取込</strong> to open Steam import or restore selected items from the dated folder. Deselect Steam if you only need saved games or settings. Matching files are backed up before replacement. Other slots stay in place. Only the translation filename is in the game settings.</p>
+          <p>Use <strong lang="ja">データ削除</strong> to recycle selected current and older caches, the unchanged default template, import tools, saved games or settings. Confirm the list first. Steam originals, private drafts and exported folders stay in place. Follow any restart prompt.</p>
+        </details>
+        <details>
           <summary>Where are my saves?</summary>
           <p>Press <kbd>Win</kbd> + <kbd>R</kbd> and paste the path below. Back up this entire folder to keep your saves, settings, imported game data and translations.</p>
           <p><code>%APPDATA%\Godot\app_userdata\Daikoukai2 Starter\</code></p>
         </details>
         <details>
           <summary>The game does not start</summary>
-          <p>Check that you extracted all files and have an internet connection for the first run. If the import fails, select the folder containing <code>Daikoukai2.exe</code> from the Japanese Steam edition.</p>
-          <p>For a fresh download of the tools, close the starter, rename the <code>.runtime</code> folder inside <code>app</code> to <code>.runtime-backup</code> and reopen <code>Play.cmd</code>. Your saves are stored separately.</p>
+          <p>Extract the whole ZIP before starting. For import, select the folder containing <code>Daikoukai2.exe</code> from the Japanese Steam edition.</p>
+          <p>If a tool is missing, start an import to check it. The starter asks before installing or downloading anything. If unexpected files prevent repair, extract Base to a new folder. Previously imported WAV files are supported. New imports use Ogg Vorbis for music and WAV for effects.</p>
         </details>
       </section>
     </aside>
@@ -201,7 +211,7 @@ footer { padding:19px 0 28px; border-top:1px solid var(--rule); font-size:14px; 
     <div>
       <h2>Use a translation</h2>
       <p>After the Japanese import, open <strong>環境設定 → 翻訳ファイル</strong>. Copy your own JSON file there. Under <strong>語言/言語/Language</strong>, choose the language and press <strong>戻る</strong>. For example, <code>zh-TW.json</code> appears as <strong>繁體中文</strong>.</p>
-      <p>On the same Windows account, an update keeps your translation and selection. To move to another PC, import your own game there and copy your JSON into the same translations folder.</p>
+      <p>On the same Windows account, updates keep the translations and selection. A JSON chosen during import is also saved in <code>translations</code>. If a name is taken by different work, the copy gets a suffix. To move to another PC, import your own game there and copy your JSON to the same folder.</p>
       <p><a href="../ai_translation_prompt.md">AI translation prompt</a> · Defaults to Traditional Chinese (Taiwan) and lists the ten opening images to read.</p>
       <p><a href="translation.html#en">Translate a scene</a> · Start with the fictional <code>scene.md</code> or select a few lines from a working copy. You can review a draft offline without installing an AI tool.</p>
     </div>
@@ -215,7 +225,7 @@ footer { padding:19px 0 28px; border-top:1px solid var(--rule); font-size:14px; 
     <div class="frame">
       <span>WINDOWS x64</span>
       <h1>はじめての起動</h1>
-      <p>Steam 日本語版『大航海時代 II』を先にインストールしてください。空き容量は 3 GB が目安です。</p>
+      <p>初回も更新時も <code>*-windows-x64-base.zip</code> を使います。素材を初めて取り込むには Steam 日本語版『大航海時代 II』と一時ファイル用の空き容量約 3 GB が必要です。</p>
     </div>
   </div>
   <div class="frame columns">
@@ -224,20 +234,20 @@ footer { padding:19px 0 28px; border-top:1px solid var(--rule); font-size:14px; 
       <ol>
         <li>
           <h3>ZIP をすべて展開する</h3>
-          <p>エクスプローラーで ZIP を右クリックし、<strong>「すべて展開」</strong>を選びます。Steam のゲーム本体とは別の場所に展開し、<code>Play.cmd</code>、このガイド、<code>app</code> フォルダーを同じ場所に置いてください。</p>
+          <p>エクスプローラーで ZIP を右クリックし、<strong>「すべて展開」</strong>を選びます。Steam のゲーム本体とは別の場所に展開し、<code>Play.exe</code>、このガイド、<code>app</code> フォルダーを同じ場所に置いてください。</p>
         </li>
         <li>
-          <h3><code>Play.cmd</code> をダブルクリックする</h3>
-          <p>初回は約 269 MiB のツールを自動でダウンロードします。ゲーム画面が開くまで、黒いウィンドウを閉じずにお待ちください。</p>
+          <h3><code>Play.exe</code> をダブルクリックする</h3>
+          <p>Base にはエンジンが付属し、対応する素材は自動的に読み込まれます。初回はこの PC にインストール済みの Steam 日本語版を探します。案内の言語は日本語・繁體中文・English から選べます。ゲーム内の言語は別に設定します。</p>
         </li>
         <li>
-          <h3>Steam のゲームフォルダーを選ぶ</h3>
-          <p>Steam のライブラリでゲームを右クリックし、<strong>「管理 → ローカルファイルを閲覧」</strong>を選択します。<code>Daikoukai2.exe</code> があるフォルダーの場所を確認します。</p>
-          <p>取り込み画面に戻り、「原版の日本語を使用」のまま<strong>「ゲームフォルダーを選んで取り込む」</strong>を押します。先ほどのフォルダーを選ぶと、素材の読み込みと音楽の準備が始まります。オープニングまで数分お待ちください。</p>
+          <h3>検出された Steam の場所を確認する</h3>
+          <p>場所を確認し、<strong>「取り込んで始める」</strong>を押します。Steam でインストールした直後は「もう一度検索」を押してください。手動なら Steam の「管理 → ローカルファイルを閲覧」で <code>Daikoukai2.exe</code> の場所を確認し、「フォルダーを選ぶ…」で指定します。</p>
+          <p>取り込みを押すとツールを確認し、専用の Python、NumPy、音声変換ツール（約 27.5 MiB）のダウンロードが必要な場合に許可を求めます。取り込みには数分かかります。完了後、ツールは残すかごみ箱に移せます。素材やセーブは残ります。</p>
         </li>
         <li>
           <h3>主人公を選ぶ</h3>
-          <p>Enter キーでオープニングをスキップできます。<strong>「ゲーム開始」</strong>を選び、主人公を決めます。名前はそのままでも、直接入力して変更しても構いません。次回も <code>Play.cmd</code> で起動できます。</p>
+          <p>Enter キーでオープニングをスキップできます。<strong>「ゲーム開始」</strong>を選び、主人公を決めます。名前はそのままでも、直接入力して変更しても構いません。次回も <code>Play.exe</code> で起動できます。</p>
         </li>
       </ol>
     </section>
@@ -256,10 +266,10 @@ footer { padding:19px 0 28px; border-top:1px solid var(--rule); font-size:14px; 
         <h2>よくある質問</h2>
         <details>
           <summary>更新するには？</summary>
-          <p>ゲームを閉じて公式の新版 ZIP を別の場所に展開します。新版の <code>Update.cmd</code> を開き、旧版の <code>Play.cmd</code> が入ったフォルダーを選んでください。</p>
-          <p>v0.1.2 以降はタイトルの「環境設定 → 更新を確認」からも更新できます。ボタンを押したときだけ GitHub に問い合わせます。ダウンロード後に「終了して更新」を選び、完了後に元の <code>Play.cmd</code> で再起動してください。</p>
-          <p>セーブ、設定、訳稿、取り込んだ素材は残ります。旧版の素材で月末の艦隊補充を有効にするには、「素材一覧」からご自身の Steam 版を一度取り込み直し、必要に応じて翻訳を選び直してください。</p>
-          <p>更新が中断されたら、別の ZIP から展開した <code>Update.cmd</code> を開いて復元してください。ツールを引き継げない場合は新版の <code>Play.cmd</code> で起動できます。</p>
+          <p>ゲームを閉じ、Base ZIP を新しいフォルダーに展開して <code>Play.exe</code> を開きます。v0.1.2 と旧プレビュー版からはこの手順で移行してください。旧フォルダーを更新する場合は新版の <code>Update.cmd</code> を開き、旧版の <code>update.json</code> が入ったフォルダーを選んでください。</p>
+          <p>v0.2.0 以降は「環境設定 → 更新を確認」を押したときだけ GitHub に問い合わせます。ダウンロード後に「終了して更新」を選び、完了後に <code>Play.exe</code> で再起動します。通常の更新には Base だけを使い、Python は不要です。</p>
+          <p>セーブ、設定、訳稿、対応する素材は残ります。再取り込みが必要な場合は起動時にお知らせします。旧版の素材で月末の艦隊補充を有効にするには「素材一覧」からご自身の Steam 版を一度取り込み直してください。</p>
+          <p>更新が中断されたら、別の場所に展開した Base の <code>Update.cmd</code> を開き、更新中のフォルダーを選んで復元してください。</p>
         </details>
         <details>
           <summary>ほかの言語で遊べますか？</summary>
@@ -278,14 +288,24 @@ footer { padding:19px 0 28px; border-top:1px solid var(--rule); font-size:14px; 
           <p><strong>「環境設定」</strong>で「現代アレンジ」か「オリジナル音源」を選んでください。</p>
         </details>
         <details>
+          <summary>オフラインでツールを導入するには？</summary>
+          <p>同じ GitHub Release の <code>*-tools.zip</code> を展開せずに <code>Play.exe</code> の横に置きます。手動で展開する場合は <code>app\.runtime\</code> を展開先に指定し、<code>import-&lt;id&gt;\tools\</code> の階層を維持します。取り込み時に内容を確認します。ツールを削除しても ZIP は残ります。</p>
+        </details>
+        <details>
+          <summary>データの出力・復元・削除は？</summary>
+          <p>タイトルの<strong>「環境設定」</strong>で操作します。セーブと環境設定は個別に選択でき、毎回どちらも未選択です。「データ出力」は初期状態で空の翻訳ひな形を日付入りのフォルダーに書き出します。セーブや環境設定も選べます。個人翻訳は別に保管してください。</p>
+          <p>「データ取込」で Steam の素材を取り込むか、日付入りのフォルダーから選択項目を復元できます。復元だけなら素材のチェックを外してください。同名のファイルは上書き前にバックアップし、ほかのスロットは残します。設定には翻訳のファイル名だけが入ります。</p>
+          <p>「データ削除」では現在と旧版の素材、未編集の標準ひな形、ツール、セーブ、設定から選び、内容を確認してごみ箱に移します。Steam 原本、個人翻訳、別に出力したフォルダーは残ります。終了を求められたらゲームを開き直してください。</p>
+        </details>
+        <details>
           <summary>セーブデータの保存先は？</summary>
           <p><kbd>Win</kbd> + <kbd>R</kbd> を押し、下のパスを貼り付けます。このフォルダーごとバックアップすると、セーブデータ、設定、取り込んだ素材、翻訳をまとめて保存できます。</p>
           <p><code>%APPDATA%\Godot\app_userdata\Daikoukai2 Starter\</code></p>
         </details>
         <details>
           <summary>ゲームが起動しないときは？</summary>
-          <p>ZIP をすべて展開したか、初回のダウンロード中にネットに接続していたかを確認してください。取り込みに失敗した場合は、Steam 日本語版の <code>Daikoukai2.exe</code> があるフォルダーを選び直します。</p>
-          <p>ツールを再取得するには、ゲームを閉じてから <code>app</code> 内の <code>.runtime</code> を <code>.runtime-backup</code> に改名し、<code>Play.cmd</code> を再度実行してください。セーブデータは別の場所にあります。</p>
+          <p>ZIP をすべて展開してください。取り込み時は Steam 日本語版の <code>Daikoukai2.exe</code> があるフォルダーを選びます。</p>
+          <p>ツールが足りない場合は取り込み時に確認し、導入前にお知らせします。余分なファイルなどで復旧できないときは Base を新しいフォルダーに展開してください。従来の WAV はそのまま利用でき、新規の音楽は Ogg Vorbis、効果音は WAV です。</p>
         </details>
       </section>
     </aside>
@@ -294,7 +314,7 @@ footer { padding:19px 0 28px; border-top:1px solid var(--rule); font-size:14px; 
     <div>
       <h2>翻訳を使う</h2>
       <p>日本語で取り込んだあと、<strong>「環境設定 → 翻訳ファイル」</strong>で開いたフォルダーにお手元の JSON をコピーします。<strong>「語言/言語/Language」</strong>から選び、「戻る」を押します。<code>zh-TW.json</code> は「繁體中文」と表示されます。</p>
-      <p>同じ Windows ユーザーで更新すれば、訳稿と設定を引き継げます。別の PC では先にご自身のゲームを取り込み、同じ手順で訳稿をコピーしてください。</p>
+      <p>同じ Windows ユーザーで更新すれば、訳稿と設定を引き継げます。取り込み時に選んだ JSON は <code>translations</code> にも保存されます。同じ名前の別の訳稿があるときは末尾に識別子を付けて保存します。別の PC ではご自身のゲームを取り込んでから訳稿をコピーしてください。</p>
       <p><a href="../ai_translation_prompt.md">AI 翻訳用の指示書</a>　台湾の繁体字を既定とし、画像から読み取るカード 10 枚を一覧にしています。</p>
       <p><a href="translation.html#ja">場面ごとに翻訳</a>　架空の物語 <code>scene.md</code> で練習したり、作業用 JSON から必要な台詞だけを選んだりできます。オフラインでの確認には AI ツールは不要です。</p>
     </div>
@@ -308,7 +328,7 @@ footer { padding:19px 0 28px; border-top:1px solid var(--rule); font-size:14px; 
     <div class="frame">
       <span>WINDOWS x64</span>
       <h1>第一次啟動</h1>
-      <p>請先安裝 Steam 日文版《大航海時代 II》，並預留約 3 GB 的磁碟空間。</p>
+      <p>初次安裝與升級都下載 <code>*-windows-x64-base.zip</code>。第一次匯入需要自備 Steam 日文版《大航海時代 II》，建議預留約 3 GB 暫存空間。</p>
     </div>
   </div>
   <div class="frame columns">
@@ -317,20 +337,20 @@ footer { padding:19px 0 28px; border-top:1px solid var(--rule); font-size:14px; 
       <ol>
         <li>
           <h3>完整解壓縮</h3>
-          <p>在檔案總管對 ZIP 按右鍵，選<strong>「解壓縮全部」</strong>。請解壓縮到 Steam 遊戲資料夾以外的位置，讓 <code>Play.cmd</code>、這份說明和 <code>app</code> 資料夾放在一起。</p>
+          <p>在檔案總管對 ZIP 按右鍵，選<strong>「解壓縮全部」</strong>。請解壓縮到 Steam 遊戲資料夾以外的位置，讓 <code>Play.exe</code>、這份說明和 <code>app</code> 資料夾放在一起。</p>
         </li>
         <li>
-          <h3>雙擊 <code>Play.cmd</code></h3>
-          <p>第一次啟動會自動下載約 269 MiB 的工具，可能要等幾分鐘。請先讓黑色視窗保持開啟，完成後遊戲視窗會自動出現。</p>
+          <h3>雙擊 <code>Play.exe</code></h3>
+          <p>Base 已包含遊戲引擎，有相容的素材時會直接載入。首次匯入會自動尋找這台電腦已安裝的 Steam 日文版。上方可選「繁體中文」、「日本語」或「English」，遊戲內的語言另行設定。</p>
         </li>
         <li>
-          <h3>選擇 Steam 遊戲資料夾</h3>
-          <p>在 Steam 收藏庫對遊戲按右鍵，選<strong>「管理 → 瀏覽本機檔案」</strong>。記下這個資料夾的位置，裡面應該有 <code>Daikoukai2.exe</code>。</p>
-          <p>回到匯入畫面，保留「原版の日本語を使用」，按<strong lang="ja">「ゲームフォルダーを選んで取り込む」</strong>，選擇剛才的資料夾。程式會讀取素材並製作配樂，等幾分鐘就會看到片頭。</p>
+          <h3>確認找到的 Steam 安裝位置</h3>
+          <p>位置正確就按<strong>「匯入並開始遊戲」</strong>。若剛在 Steam 安裝完成，可按「重新偵測」。也可以在 Steam 收藏庫對遊戲按右鍵，選「管理 → 瀏覽本機檔案」，再用「自行選擇資料夾…」指定有 <code>Daikoukai2.exe</code> 的那一層資料夾。</p>
+          <p>按下匯入後才檢查工具。若需從 GitHub 下載專用的 Python、NumPy 和音訊工具（約 27.5 MiB），會先詢問你。匯入約需幾分鐘。完成後，預設保留工具，也可將工具移到資源回收筒。遊戲素材、存檔和譯稿都會保留。</p>
         </li>
         <li>
           <h3>選主角，取名字</h3>
-          <p>按 Enter 可跳過片頭。選<strong lang="ja">「ゲーム開始」</strong>，挑選主角，直接輸入名字或保留原名。以後雙擊 <code>Play.cmd</code> 就能繼續玩。</p>
+          <p>按 Enter 可跳過片頭。選<strong lang="ja">「ゲーム開始」</strong>，挑選主角，直接輸入名字或保留原名。以後雙擊 <code>Play.exe</code> 就能繼續玩。</p>
         </li>
       </ol>
     </section>
@@ -349,10 +369,10 @@ footer { padding:19px 0 28px; border-top:1px solid var(--rule); font-size:14px; 
         <h2>常見問題</h2>
         <details>
           <summary>如何更新舊版？</summary>
-          <p>關閉遊戲，把官方新版 Windows ZIP 完整解壓縮到另一個資料夾。雙擊新版的 <code>Update.cmd</code>，選取舊版裡有 <code>Play.cmd</code> 的那一層。</p>
-          <p>從 v0.1.2 起，也能在標題畫面按<strong>「環境設定 → 檢查更新」</strong>（日文「更新を確認」）。按下才會向 GitHub 查詢。選擇下載，驗證完成後按「結束並更新」。完成後用原路徑的 <code>Play.cmd</code> 重開。</p>
-          <p>存檔、設定、譯稿和素材都會保留。舊快取若要啟用月底艦隊補船，請從「素材一覧 → Steam 素材・個人翻訳の取り込み」重新匯入一次自備 Steam 日文版，必要時重新選擇譯稿。</p>
-          <p>若更新中斷，請從另一份解壓縮的新版執行 <code>Update.cmd</code>，先還原舊檔。若無法沿用原本的環境，直接執行新資料夾的 <code>Play.cmd</code>。</p>
+          <p>關閉遊戲，將 Base 完整解壓縮到新資料夾，雙擊 <code>Play.exe</code>。從 v0.1.2 或舊試玩版升級時，請用這個方式。想更新原資料夾，請執行新版的 <code>Update.cmd</code>，選取舊版裡有 <code>update.json</code> 的那一層。</p>
+          <p>從 v0.2.0 起，在標題畫面按<strong>「環境設定 → 檢查更新」</strong>（日文「更新を確認」）才會查詢 GitHub。選擇下載，驗證完成後按「結束並更新」。完成後用原路徑的 <code>Play.exe</code> 重開。一般更新只下載 Base，不需要 Python。</p>
+          <p>存檔、設定、譯稿和相容的素材都會保留。若新版需要重建素材，啟動時會說明。舊快取若要啟用月底艦隊補船，可從「素材一覧 → Steam 素材・個人翻訳の取り込み」重新匯入一次自備的 Steam 日文版。</p>
+          <p>若更新中斷，請從另一份完整解壓縮的 Base 執行 <code>Update.cmd</code>，選取剛才更新的資料夾，先還原舊檔。</p>
         </details>
         <details>
           <summary>有附中文版嗎？</summary>
@@ -371,14 +391,24 @@ footer { padding:19px 0 28px; border-top:1px solid var(--rule); font-size:14px; 
           <p>開啟<strong>「環境設定」</strong>，選「現代アレンジ」聽新配器，選「オリジナル音源」聽原音。</p>
         </details>
         <details>
+          <summary>可以自己下載工具，離線安裝嗎？</summary>
+          <p>從同一版 GitHub Release 下載 <code>*-tools.zip</code>，直接放在 <code>Play.exe</code> 旁即可。想自行解壓縮，可將目的地指定為 <code>app\.runtime\</code>，保留 ZIP 內的 <code>import-&lt;識別碼&gt;\tools\</code> 層級。開始匯入時會檢查工具。清除工具會保留你下載的 ZIP。</p>
+        </details>
+        <details>
+          <summary>如何匯出、還原或清除資料？</summary>
+          <p>在標題畫面開啟<strong>「環境設定」</strong>。遊戲存檔和環境設定可分別勾選，每次開啟時都不勾選。「匯出資料」預設將空白翻譯範本放進有日期的新資料夾，也可勾選存檔或設定。私人譯稿請另外備份。</p>
+          <p>「匯入資料」可從 Steam 匯入素材，也可選擇有日期的備份資料夾來還原存檔和設定。只想還原時，取消勾選 Steam 素材。覆蓋前會先備份同名檔案，其他存檔欄位不受影響。環境設定只記錄譯稿檔名。</p>
+          <p>「清除資料」可選目前及舊版素材、未改過的標準範本、工具、遊戲存檔和環境設定。確認清單後才會移到資源回收筒。Steam 原檔、私人譯稿和另存的備份都會保留。若畫面提示要結束遊戲，請重新啟動。</p>
+        </details>
+        <details>
           <summary>存檔放在哪裡？</summary>
           <p>按 <kbd>Win</kbd> + <kbd>R</kbd>，貼上下方路徑並按 Enter。備份整個資料夾，就能保留存檔、設定、匯入的素材和自製翻譯。</p>
           <p><code>%APPDATA%\Godot\app_userdata\Daikoukai2 Starter\</code></p>
         </details>
         <details>
           <summary>打不開遊戲怎麼辦？</summary>
-          <p>請先確認已完整解壓縮，且第一次啟動時可以上網。若匯入失敗，請確認選到的是 Steam 日文版中有 <code>Daikoukai2.exe</code> 的那一層資料夾。</p>
-          <p>需要重新下載工具時，請先關閉遊戲，將 <code>app</code> 裡的 <code>.runtime</code> 改名為 <code>.runtime-backup</code>，再雙擊 <code>Play.cmd</code>。存檔保存在另一個位置。</p>
+          <p>請先確認已完整解壓縮。匯入時請選取 Steam 日文版中有 <code>Daikoukai2.exe</code> 的那一層資料夾。</p>
+          <p>工具缺檔時可再次匯入，檢查後會先詢問是否安裝。若因有其他檔案而無法修復，可將 Base 解壓縮到新資料夾。已匯入的 WAV 仍可使用，新匯入的音樂為 Ogg Vorbis，音效為 WAV。</p>
         </details>
       </section>
     </aside>
@@ -387,7 +417,7 @@ footer { padding:19px 0 28px; border-top:1px solid var(--rule); font-size:14px; 
     <div>
       <h2>套用自己的翻譯</h2>
       <p>用日文匯入後，開啟<strong>「環境設定 → 翻訳ファイル」</strong>，把自己的 JSON 複製到跳出的資料夾。展開<strong>「語言/言語/Language」</strong>，選好語言後按「戻る」。例如 <code>zh-TW.json</code> 會顯示為「繁體中文」。</p>
-      <p>同一台電腦、同一個 Windows 帳號更新時會保留譯稿和設定。換電腦時，先在新電腦匯入自備的遊戲，再照上面步驟複製譯稿。</p>
+      <p>同一台電腦、同一個 Windows 帳號更新時會保留譯稿和設定。匯入時選取的 JSON 也會存一份在 <code>translations</code>，同名但內容不同時會自動另存。換電腦時，先匯入自備的遊戲，再複製譯稿。</p>
       <p><a href="../ai_translation_prompt.md">AI 翻譯指引</a>　預設使用繁體中文（台灣），內含翻譯方式、校對步驟和十張英文圖卡對照表。</p>
       <p><a href="translation.html#zh-TW">分場翻譯</a>　可用虛構故事《第二盞燈》<code>scene.md</code> 練習，或從自己的工作稿挑選幾筆台詞。離線校對不需要安裝 AI 工具。</p>
     </div>

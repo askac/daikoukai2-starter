@@ -6,7 +6,8 @@ const PANEL := Vector2(312, 144)
 const UPPER := Vector2(8, 8)
 const LOWER := Vector2(64, 168)
 const INSET := Vector2(16, 16)
-const FACE := Vector2(64, 80)
+const Parts := preload("res://src/portrait_parts.gd")
+const FACE := Vector2(Parts.SIZE)
 const FRAME := preload("res://src/ui/brass_frame.tres")
 const Opening := preload("res://src/opening.gd")
 const ART_DIRECTORY := "res://art/rooms/"
@@ -20,6 +21,7 @@ const LISTENING := Color(0.70, 0.69, 0.67)
 
 var ships: Texture2D
 var portraits: Texture2D
+var parts: Parts
 var ids: Array
 var art_ready := false
 var rooms := {}
@@ -85,6 +87,30 @@ func prepare(opening, texture: Callable, at_sea := false) -> void:
 			push_error("Missing dialogue facility artwork.")
 			return
 	art_ready = true
+
+
+func fixed_portrait(id: int) -> Texture2D:
+	var index := ids.find(id)
+	if index < 0 or not portraits:
+		return null
+	var face := AtlasTexture.new()
+	face.atlas = portraits
+	face.region = Rect2(Vector2(index * FACE.x, 0), FACE)
+	return face
+
+
+func composite_portrait(bank: int, code: int) -> Texture2D:
+	if not parts:
+		parts = Parts.new()
+	return parts.compose(bank, code)
+
+
+# MAIN 0xC06F tests the high two bits before interpreting the portrait word.
+func person_portrait(person: Dictionary) -> Texture2D:
+	var code := int(person.portrait) | (int(person.service_flags) << 8)
+	if code & Parts.COMPOSITE:
+		return composite_portrait(int(person.flags) & 15, code)
+	return fixed_portrait(code)
 
 
 func begin_conversation(session, opening: Opening) -> void:
@@ -222,7 +248,9 @@ func _position_reading_area() -> void:
 			left_slot = slots.front()
 	# GRAPH contains the attendant as part of the room, outside the KAO sheet.
 	var attendant: bool = layout.active == 0 and not layout.faces.has(0)
-	if slots.is_empty() or attendant or (left_slot < 0 and layout.get("facility_open", false)):
+	if layout.has("speaker"):
+		room_portrait = layout.speaker
+	elif slots.is_empty() or attendant or (left_slot < 0 and layout.get("facility_open", false)):
 		room_portrait = rooms.get(facility)
 		if room_portrait and left_slot >= 0:
 			if right_slot < 0:
@@ -301,7 +329,9 @@ func _caption(slot: int, text: String) -> TextParagraph:
 
 func room_portrait_rect() -> Rect2:
 	var picture := Rect2(reading_area.position + INSET, room_portrait.get_size())
-	if services:
+	if layout.has("speaker"):
+		picture.position.y = floorf(reading_area.get_center().y - picture.size.y / 2)
+	elif services:
 		picture.position.y = reading_area.end.y - INSET.y - picture.size.y
 	return picture
 

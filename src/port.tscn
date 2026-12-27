@@ -80,9 +80,9 @@ mouse_filter = 2
 
 [node name="Year" type="Label" parent="Bar/Calendar"]
 offset_left = 66.0
-offset_top = 3.0
+offset_top = 1.0
 offset_right = 146.0
-offset_bottom = 20.0
+offset_bottom = 18.0
 mouse_filter = 2
 vertical_alignment = 1
 horizontal_alignment = 0
@@ -94,23 +94,23 @@ text = ""
 
 [node name="Date" type="Label" parent="Bar/Calendar"]
 offset_left = 65.0
-offset_top = 17.0
+offset_top = 18.0
 offset_right = 146.0
-offset_bottom = 43.0
+offset_bottom = 46.0
 mouse_filter = 2
 vertical_alignment = 1
 horizontal_alignment = 0
 clip_text = true
 theme_override_fonts/font = SubResource("Font")
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(0.99, 0.94, 0.80, 1)
 text = ""
 
 [node name="Time" type="Label" parent="Bar/Calendar"]
 offset_left = 67.0
-offset_top = 43.0
+offset_top = 46.0
 offset_right = 146.0
-offset_bottom = 62.0
+offset_bottom = 64.0
 mouse_filter = 2
 vertical_alignment = 1
 horizontal_alignment = 0
@@ -126,7 +126,7 @@ anchor_right = 1.0
 offset_left = -144.0
 offset_top = 8.0
 offset_right = -8.0
-offset_bottom = 150.0
+offset_bottom = 163.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("brass")
 
@@ -134,15 +134,15 @@ theme_override_styles/panel = ExtResource("brass")
 offset_left = 4.0
 offset_top = 4.0
 offset_right = 132.0
-offset_bottom = 53.0
+offset_bottom = 49.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("Navy")
 
 [node name="Region" type="Label" parent="Bar/Harbor/Heading"]
 offset_left = 9.0
-offset_top = 2.0
+offset_top = 0.0
 offset_right = 121.0
-offset_bottom = 19.0
+offset_bottom = 17.0
 mouse_filter = 2
 vertical_alignment = 1
 horizontal_alignment = 0
@@ -151,12 +151,14 @@ theme_override_fonts/font = SubResource("Font")
 theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.87, 0.72, 0.49, 1)
 text = ""
+metadata/format = "%s地方"
+metadata/supply = "補給港"
 
 [node name="Title" type="Label" parent="Bar/Harbor/Heading"]
 offset_left = 8.0
 offset_top = 17.0
 offset_right = 121.0
-offset_bottom = 47.0
+offset_bottom = 45.0
 mouse_filter = 2
 vertical_alignment = 1
 horizontal_alignment = 0
@@ -165,90 +167,110 @@ theme_override_fonts/font = SubResource("Font")
 theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(0.99, 0.94, 0.80, 1)
 text = ""
+metadata/format = "%s港"
 
-[node name="Market" type="Control" parent="Bar/Harbor"]
+[node name="Market" type="GridContainer" parent="Bar/Harbor"]
 offset_left = 10.0
-offset_top = 58.0
+offset_top = 52.0
 offset_right = 126.0
-offset_bottom = 134.0
+offset_bottom = 147.0
+columns = 2
+theme_override_constants/h_separation = 2
+theme_override_constants/v_separation = 1
 mouse_filter = 2
 
 [node name="CommerceLabel" type="Label" parent="Bar/Harbor/Market"]
-offset_right = 67.0
-offset_bottom = 23.0
 mouse_filter = 2
 vertical_alignment = 1
 horizontal_alignment = 0
-clip_text = true
 theme_override_fonts/font = SubResource("Font")
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.27, 0.21, 0.15, 1)
 text = "商業価値"
 
 [node name="Commerce" type="Label" parent="Bar/Harbor/Market"]
-offset_left = 66.0
-offset_right = 116.0
-offset_bottom = 23.0
 mouse_filter = 2
 vertical_alignment = 1
 horizontal_alignment = 2
-clip_text = true
+size_flags_horizontal = 3
 theme_override_fonts/font = SubResource("Font")
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.11, 0.10, 0.085, 1)
+text = ""
+
+[node name="TradeInvestmentLabel" type="Label" parent="Bar/Harbor/Market"]
+mouse_filter = 2
+vertical_alignment = 1
+horizontal_alignment = 0
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.27, 0.21, 0.15, 1)
+text = "商業投資額"
+
+[node name="Investment" type="Label" parent="Bar/Harbor/Market"]
+mouse_filter = 2
+vertical_alignment = 1
+horizontal_alignment = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.11, 0.10, 0.085, 1)
 text = ""
 
 [node name="IndustryLabel" type="Label" parent="Bar/Harbor/Market"]
-offset_top = 25.0
-offset_right = 67.0
-offset_bottom = 48.0
 mouse_filter = 2
 vertical_alignment = 1
 horizontal_alignment = 0
-clip_text = true
 theme_override_fonts/font = SubResource("Font")
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.27, 0.21, 0.15, 1)
 text = "工業価値"
 
 [node name="Industry" type="Label" parent="Bar/Harbor/Market"]
-offset_left = 66.0
-offset_top = 25.0
-offset_right = 116.0
-offset_bottom = 48.0
 mouse_filter = 2
 vertical_alignment = 1
 horizontal_alignment = 2
-clip_text = true
+size_flags_horizontal = 3
 theme_override_fonts/font = SubResource("Font")
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.11, 0.10, 0.085, 1)
 text = ""
 
-[node name="InvestmentLabel" type="Label" parent="Bar/Harbor/Market"]
-offset_top = 50.0
-offset_right = 67.0
-offset_bottom = 73.0
+[node name="IndustrialInvestmentLabel" type="Label" parent="Bar/Harbor/Market"]
 mouse_filter = 2
 vertical_alignment = 1
 horizontal_alignment = 0
-clip_text = true
 theme_override_fonts/font = SubResource("Font")
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.27, 0.21, 0.15, 1)
-text = "商業投資"
+text = "工業投資額"
 
-[node name="Investment" type="Label" parent="Bar/Harbor/Market"]
-offset_left = 66.0
-offset_top = 50.0
-offset_right = 116.0
-offset_bottom = 73.0
+[node name="IndustrialInvestment" type="Label" parent="Bar/Harbor/Market"]
 mouse_filter = 2
 vertical_alignment = 1
 horizontal_alignment = 2
-clip_text = true
+size_flags_horizontal = 3
 theme_override_fonts/font = SubResource("Font")
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.11, 0.10, 0.085, 1)
+text = ""
+
+[node name="AveragePriceLabel" type="Label" parent="Bar/Harbor/Market"]
+mouse_filter = 2
+vertical_alignment = 1
+horizontal_alignment = 0
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.27, 0.21, 0.15, 1)
+text = "平均物価"
+
+[node name="AveragePrice" type="Label" parent="Bar/Harbor/Market"]
+mouse_filter = 2
+vertical_alignment = 1
+horizontal_alignment = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.11, 0.10, 0.085, 1)
 text = ""
 
@@ -256,7 +278,7 @@ text = ""
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 8.0
-offset_top = -69.0
+offset_top = -142.0
 offset_right = 145.0
 offset_bottom = -8.0
 mouse_filter = 2
@@ -277,11 +299,55 @@ theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(0.11, 0.10, 0.085, 1)
 text = ""
 
-[node name="CashLabel" type="Label" parent="Bar/Captain"]
+[node name="FameLabel" type="Label" parent="Bar/Captain"]
 offset_left = 11.0
-offset_top = 29.0
 offset_right = 53.0
+offset_top = 29.0
+offset_bottom = 52.0
+mouse_filter = 2
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.27, 0.21, 0.15, 1)
+text = "名声"
+
+[node name="Fame" type="Label" parent="Bar/Captain"]
+offset_left = 49.0
+anchor_right = 1.0
+offset_right = -11.0
+offset_top = 29.0
 offset_bottom = 53.0
+mouse_filter = 2
+vertical_alignment = 1
+horizontal_alignment = 2
+clip_text = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.11, 0.10, 0.085, 1)
+text = ""
+
+[node name="FundsLabel" type="Label" parent="Bar/Captain"]
+offset_left = 11.0
+anchor_right = 1.0
+offset_right = -11.0
+offset_top = 54.0
+offset_bottom = 76.0
+mouse_filter = 2
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.27, 0.21, 0.15, 1)
+text = "所持金　…"
+
+[node name="CashLabel" type="Label" parent="Bar/Captain"]
+offset_left = 16.0
+offset_right = 53.0
+offset_top = 77.0
+offset_bottom = 101.0
 mouse_filter = 2
 vertical_alignment = 1
 horizontal_alignment = 0
@@ -293,9 +359,39 @@ text = "金貨"
 
 [node name="Cash" type="Label" parent="Bar/Captain"]
 offset_left = 49.0
-offset_top = 29.0
-offset_right = 126.0
-offset_bottom = 53.0
+anchor_right = 1.0
+offset_right = -11.0
+offset_top = 77.0
+offset_bottom = 101.0
+mouse_filter = 2
+vertical_alignment = 1
+horizontal_alignment = 2
+clip_text = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.11, 0.10, 0.085, 1)
+text = ""
+
+[node name="IngotsLabel" type="Label" parent="Bar/Captain"]
+offset_left = 16.0
+offset_right = 53.0
+offset_top = 102.0
+offset_bottom = 126.0
+mouse_filter = 2
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+theme_override_fonts/font = SubResource("Font")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.27, 0.21, 0.15, 1)
+text = "金塊"
+
+[node name="Ingots" type="Label" parent="Bar/Captain"]
+offset_left = 49.0
+anchor_right = 1.0
+offset_right = -11.0
+offset_top = 102.0
+offset_bottom = 126.0
 mouse_filter = 2
 vertical_alignment = 1
 horizontal_alignment = 2
@@ -321,6 +417,7 @@ offset_right = -8.0
 offset_bottom = -8.0
 theme_override_fonts/font = SubResource("Font")
 theme_override_font_sizes/font_size = 14
+grow_horizontal = 0
 alignment = 2
 text = "港内コマンド"
 
@@ -365,9 +462,10 @@ size_flags_horizontal = 8
 size_flags_vertical = 8
 layout_mode = 2
 
-[node name="Actions" type="VBoxContainer" parent="Menu/Panel"]
+[node name="Actions" type="GridContainer" parent="Menu/Panel"]
 theme = ExtResource("buttons")
-theme_override_constants/separation = 3
+theme_override_constants/h_separation = 3
+theme_override_constants/v_separation = 3
 layout_mode = 2
 
 [node name="Books" type="HBoxContainer" parent="Menu/Panel/Actions"]
@@ -875,22 +973,11 @@ metadata/format = "水夫 %d／%d 人\nあと %d 人雇えます。一人につ�
 metadata/dismiss = "水夫 %d／%d 人\n%d 人まで解雇できます。"
 metadata/profile = "航海術 %d　知識 %d　直感 %d\n航海レベル %d　戦闘レベル %d"
 
-[node name="Interview" type="HBoxContainer" parent="Dialogue/RecruitPanel/Rows"]
+[node name="Interview" type="Control" parent="Dialogue/RecruitPanel/Rows"]
 visible = false
-anchor_left = 0.43
-anchor_right = 1
-offset_left = 12
-offset_top = 204
-offset_bottom = 244
 
-[node name="Drink" type="Button" parent="Dialogue/RecruitPanel/Rows/Interview"]
-theme_override_fonts/font = SubResource("Font")
-size_flags_horizontal = 3
+[node name="Drink" type="Node" parent="Dialogue/RecruitPanel/Rows/Interview"]
 metadata/price = "%s　金貨 %d 枚"
-
-[node name="Information" type="Button" parent="Dialogue/RecruitPanel/Rows/Interview"]
-theme_override_fonts/font = SubResource("Font")
-size_flags_horizontal = 3
 
 [node name="AmountLabel" type="Label" parent="Dialogue/RecruitPanel/Rows"]
 theme_override_fonts/font = SubResource("Font")

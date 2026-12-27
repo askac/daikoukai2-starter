@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Parts := preload("res://src/portrait_parts.gd")
 const RandomSource := preload("res://src/game_random.gd")
 enum Game { BLACKJACK, DICE }
 enum Phase { INVITATION, BET, RAISE, CARDS, ROLL, RESULT }
@@ -33,6 +34,7 @@ var held: Array
 var rolls: int
 var first: int
 var speaker: int
+var opponents: Array[Vector2i] = []
 
 
 func _init(pending: Dictionary, selection: Game) -> void:
@@ -40,10 +42,11 @@ func _init(pending: Dictionary, selection: Game) -> void:
 	game = selection
 	starting_cash = story.gold
 	speech = 979 if game == Game.BLACKJACK else 1001
-	# MAIN 0x32E93 and 0x3318F draw a portrait for each opponent.
+	# MAIN 0x32E93 and 0x3318F draw a face code, then 0xBFFA draws its bank.
 	if starting_cash >= MINIMUM:
 		for i in 1 if game == Game.BLACKJACK else PLAYER:
-			_draw(0x3fff)
+			var code := _draw(Parts.VARIANTS) | Parts.COMPOSITE
+			opponents.append(Vector2i(_draw(Parts.BANKS), code))
 
 
 func _draw(bound: int) -> int:
@@ -325,5 +328,5 @@ func settle() -> void:
 			speech = 1000
 			if first not in result:
 				first = PLAYER if first == 1 else 1
-	_draw(PLAYER) # 0x34290 chooses the speaker before the next hand.
+	speaker = _draw(PLAYER) # 0x34290 chooses the speaker before the next hand.
 	phase = Phase.RESULT

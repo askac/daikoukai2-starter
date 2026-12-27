@@ -14,10 +14,12 @@ import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 import import_steam
+import import_combat
 from fleet_routes import NODE, NO_EDGE, route_graph
 from import_main_rules import extract
+from import_port import PALETTE_BASE, PALETTE_BYTES, PHASES, extract_palette, png_chunk
 from import_title import CARDS
-from import_world import extract_entry, fleet_replacements
+from import_world import SAND, extract_entry, fleet_replacements, sailing_terrain
 from import_scenarios import BANKS
 from steam_resources import GAME, ROOT_FILES, pe_resources, read_game, sectors, unpack_resource
 from steam_text import LinkedText, Text, TOKENS, checked_edit, personal_edits
@@ -82,6 +84,30 @@ class SteamTextTests(unittest.TestCase):
                 else:
                     with self.assertRaisesRegex(ValueError, 'choice list'):
                         text.check_choices(bank, program)
+
+    def test_retained_translation_is_exact_and_never_replaces_existing_work(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / 'translations'
+            source = Path(tmp) / 'zh-TW.json'
+            raw = '{"sample":{"ja":"Example","text":"Test"}}'.encode('utf-8-sig')
+            source.write_bytes(raw)
+            name = import_steam.keep_draft(folder, source, raw)
+            self.assertEqual(name, source.name)
+            self.assertEqual((folder / name).read_bytes(), source.read_bytes())
+            self.assertEqual(import_steam.keep_draft(folder, folder / name, raw), name)
+            newer = raw.replace(b'Test', b'New')
+            second = import_steam.keep_draft(folder, source, newer)
+            self.assertTrue(second.startswith('zh-TW-'))
+            self.assertEqual(import_steam.keep_draft(folder, source, newer), second)
+            self.assertEqual((folder / name).read_bytes(), raw)
+            self.assertEqual((folder / second).read_bytes(), newer)
+            (folder / second).write_bytes(b'Private work')
+            with self.assertRaises(FileExistsError):
+                import_steam.keep_draft(folder, source, newer)
+            self.assertEqual((folder / second).read_bytes(), b'Private work')
+            reserved = folder / import_steam.TEMPLATE
+            self.assertNotEqual(import_steam.keep_draft(folder, reserved, raw), reserved.name)
+            self.assertFalse(reserved.exists())
 
     def test_private_edit_file(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -181,6 +207,15 @@ class SteamImportTests(unittest.TestCase):
                 import_steam.prepare(root, output, renderer=Path(__file__), soundfont=Path(__file__))
             self.assertFalse(output.exists())
 
+    def test_sea_palette_boundaries(self):
+        start = PALETTE_BASE + len(PHASES) * PALETTE_BYTES
+        for bad in (bytes(start + PALETTE_BYTES - 1), bytes(start + PALETTE_BYTES - 1) + b'\x10'):
+            with self.assertRaises(ValueError):
+                extract_palette(bad, len(PHASES))
+        colors = bytes(PALETTE_BYTES)
+        with self.assertRaises(ValueError):
+            sailing_terrain([b'\0'], {'day': colors}, b'\x11' + colors[1:])
+
     def test_wrong_or_truncated_source(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -204,12 +239,29 @@ class SteamImportTests(unittest.TestCase):
                     mock.patch.object(import_steam, 'build', side_effect=ValueError('Interrupted')):
                 with self.assertRaisesRegex(ValueError, 'Interrupted'):
                     import_steam.prepare(root, dest)
+                with self.assertRaisesRegex(ValueError, 'Interrupted'):
+                    import_steam.prepare(root, dest, translation=Path(__file__).parents[1] / 'docs/language-placeholder.json',
+                                         translations=root / 'translations')
             self.assertEqual(list(root.iterdir()), [])
             dest.mkdir()
             (dest / 'keep.txt').write_bytes(b'keep')
             with self.assertRaises(FileExistsError):
                 import_steam.prepare(root, dest)
             self.assertEqual((dest / 'keep.txt').read_bytes(), b'keep')
+
+    def test_portrait_part_banks(self):
+        header = b'LS11' + bytes(12) + bytes(range(256))
+        directory = struct.pack('>4I', 1, 1, len(header) + 16, 0)
+        tail = bytes([0x80, 0x40, 0x20]) + bytes(import_combat.FACE_BANKS * import_combat.FACE_BANK_BYTES - 3)
+        source = header + directory + b'x' + tail
+        palette = bytes(range(48))
+        parts = import_combat.portrait_parts(source, palette)
+        self.assertEqual(parts[:24], palette[:24])
+        self.assertEqual(parts[24:32], bytes([1, 2, 4, 0, 0, 0, 0, 0]))
+        self.assertEqual(len(parts) - 24, len(tail) * 8 // import_combat.FACE_PLANES)
+        for data, colors in [(source[:-1], palette), (source + b'x', palette), (source, palette[:23])]:
+            with self.assertRaises(ValueError):
+                import_combat.portrait_parts(data, colors)
 
     def test_invalid_resource_or_disk_headers(self):
         for payload in (b'', bytes(13), struct.pack('<IIIB', 1, 1, 0, 0),
@@ -233,6 +285,9 @@ class SteamImportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / 'native'
             result = import_steam.prepare(folder, output)
+            self.assertEqual(result['schema'], import_steam.FORMAT['schema'])
+            self.assertEqual(result['revision'], import_steam.FORMAT['revision'])
+            self.assertNotIn('translation_file', result)
             self.assertEqual(result['translated'], 0)
             self.assertEqual(result['ports'], 100)
             self.assertEqual(path.read_bytes(), raw)
@@ -250,6 +305,9 @@ class SteamImportTests(unittest.TestCase):
                 def doc(name):
                     return json.loads(archive.read(import_steam.PREFIX + name + '.json'))
 
+                parts = archive.read(import_steam.PREFIX + 'combat/portrait-parts.bin')
+                self.assertEqual(len(parts), 24 + import_combat.FACE_BANKS * import_combat.FACE_BANK_BYTES * 8 // 3)
+                self.assertLess(max(parts[24:]), 8)
                 index = doc('language')
                 self.assertEqual({key for rows in index['files'].values() for _, keys in rows for key in keys},
                                  set(template))
@@ -271,6 +329,16 @@ class SteamImportTests(unittest.TestCase):
                     self.assertEqual(len(ids), doc('scenarios/programs/' + bank)['message_count'])
                     self.assertEqual(ids['0'][0], template[bank + '.MES/0/0']['ja'])
                 world = doc('world/world')
+                tiles = archive.read(import_steam.PREFIX + 'world/sea-tiles.bin')
+                expanded = world['new_sand']
+                self.assertEqual(len(tiles), world['size'][0] * world['size'][1])
+                self.assertEqual(len(expanded), 4226)
+                self.assertEqual(expanded, sorted(set(expanded)))
+                self.assertTrue(all(tiles[i] == SAND for i in expanded))
+                self.assertIn(462 * world['size'][0] + 497, expanded)
+                phases = (*PHASES, 'fog')
+                atlases = [archive.read(import_steam.PREFIX + f'world/sea-tiles-{phase}.png') for phase in phases]
+                self.assertEqual(len({png[png.index(b'IDAT'):] for png in atlases}), 1)
                 self.assertEqual(world['ports'][0]['name'], template['DATA1/12/0/4']['ja'])
                 replacements = world['replacements']
                 self.assertEqual([group['divisor'] for group in replacements['groups']], [50, 75, 75])
@@ -291,6 +359,8 @@ class SteamImportTests(unittest.TestCase):
             before = draft.read_bytes()
             files = read_game(path)
             edited = Text(personal_edits(draft))
+            for i, atlas in enumerate(atlases):
+                self.assertIn(png_chunk(b'PLTE', extract_palette(files['MAIN.EXE'], i)), atlas)
             rules = extract(files['MAIN.EXE'])
             layout = rules['world']['replacements']
             data = extract_entry(files['DATA1.LZW'], 15)

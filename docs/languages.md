@@ -8,7 +8,7 @@
 
 **Already have a translation?** One UTF-8 JSON file can cover the game and its interface. No translation pack is included. You do not need an AI account to install or edit a file.
 
-1. Extract the [Windows player ZIP](https://github.com/askac/daikoukai2-starter/releases/latest) and run **Play.cmd**. If asked to import, keep **原版の日本語を使用** and select the folder containing your own Japanese Steam copy of `Daikoukai2.exe`. An existing import on the same Windows account can be reused.
+1. Extract the [Windows player ZIP](https://github.com/askac/daikoukai2-starter/releases/latest) and run **Play.exe**. For a first import, confirm your Japanese Steam installation, choose **English** and select **Import and play** without choosing a draft.
 2. Press Enter to skip the intro. Choose **環境設定 → 翻訳ファイル**. This opens the translations folder. You can also paste the path below into **Win + R**.
 3. Copy the JSON file directly into that folder. Keep a backup outside it. Leave `translation-template.json` untouched. The file `zh-TW.json` appears as **繁體中文**. Other filenames appear without the extension.
 4. Open **語言/言語/Language**, choose your file and press **戻る**. The title menu reloads. Open the list again after adding a file. Reselect the same entry after editing it. Choose **日本語** to switch back.
@@ -19,7 +19,7 @@
 
 **New to translation?** Try the [one-button example](#trialjson). [Translate by scene](story-translation.md#english) when you want to work on dialogue. Missing entries use Japanese or the original card image.
 
-**Updates and troubleshooting.** Close the game, extract the new ZIP separately and run its `Update.cmd` to select the old folder. From v0.1.2 you can also check for updates in Settings on the title screen. Both paths leave your drafts intact. Version 0.1.1 restores the first menu in your selected language. On 0.1.0, reselect the language and press **戻る** if the first menu stays Japanese. On a different PC, import the game there before copying your JSON. If your file is missing, check for a hidden `.txt` extension. If it is rejected, compare the indicated ID, `ja`, control codes and choice lines with a fresh template.
+**Updates and troubleshooting.** Close the game, extract the new ZIP separately and run its `Update.cmd` to select the old folder. For v0.1.2, use the new Base ZIP to upgrade. Starting with v0.2.0, you can also check for Base updates in Settings on the title screen. Both paths leave your drafts intact. Version 0.1.1 restores the first menu in your selected language. On 0.1.0, reselect the language and press **戻る** if the first menu stays Japanese. On a different PC, import the game there before copying your JSON. If your file is missing, check for a hidden `.txt` extension. If it is rejected, compare the indicated ID, `ja`, control codes and choice lines with a fresh template.
 
 The optional modern rules add a two-level story guide to the system menu and an overhaul to the shipyard. The default is the original rules. New interface labels and tips are written separately in [extra.jsonl](../src/ui/extra.jsonl). Each line has a stable `id`, `source` set to `starter`, and matching `ja` and `zh-TW` text. These are newly written additions. The game uses the Chinese entries for `zh-TW.json` and `zh-TW-*.json` and Japanese for other selections. They stay out of the imported template and your drafts.
 
@@ -35,7 +35,7 @@ Add the entries you want from the [blank example](language-placeholder.json) to 
 
 **手元に翻訳ファイルがある場合**　UTF-8 の JSON 一つでゲームの文章と操作画面を一緒に切り替えられます。翻訳ファイルは同梱していません。導入や手作業での編集に AI アカウントは不要です。
 
-1. [Windows 版 ZIP](https://github.com/askac/daikoukai2-starter/releases/latest) を展開して **Play.cmd** を実行します。取り込み画面では「原版の日本語を使用」のまま、ご自身の Steam 日本語版の `Daikoukai2.exe` があるフォルダーを選びます。同じ Windows ユーザーで取り込み済みならそのまま進めます。
+1. [Windows 版 ZIP](https://github.com/askac/daikoukai2-starter/releases/latest) を展開して **Play.exe** を実行します。初回は Steam 日本語版の検出先を確認し、個人翻訳を選択せずに **「取り込んで始める」** を押します。
 2. Enter でオープニングを飛ばし、**「環境設定 → 翻訳ファイル」** を押します。下のパスを **Win + R** で開くこともできます。
 3. 開いたフォルダーの直下に訳稿をコピーします。バックアップは別の場所に保存し、`translation-template.json` は残しておきます。`zh-TW.json` は「繁體中文」、その他は拡張子を除いたファイル名で表示されます。
 4. **「語言/言語/Language」** を開き、言語を選んで **「戻る」** を押します。追加後は一覧を開き直し、編集後は同じ項目をもう一度選びます。「日本語」を選ぶと原文に戻ります。
@@ -46,7 +46,7 @@ Add the entries you want from the [blank example](language-placeholder.json) to 
 
 **初めて訳す場合**　まずは[ボタン一つの例](#trialjson)で動作を確認できます。[台詞を場面ごとに翻訳する手順](story-translation.md#日本語)もあります。空欄の場合は日本語の文章や元のカード画像が表示されます。
 
-**更新とトラブル対応**　ゲームを閉じて新版を別の場所に展開し、新版の `Update.cmd` で旧版のフォルダーを選びます。v0.1.2 以降はタイトルの「環境設定 → 更新を確認」からも更新できます。どちらの方法でも訳稿はそのまま残ります。0.1.1 では起動直後のメニューにも保存した言語が反映されます。0.1.0 でメニューが日本語のままなら、同じ言語を選び直して「戻る」を押します。別の PC ではゲームを取り込んでから訳稿をコピーしてください。表示されない場合は拡張子が `.json.txt` になっていないか確認します。エラーが出たら、該当 ID の `ja`、制御記号、選択肢の行を新しいひな形と照合してください。
+**更新とトラブル対応**　ゲームを閉じて新版を別の場所に展開し、新版の `Update.cmd` で旧版のフォルダーを選びます。v0.1.2 からの移行には新しい Base ZIP を使ってください。v0.2.0 以降はタイトルの「環境設定 → 更新を確認」からも Base を更新できます。どちらの方法でも訳稿はそのまま残ります。0.1.1 では起動直後のメニューにも保存した言語が反映されます。0.1.0 でメニューが日本語のままなら、同じ言語を選び直して「戻る」を押します。別の PC ではゲームを取り込んでから訳稿をコピーしてください。表示されない場合は拡張子が `.json.txt` になっていないか確認します。エラーが出たら、該当 ID の `ja`、制御記号、選択肢の行を新しいひな形と照合してください。
 
 ゲームルールの初期設定は「原作」です。「現代版」を選ぶとシステムに「次の一歩」、造船所に「大修理」が加わります。新たに書き下ろした案内と項目名は [extra.jsonl](../src/ui/extra.jsonl) に日本語と繁体字で収録しています。`zh-TW.json` と `zh-TW-*.json` を選ぶと繁体字、それ以外では日本語で表示します。取り込んだ原文や個人の翻訳ファイルは変更しません。
 
@@ -62,7 +62,7 @@ Steam 日本語版でも、オープニングの文章は英語の画像です�
 
 **已經有譯稿**　準備一份 UTF-8 的 JSON，就能一起切換劇情和自製介面。玩家包沒有附繁中譯稿。要套用檔案或自己編輯都不需要 AI 帳號。
 
-1. 解壓縮 [Windows 玩家包](https://github.com/askac/daikoukai2-starter/releases/latest)，雙擊 **Play.cmd**。第一次匯入時保留「原版の日本語を使用」，選擇自備 Steam 日文版中有 `Daikoukai2.exe` 的資料夾。若已匯入，直接進主選單。
+1. 解壓縮 [Windows 玩家包](https://github.com/askac/daikoukai2-starter/releases/latest)，雙擊 **Play.exe**。首次匯入請選「繁體中文」，確認自動找到的 Steam 日文版位置，先不選個人譯稿，按 **「匯入並開始遊戲」**。
 2. 按 Enter 跳過片頭，開啟 **「環境設定 → 翻訳ファイル」**。也可以按 **Win + R**，貼上下方路徑後按 Enter。
 3. 把譯稿直接複製進這個資料夾。備份請放在別處，保留原有的 `translation-template.json`。`zh-TW.json` 會顯示為「繁體中文」，其他檔名會去掉副檔名後顯示。
 4. 回到遊戲展開 **「語言/言語/Language」**，選擇「繁體中文」或自己的檔名，再按 **「戻る」**。主選單會重新載入。新增檔案後重開下拉選單，改稿後重新選同一項就能重讀。選「日本語」即可切回日文。
@@ -71,7 +71,7 @@ Steam 日本語版でも、オープニングの文章は英語の画像です�
 %APPDATA%\Godot\app_userdata\Daikoukai2 Starter\translations\
 ```
 
-**更新版本或換電腦**　關閉遊戲，在另一個資料夾解壓縮新版，執行新版的 `Update.cmd` 選取舊版資料夾。從 v0.1.2 起也可在標題畫面選「環境設定 → 檢查更新」。同一台電腦和 Windows 帳號會共用譯稿、存檔和語言設定。v0.1.1 會直接用上次的語言顯示主選單。v0.1.0 若重開後只有主選單跑回日文，重新選一次語言再按「戻る」。換電腦時，先在新電腦匯入自備遊戲，再複製自己的譯稿。
+**更新版本或換電腦**　關閉遊戲，在另一個資料夾解壓縮新版，執行新版的 `Update.cmd` 選取舊版資料夾。從 v0.1.2 升級時請使用新版 Base ZIP。從 v0.2.0 起，也可以在標題畫面選「環境設定 → 檢查更新」下載 Base。同一台電腦和 Windows 帳號會共用譯稿、存檔和語言設定。v0.1.1 會直接用上次的語言顯示主選單。v0.1.0 若重開後只有主選單跑回日文，重新選一次語言再按「戻る」。換電腦時，先在新電腦匯入自備遊戲，再複製自己的譯稿。
 
 **找不到檔案或套用失敗**　確認檔案沒有放到子資料夾、遊戲安裝目錄或解壓縮目錄，也沒有多出 `.txt`。範本本身不列入選單。如果畫面顯示出錯的 ID，對照新版範本檢查原文、替換碼及選項行數。檢查失敗會保留目前語言。
 

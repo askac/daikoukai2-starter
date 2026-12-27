@@ -11,6 +11,9 @@ const VIEW := Vector2i(80, 40)
 const WAKE_SEGMENTS := 12
 const WAKE_LIFETIME := 1.5
 const FIRST_SETTLEMENT_TILE := 116
+const HIDDEN_FLEET := 0x10 # MAIN 0xB46A, fleet header +41.
+const PALETTE_MAX := 15 # MAIN 0xDCCD uses four bits per color component.
+const FOG_STEPS := 8.0 # Largest daylight to fog channel difference, DS:A684 and DS:A6E4.
 # Perspective at the waterline, with a fixed north-up course.
 const WATER_ZOOM := 1.13
 const WATER_TILT := 0.88
@@ -27,6 +30,12 @@ var ocean := Voyage.new()
 var pilot := Voyage.AutoCourse.new()
 var coast: ImageTexture
 var sea_tiles: Texture2D
+var original_tiles: Texture2D
+var previous_tiles: Texture2D
+var light_phase := ""
+var light_time := -1
+var light_step := PALETTE_MAX
+var light_weather := 0
 var ship_sprites: Texture2D
 var ship_atlas: Texture2D
 var ship_frame_size := 0
@@ -42,11 +51,18 @@ var wave_phase := 0.0
 var surface_wind := Vector2.ZERO
 var target_surface_wind := Vector2.ZERO
 var surface_age := 0.0
+var fog_strength := 0.0
+var fog_blend := 0.0
+var fog_offset := Vector2.ZERO
 var wake: Array[Dictionary] = []
 var wake_vectors := PackedVector4Array()
 var wake_ages := PackedFloat32Array()
 const SEA_TILE_SIZE := 16 # DATA1 entry 11 planar terrain tile width.
+const FOG_DRIFT_SPEED := SEA_TILE_SIZE * Voyage.HULL_WIDTH # One hull length per second in full wind.
 @onready var anchor_format: String = %Anchor.text
+@onready var actions: HFlowContainer = $Commands/Actions
+@onready var command_padding: Vector2 = %Commands.get_theme_stylebox("panel").get_minimum_size()
+var store_readings: Array[Label] = []
 var texts := Opening.new()
 var event := {}
 var hold_time := 0.0
@@ -132,7 +148,19 @@ func _ready() -> void:
 	%ChoiceNo.pressed.connect(_answer.bind(false))
 	%ScenarioOptions.selected.connect(_answer)
 	%Wait.pressed.connect(sail.bind(-1))
-	%Commands.item_rect_changed.connect(_place_stores)
+	_setup_stores()
+	# Keep the compact deck insets when the port theme changes the button face.
+	var plate := actions.get_theme_stylebox("normal", "Button")
+	for state in ["hover", "pressed", "disabled"]:
+		var face := actions.get_theme_stylebox(state, "Button").duplicate() as StyleBox
+		face.content_margin_left = plate.content_margin_left
+		face.content_margin_right = plate.content_margin_right
+		actions.theme.set_stylebox(state, "Button", face)
+	for button: Button in actions.get_children():
+		button.custom_minimum_size.y = %Commands.size.y - command_padding.y
+	actions.pre_sort_children.connect(_fit_commands)
+	$Stores.resized.connect(_fit_commands)
+	resized.connect(_fit_commands)
 	%NoticeTimer.timeout.connect(%Sighting.hide)
 	save_path = session.default_save_path(session.route)
 	if not ocean.load_world() or not session.story.has("voyage") or not texts.load_for(session):
@@ -140,6 +168,13 @@ func _ready() -> void:
 		set_physics_process(false)
 		return
 	%EventStage.prepare(texts, _art_texture, true)
+	# Reserve the widest localized weather label even in clear skies.
+	var weather: Label = %Weather
+	var font := weather.get_theme_font("font")
+	var font_size := weather.get_theme_font_size("font_size")
+	for caption in %Conditions.get_meta("weather"):
+		var width := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		weather.custom_minimum_size.x = maxf(weather.custom_minimum_size.x, ceilf(width))
 	%Hail.visible = not ocean.world.fleets.is_empty()
 	%Opponents.visible = %Hail.visible
 	coast = ImageTexture.create_from_image(Image.load_from_file(Voyage.DIRECTORY + "coast.png"))
@@ -183,6 +218,13 @@ func _ready() -> void:
 func _apply_settings() -> void:
 	session.place_instruments($Heading, $Navigation)
 	_track_ship(Vector2.ZERO)
+	if session.display_effects:
+		$WaterAndLand.material = surface
+		if surface:
+			surface.set_shader_parameter("palette_delta", -1.0)
+			surface.set_shader_parameter("land_atlas", sea_tiles)
+	else:
+		_update_lighting()
 	set_process(surface != null and session.display_effects)
 	if surface and not session.display_effects:
 		wake.clear()
@@ -192,18 +234,43 @@ func _apply_settings() -> void:
 
 func _track_ship(movement: Vector2) -> void:
 	# MAIN 0x35F38..0x35FA6 leaves a margin on both sides of the center.
-	# Reserve space for the instruments and sails in the native projection.
+	# Keep the instrument margin in whole chart cells even on resized views.
 	var limit := Vector2.ONE * float(session.scroll_margin * SEA_TILE_SIZE)
-	limit = limit.min(size * 0.25)
+	limit = limit.min((size * 0.25 / SEA_TILE_SIZE).floor() * SEA_TILE_SIZE)
 	tracking_offset = (tracking_offset + movement).clamp(-limit, limit)
 
 
-func _place_stores() -> void:
-	var bar: Rect2 = %Commands.get_rect()
-	var bottom := bar.end.y
-	if $Stores.get_rect().end.x + $Stores.offset_left > bar.position.x:
-		bottom = bar.position.y - $Stores.offset_left
-	$Stores.position.y = bottom - $Stores.size.y
+func _setup_stores() -> void:
+	for caption in %FleetManifest.get_meta("supplies"):
+		var label := Label.new()
+		label.text = caption
+		label.custom_minimum_size.y = 32 # MAIN 0xC6FB and 0xC737 use a 32-pixel row stride.
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		%Stats.add_child(label)
+
+		var value := Label.new()
+		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		%Stats.add_child(value)
+		store_readings.append(value)
+
+
+func _fit_commands() -> void:
+	# Keep the supplies fixed. Wrap only the port or landing action above
+	# the usual orders when the translated row would reach the left panel.
+	var gap := actions.get_theme_constant("h_separation")
+	var width := command_padding.x - gap
+	for button: Button in actions.get_children():
+		if button.visible:
+			width += button.get_combined_minimum_size().x + gap
+	var space: float = size.x + %Commands.offset_right - $Stores.get_rect().end.x - $Stores.offset_left
+	%Commands.custom_minimum_size.x = minf(width, space)
+	var context: Button = %Anchor if %Anchor.visible else %Land
+	if context.visible:
+		var target := 0 if width <= space else actions.get_child_count() - 1
+		if context.get_index() != target:
+			actions.move_child(context, target)
 
 
 func _art_texture(filename: String) -> Texture2D:
@@ -387,7 +454,53 @@ func _victory_message(story: Dictionary, fleet: int) -> int:
 	return message + (4 if story.last_battle.result == 2 else 0)
 
 
+# MAIN 0x1E3F6..0x1E41C schedules a weather change before 0x1F525.
+# The clock alone starts a fade on the next period. A forecast hides
+# other fleets immediately, but leaves the current palette in place.
+func _update_lighting() -> void:
+	if not sea_tiles:
+		return
+	var moment := int(session.story.time)
+	var next := light_time >= 0 and moment == light_time + 1
+	var flags := int(session.story.voyage.get("conditions", 0))
+	var weather := 0 if flags & Conditions.PENDING else flags & Conditions.WEATHER
+	if surface and (moment != light_time or weather != light_weather):
+		var goal := float(weather == Conditions.FOG)
+		fog_strength = move_toward(fog_strength, goal, 1.0 / FOG_STEPS) if next else goal
+		if not next or not session.display_effects:
+			fog_blend = fog_strength
+			surface.set_shader_parameter("fog_strength", fog_blend)
+	var phase: String = session.lighting_phase()
+	if flags & Conditions.PENDING and (next or moment == light_time):
+		phase = light_phase
+	elif weather == Conditions.STORM:
+		phase = "night"
+	elif weather == Conditions.FOG:
+		phase = "fog"
+	if phase != light_phase:
+		previous_tiles = original_tiles
+		light_phase = phase
+		original_tiles = Opening.texture(Voyage.DIRECTORY + "sea-tiles-%s.png" % phase)
+		if surface and phase == "fog":
+			# Keep the fog inks bound through the fade back to clear weather.
+			surface.set_shader_parameter("fog_atlas", original_tiles)
+		light_step = PALETTE_MAX
+		if next and previous_tiles and original_tiles and surface:
+			light_step = int(weather != 0 or light_weather != 0)
+	elif moment != light_time:
+		light_step = mini(light_step + 1, PALETTE_MAX) if next else PALETTE_MAX
+	light_time = moment
+	light_weather = weather
+	if session.display_effects:
+		return
+	$WaterAndLand.material = surface if light_step < PALETTE_MAX else null
+	if light_step < PALETTE_MAX:
+		surface.set_shader_parameter("land_atlas", previous_tiles)
+		surface.set_shader_parameter("palette_delta", float(light_step) / PALETTE_MAX)
+
+
 func _refresh() -> void:
+	_update_lighting()
 	var ship: Dictionary = session.story.voyage
 	var date := Voyage.date_at(session.story.time, session.PERIODS_PER_DAY)
 	var wind_heading := (int(ship.wind) >> 3) & 7
@@ -416,20 +529,19 @@ func _refresh() -> void:
 	%Coordinates.text = %Coordinates.get_meta("format") % [ship.x, ship.y]
 	if surface:
 		target_surface_wind = Vector2(wind_direction).normalized() * (float(wind_strength) / 7.0)
+		surface.set_shader_parameter("fog_wind", target_surface_wind)
 		var day_fraction: float = float(int(session.story.time) % session.PERIODS_PER_DAY) / session.PERIODS_PER_DAY
 		var daylight := smoothstep(-0.12, 0.38, -cos(TAU * day_fraction))
 		surface.set_shader_parameter("daylight", daylight)
 		surface.set_shader_parameter("storm", weather == Conditions.STORM)
-		surface.set_shader_parameter("fog", weather == Conditions.FOG)
 		ship_light = Color("#8196ad").lerp(Color.WHITE, daylight)
 		if weather == Conditions.STORM:
 			ship_light *= Color("#aabed2")
 	%Title.text = session.story.flagship.name
 	%Calendar.text = "%d.%02d.%02d　%s" % [date.year, date.month, date.day, session.time_label()]
+	# Slot zero leaves the weather field empty while a forecast is pending.
+	%Weather.text = %Conditions.get_meta("weather")[weather]
 	var warnings := PackedStringArray()
-	# Only a successful officer check announces an impending event.
-	if weather:
-		warnings.append(%Conditions.get_meta("weather")[weather])
 	if flags & Conditions.RATS:
 		warnings.append(%Conditions.get_meta("rats"))
 	if flags & Conditions.SCURVY:
@@ -437,10 +549,12 @@ func _refresh() -> void:
 	%Conditions.text = "　".join(warnings)
 	%Conditions.visible = not warnings.is_empty()
 	%FleetStatus.refresh(session.story, Voyage.Traffic.design(ocean.world, session.story.flagship))
-	%Stats.text = %Stats.get_meta("format") % [session.story.water / 10.0, session.story.food / 10.0]
+	var totals := Voyage.supply_totals(session.story)
+	for i in totals.size():
+		store_readings[i].text = str(totals[i])
 	arrival = {} if ship.has("shore_wait") else ocean.arrival_at(Vector2i(ship.x, ship.y))
 	%Anchor.visible = not arrival.is_empty()
-	landings = Shore.landings(ocean, ship, scenery, chart_villages) if arrival.is_empty() else {}
+	landings = Shore.landings(ocean, ship, scenery, chart_villages, session.story) if arrival.is_empty() else {}
 	%Land.visible = not landings.is_empty() or ship.has("shore_wait")
 	%Land.text = %Land.get_meta("resume" if ship.has("shore_wait") else "land")
 	if not arrival.is_empty():
@@ -455,6 +569,15 @@ func _process(delta: float) -> void:
 	surface.set_shader_parameter("surface_wind", surface_wind)
 	surface.set_shader_parameter("wave_phase", wave_phase)
 	surface_age += delta
+	# Ease each weather step over one steering interval, even while waiting.
+	if fog_blend != fog_strength:
+		fog_blend = move_toward(fog_blend, fog_strength, delta / (FOG_STEPS * repeat_seconds))
+		surface.set_shader_parameter("fog_strength", fog_blend)
+	if fog_blend > 0.0:
+		# MAIN 0xC3DE uses the downwind bearing. Follow it immediately, even
+		# while the waves are still easing out of the previous wind.
+		fog_offset += target_surface_wind * (FOG_DRIFT_SPEED * delta)
+		surface.set_shader_parameter("fog_offset", fog_offset)
 	if not wake.is_empty():
 		_update_wake()
 
@@ -561,15 +684,9 @@ func _sailing_position() -> Vector2:
 
 
 func _waterline(ship: Dictionary) -> Vector2:
-	# The voyage stores the northwest corner of a 2x2 hull. Interpolate
-	# between navigable centers so fractional travel cannot draw it ashore.
-	var cell := Vector2i(ship.x, ship.y)
-	var fraction := Vector2(ship.fx, ship.fy) / Voyage.FRACTIONS
-	var east := Vector2.RIGHT if ocean.can_sail_at(cell + Vector2i.RIGHT) else Vector2.ZERO
-	var south := Vector2.DOWN if ocean.can_sail_at(cell + Vector2i.DOWN) else Vector2.ZERO
-	var corner := Vector2.ONE if ocean.can_sail_at(cell + Vector2i.ONE) else (east + south).limit_length(1.0)
-	var offset := (east * fraction.x).lerp(south.lerp(corner, fraction.x), fraction.y)
-	return (Vector2(cell) + Vector2.ONE + offset) * SEA_TILE_SIZE
+	# MAIN 0x0B2EA..0x0B37D and 0x0B446..0x0B529 draw from the integer
+	# northwest cell. Only movement and speed use the fractional position.
+	return (Vector2(ship.x, ship.y) + Vector2.ONE * (Voyage.HULL_WIDTH * 0.5)) * SEA_TILE_SIZE
 
 
 func _wrapped_offset(offset: Vector2) -> Vector2:
@@ -951,17 +1068,14 @@ func _draw() -> void:
 		var p := Vector2i(harbor.position[0], harbor.position[1])
 		if Rect2i(origin, VIEW).has_point(p) and harbor.has("anchorage") and _site_visible(p, session.story):
 			draw_rect(Rect2(offset + Vector2(p - origin) * scale_factor, Vector2.ONE * scale_factor), Color.GOLD)
-	var states: Dictionary = session.story.get("traffic", {})
-	for id in ocean.world.fleets:
-		var fleet: Dictionary = ocean.world.fleets[id]
-		var state: Dictionary = states[id] if states.has(id) else Voyage.Traffic.initial(fleet)
-		var p := Vector2i(state.x, state.y)
-		if Voyage.Traffic.active(state, fleet) and state.leg < state.get("course", fleet.course).size() and Rect2i(origin, VIEW).has_point(p):
-			draw_circle(offset + (Vector2(p - origin) + Vector2.ONE / 2) * scale_factor,
-					scale_factor * 0.65, Color.CORAL)
-	var mark := offset + Vector2(center - origin) * scale_factor
-	draw_circle(mark + Vector2.ONE * scale_factor / 2, scale_factor, Color.WHITE)
-	draw_circle(mark + Vector2.ONE * scale_factor / 2, scale_factor / 2, Color("#28353e"))
+	for entry in _visible_ships():
+		var p := Vector2i(entry.ship.x, entry.ship.y)
+		var mark := offset + (Vector2(p - origin) + Vector2.ONE * 0.5) * scale_factor
+		if entry.id < 0:
+			draw_circle(mark, scale_factor, Color.WHITE)
+			draw_circle(mark, scale_factor / 2, Color("#28353e"))
+		else:
+			draw_circle(mark, scale_factor * 0.65, Color.CORAL)
 
 
 # MAIN 0x27534..0x275A6 draws ports and villages only after their map bit is set.
@@ -1000,7 +1114,7 @@ func _refresh_chart() -> void:
 						continue
 					var tile := scenery[point.y * ocean.dimensions.x + point.x]
 					if tile >= FIRST_SETTLEMENT_TILE:
-						var shown := _concealed_tile(point.y) if hidden else tile
+						var shown := _concealed_tile(cell) if hidden else tile
 						chart_image.set_pixelv(point, Color(shown / 255.0, 0, 0))
 						changed = true
 	if changed:
@@ -1008,9 +1122,11 @@ func _refresh_chart() -> void:
 
 
 @warning_ignore("integer_division")
-func _concealed_tile(row: int) -> int:
-	var band := row / 24 # Twelve world chips of two cells per block.
-	return 81 if band == 0 or row >= ocean.dimensions.y - 24 else (65 if band >= 14 and band <= 30 else 73)
+func _concealed_tile(cell: Vector2i) -> int:
+	if chart_villages.has(cell) and Shore.desert_village(cell, scenery, ocean.dimensions.x):
+		return Shore.DRY_TILE
+	var band := cell.y / Voyage.Cartography.SECTOR
+	return 0x51 if band == 0 or band == Voyage.Cartography.GRID.y - 1 else (0x41 if band >= 14 and band <= 30 else 0x49)
 
 
 func _camera(flagship: Vector2) -> Vector2:
@@ -1020,8 +1136,9 @@ func _camera(flagship: Vector2) -> Vector2:
 
 
 func _projection() -> Vector3:
-	# Use the flat grid while choosing a target so every visible cell is selectable.
-	if %SeaTarget.visible:
+	# MAIN 0x0733A and 0x0777E use the same pixel grid for tiles and
+	# native ship frames. The 2x2 course selector also uses this grid.
+	if not session.display_effects or ship_frame_size == 0 or %SeaTarget.visible:
 		return Vector3(1.0, 1.0, 0.0)
 	# The shader inverts this transform to sample terrain and foam on the same plane.
 	return Vector3(WATER_ZOOM, WATER_TILT, DEPTH_FALLOFF / (size.y * 0.5))
@@ -1033,7 +1150,7 @@ func _draw_terrain() -> void:
 	var position_px := _camera(_waterline(session.story.voyage))
 	if surface:
 		surface.set_shader_parameter("flagship_position", _waterline(session.story.voyage))
-	if chart_texture:
+	if chart_texture and session.display_effects:
 		_refresh_chart()
 		surface.set_shader_parameter("camera_origin", position_px - center)
 		surface.set_shader_parameter("screen_center", center)
@@ -1047,6 +1164,7 @@ func _draw_terrain() -> void:
 	var radius := Vector2i((size * 0.5 / side).ceil()) + Vector2i.ONE
 	@warning_ignore("integer_division")
 	var columns := sea_tiles.get_width() / side
+	var atlas := original_tiles if original_tiles and not session.display_effects else sea_tiles
 	for y in range(-radius.y, radius.y + 1):
 		var row := cell.y + y
 		for x in range(-radius.x, radius.x + 1):
@@ -1055,37 +1173,58 @@ func _draw_terrain() -> void:
 				var col := posmod(cell.x + x, ocean.dimensions.x)
 				tile = scenery[row * ocean.dimensions.x + col]
 				if tile >= FIRST_SETTLEMENT_TILE and not _site_visible(Vector2i(col & ~1, row & ~1), session.story):
-					tile = _concealed_tile(row)
+					tile = _concealed_tile(Vector2i(col & ~1, row & ~1))
 			@warning_ignore("integer_division")
 			var source := Vector2i(tile % columns, tile / columns) * side
-			$WaterAndLand.draw_texture_rect_region(sea_tiles, Rect2(origin + Vector2(x, y) * side, Vector2.ONE * side), Rect2(source, Vector2i.ONE * side))
+			$WaterAndLand.draw_texture_rect_region(atlas, Rect2(origin + Vector2(x, y) * side, Vector2.ONE * side), Rect2(source, Vector2i.ONE * side))
 
 
-func _draw_ships() -> void:
-	var ship: Dictionary = session.story.voyage
-	var side := SEA_TILE_SIZE
-	var flagship := _waterline(ship)
-	var camera := _camera(flagship)
-	var margin := ShipArt.DISPLAY_SIZE * ShipArt.ANCHOR.y if ship_frame_size > 0 else float(side)
-	var bounds := Rect2(Vector2.ZERO, size).grow(margin)
-	var states: Dictionary = session.story.get("traffic", {})
+# MAIN 0xB2D7 tests the low nibble, including forecast periods. 0xB42C
+# draws complete hulls in row order, then in ascending fleet slot order.
+func _visible_ships() -> Array:
+	var story: Dictionary = session.story
+	var captain := int(story.flagship.captain_id)
+	var player_slot := Event.captain_stat(story, captain, "fleet")
+	var visible_ships := [{"id": -1, "slot": player_slot, "ship": story.voyage}]
+	if (int(story.voyage.get("conditions", 0)) & Conditions.WEATHER) not in [0, Conditions.CALM]:
+		return visible_ships
+	var scroll := Vector2i((tracking_offset / SEA_TILE_SIZE).round())
+	var window := ocean.watch_window(story.voyage, scroll)
+	window.size -= Vector2i.ONE * (Voyage.HULL_WIDTH - 1)
+	var states: Dictionary = story.get("traffic", {})
 	for id in ocean.world.fleets:
 		var fleet: Dictionary = ocean.world.fleets[id]
 		var state: Dictionary = states[id] if states.has(id) else Voyage.Traffic.initial(fleet)
-		if not Voyage.Traffic.active(state, fleet) or state.leg >= state.get("course", fleet.course).size():
+		var at := Vector2i(state.x, state.y)
+		if not window.has_point(at) or int(id) == player_slot or int(state.get("admiral", fleet.admiral)) == captain:
 			continue
-		var projected := _project_ship(_waterline(state), camera)
+		var flags := int(state.get("flags", fleet.get("flags", Voyage.Traffic.ACTIVE_FLAG)))
+		if not Voyage.Traffic.active(state, fleet) or flags & HIDDEN_FLEET or not ocean.can_sail_at(at):
+			continue
+		visible_ships.append({"id": int(id), "slot": int(id), "ship": state})
+	visible_ships.sort_custom(func(a, b): return a.ship.y < b.ship.y if a.ship.y != b.ship.y else a.slot < b.slot)
+	return visible_ships
+
+
+func _draw_ships() -> void:
+	var camera := _camera(_waterline(session.story.voyage))
+	for entry in _visible_ships():
+		var ship: Dictionary = entry.ship
+		var projected := _project_ship(_waterline(ship), camera)
+		if projected.z <= 0.0:
+			continue
 		var position := Vector2(projected.x, projected.y)
-		if projected.z > 0.0 and bounds.has_point(position):
-			var ships := Voyage.Traffic.surviving_ships(fleet, state)
-			var lead: Dictionary = ships[0] if not ships.is_empty() else {}
-			_draw_ship(position, int(state.heading), int(lead.get("type_id", -1)), bool(lead.get("sail_only", false)), int(id), projected.z)
-	var type_id := int(session.story.flagship.type_id)
-	var design: Dictionary = ocean.world.ship_types[type_id]
-	# A saved voyage may be anchored before it has taken its first heading.
-	var anchored_profile := Voyage.HEADINGS.find(Vector2i.LEFT) if ship_frame_size > 0 else 0
-	var player := _project_ship(flagship, camera)
-	_draw_ship(Vector2(player.x, player.y), int(ship.get("heading", anchored_profile)), type_id, design.sail_only, -1, player.z)
+		if entry.id < 0:
+			var type_id := int(session.story.flagship.type_id)
+			var design: Dictionary = ocean.world.ship_types[type_id]
+			# A saved voyage may be anchored before it has taken its first heading.
+			var anchored := Voyage.HEADINGS.find(Vector2i.LEFT) if session.display_effects and ship_frame_size > 0 else 0
+			_draw_ship(position, int(ship.get("heading", anchored)), type_id, design.sail_only, -1, projected.z)
+		else:
+			var fleet: Dictionary = ocean.world.fleets[str(entry.id)]
+			var ships := Voyage.Traffic.surviving_ships(fleet, ship)
+			if not ships.is_empty():
+				_draw_ship(position, int(ship.heading), int(ships[0].type_id), bool(ships[0].get("sail_only", false)), entry.id, projected.z)
 
 
 func _project_ship(waterline: Vector2, camera: Vector2) -> Vector3:
@@ -1105,7 +1244,7 @@ func _project_ship(waterline: Vector2, camera: Vector2) -> Vector3:
 
 
 func _draw_ship(position: Vector2, heading: int, type_id: int, sail_only: bool, fleet_id := -1, scale_factor := 1.0) -> void:
-	if ship_frame_size > 0 and type_id >= 0 and type_id < ShipArt.FAMILY_BY_TYPE.size():
+	if session.display_effects and ship_frame_size > 0 and type_id >= 0 and type_id < ShipArt.FAMILY_BY_TYPE.size():
 		var frame := ShipArt.frame(ship_frame_size, type_id, heading, fleet_id >= 0)
 		var size_px := Vector2.ONE * ShipArt.DISPLAY_SIZE * scale_factor
 		if chart_texture:

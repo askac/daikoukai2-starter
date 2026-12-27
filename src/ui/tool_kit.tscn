@@ -1,0 +1,22 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/ui/tool_kit.gd" id="kit"]
+
+[node name="ToolKit" type="ConfirmationDialog"]
+script = ExtResource("kit")
+metadata/heading = "素材の取り込みツール"
+metadata/download = "専用の Python、NumPy、音声変換ツールが必要です。\nGitHub からダウンロードしますか？（%.1f MiB）\n通常のゲーム起動には不要です。"
+metadata/local = "Play.exe と同じ場所にツールの ZIP があります。\n通信せずにこの ZIP からインストールしますか？"
+metadata/recycle = "取り込みが完了しました。ツール（%.1f MiB）を\nごみ箱に移しますか？　素材、翻訳、セーブは残ります。\n素材を作り直す際に再度確認します。"
+metadata/install = "インストール"
+metadata/get_tools = "ダウンロード"
+metadata/cancel = "キャンセル"
+metadata/remove = "ごみ箱に移す"
+metadata/keep = "残す"
+metadata/fetching = "ツールをダウンロードして確認しています…"
+metadata/checking = "素材の取り込みツールを確認しています…"
+metadata/cleaning = "ツールをごみ箱に移しています…"
+metadata/stopped = "キャンセルしました。ツールは変更されていません。"
+metadata/problem = "ツールを準備できません。接続または ZIP を確認してください。\n%s"
+metadata/retained = "取り込みは完了しました。ツールを削除できませんでした。\n%s"
+metadata/ok = "閉じる"

@@ -45,7 +45,8 @@ func _extras() -> Dictionary:
 				or not item.id.begins_with("UI/") or item.id.count(":") != 1
 				or result.has(item.id) or interface_text.has(item.id)
 				or not item.get(JAPANESE) is String or not item.get(CHINESE.get_basename()) is String
-				or _codes(item[JAPANESE]) != _codes(item[CHINESE.get_basename()])):
+				or _codes(item[JAPANESE]) != _codes(item[CHINESE.get_basename()])
+				or (item.has("en") and (not item.en is String or _codes(item[JAPANESE]) != _codes(item.en)))):
 			push_error("Invalid supplemental interface record in " + EXTRAS)
 			return {}
 		result[item.id] = item
@@ -113,15 +114,20 @@ func prepare_folder() -> bool:
 	var output := FileAccess.open(path, FileAccess.WRITE)
 	if not output:
 		return false
+	var document := template_document()
+	output.store_string(document)
+	output.close()
+	return FileAccess.get_file_as_string(path) == document
+
+
+func template_document() -> String:
 	var document := JSON.stringify(template, "  ") + "\n"
 	# Godot leaves some C0 codes (notably END's ESC) as literal bytes.
 	# Keep the pretty printer's line breaks and escape the rest for JSON editors.
 	for code in range(1, 0x20):
 		if code != 0x0a:
 			document = document.replace(String.chr(code), "\\u%04x" % code)
-	output.store_string(document)
-	output.close()
-	return FileAccess.get_file_as_string(path) == document
+	return document
 
 
 func _codes(value: String) -> PackedStringArray:

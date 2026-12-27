@@ -1,12 +1,15 @@
 extends PanelContainer
 
 signal closed
+signal speaker_page(speaker: Dictionary, text: String, labels: PackedStringArray, actions: Array[Callable], cancel: Callable)
 
 const Voyage := preload("res://src/voyage.gd")
 const Event := preload("res://src/scenario_event.gd")
+const Management := preload("res://src/fleet_management.gd")
 const Contracts := preload("res://src/navigator_contract.gd")
 const Maps := preload("res://src/cartography.gd")
 const Contact := preload("res://src/tavern_contact.gd")
+const CommandStrip := preload("res://src/ui/command_strip.gd")
 enum Work { HIRE, DISMISS, TOAST, INTERVIEW, CONTACT, GAMES }
 const MAX_DRINKS := 50 # MAIN 0x2A582
 var pending: Dictionary
@@ -22,7 +25,7 @@ var inn: bool
 var opening
 var world: Dictionary
 var elsewhere: bool
-var proposal := {}
+var visitor_id := -1
 var contact: Contact
 @onready var tavern_leave: String = %MapBack.text if has_node("%MapBack") else $GamesPanel/Back.text
 @onready var crew_amount: String = $Rows/AmountLabel.text
@@ -31,18 +34,19 @@ var contact: Contact
 func _ready() -> void:
 	$Rows/Vessel.item_selected.connect(_select)
 	$Rows/Vessel.item_activated.connect(func(_index): _focus_order())
-	$Rows/People.item_selected.connect(func(_index): _describe_candidate())
-	$Rows/People.item_activated.connect(func(_index): _focus_order())
+	$Rows/People.item_activated.connect(_talk)
+	$Rows/People.item_clicked.connect(func(row, _position, button):
+		if button == MOUSE_BUTTON_LEFT:
+			_talk(row))
 	$Rows/Work.item_selected.connect(_choose_work)
 	$Rows/Work.resized.connect(_fit_commands)
+	$Rows/Work.sort_children.connect(_link_focus)
 	$Rows/Work.visibility_changed.connect(_fit_commands)
 	$Contact.closed.connect(_close_activity)
 	$GamesPanel.closed.connect(_close_activity)
-	$Rows/Quantity.setup($Rows/Hire, $Rows/Maximum, _focus_list)
+	$Rows/Quantity.setup($Rows/Hire, $Rows/Maximum, _back_from_amount)
 	$Rows/Quantity.value_changed.connect(func(_amount): _preview())
 	$Rows/Hire.pressed.connect(_apply)
-	$Rows/Interview/Drink.pressed.connect(_interview.bind(true))
-	$Rows/Interview/Information.pressed.connect(_interview.bind(false))
 
 
 func _fit_commands() -> void:
@@ -72,7 +76,7 @@ func begin(visit: Dictionary, source, charts: Dictionary, at_inn := false) -> bo
 	captain = visit.protagonist_id
 	city_id = visit.port
 	inn = at_inn
-	proposal = {}
+	visitor_id = -1
 	$Rows.show()
 	$Contact.hide()
 	$GamesPanel.hide()
@@ -121,7 +125,7 @@ func _refresh_offer() -> void:
 func _choose_work(index: int) -> void:
 	if index == Work.GAMES:
 		$Rows.hide()
-		$GamesPanel.begin(pending, opening)
+		$GamesPanel.begin(pending, opening, get_parent(), Contracts.person(pending, captain))
 		return
 	if index == Work.CONTACT and contact.id >= 0:
 		$Rows.hide()
@@ -153,6 +157,37 @@ func _crew_label(ship: Dictionary, capacity: int) -> String:
 	return $Rows/Vessel.get_meta("status") % [vessel.name, int(ship.get("crew", 0)), capacity]
 
 
+func _back_from_amount() -> void:
+	if $Rows/Vessel.visible:
+		$Rows/Vessel.grab_focus()
+	else:
+		$Rows/Work.focus_selection()
+
+
+func _link_focus() -> void:
+	var work: CommandStrip = $Rows/Work
+	var home: Button = $Rows/Leave if inn or work.selected < 0 else work.get_child(work.selected)
+	var list: ItemList = $Rows/People if $Rows/People.visible else $Rows/Vessel
+	var field: LineEdit = $Rows/Quantity.get_line_edit()
+	var action: Button = $Rows/Hire
+	var maximum: Button = $Rows/Maximum
+	CommandStrip.link_rows(work, $Rows/Leave, list if list.visible else field)
+	if list.visible:
+		CommandStrip.link(list, list, action if list == $Rows/People else field, home, list)
+	if list == $Rows/People:
+		CommandStrip.link(action, list, action, home, action)
+		return
+	var previous: Control = list if list.visible else home
+	var keypad: Button = $Rows/Quantity.keypad
+	var next: Control = maximum if not maximum.disabled else field
+	if keypad and not keypad.disabled:
+		CommandStrip.link(keypad, field, next, home, action if not action.disabled else keypad)
+		next = keypad
+	CommandStrip.link(field, previous, next, home, field)
+	CommandStrip.link(maximum, field, maximum, home, action if not action.disabled else maximum)
+	CommandStrip.link(action, previous, action, field, action)
+
+
 func _focus_list() -> void:
 	if $Rows/Hint.visible:
 		$Rows/Quantity.get_line_edit().grab_focus()
@@ -160,16 +195,13 @@ func _focus_list() -> void:
 	var list: ItemList = $Rows/People if $Rows/People.visible else $Rows/Vessel
 	if list.item_count > 0:
 		list.grab_focus()
-	elif inn:
-		$Rows/Leave.grab_focus()
+	elif $Rows/People.visible:
+		_no_visitors()
 	else:
 		$Rows/Work.focus_selection()
 
 
 func _focus_order() -> void:
-	if $Rows/Interview.visible:
-		($Rows/Interview/Information if inn else $Rows/Interview/Drink).grab_focus()
-		return
 	if $Rows/Hire.disabled:
 		return
 	if $Rows/Quantity.visible:
@@ -185,14 +217,15 @@ func _preview() -> void:
 	$Rows/Preview.text = $Rows/Preview.get_meta("cost") % [cost, int(pending.gold) - cost]
 	if $Rows/Quantity.visible:
 		$Rows/Hire.disabled = $Rows/Quantity.value <= 0
+		_link_focus()
 
 
 @warning_ignore("integer_division")
 func _select(index: int) -> void:
 	var work: int = Work.INTERVIEW if inn else $Rows/Work.selected
-	$Rows/Interview.hide()
 	$Rows/Hire.show()
 	$Rows/People.visible = work == Work.INTERVIEW
+	$Rows/Quote.visible = work != Work.INTERVIEW
 	$Rows/Vessel.visible = work in [Work.HIRE, Work.DISMISS]
 	$Rows/Hint.visible = work == Work.TOAST
 	$Rows/Quantity.visible = work != Work.INTERVIEW
@@ -202,8 +235,8 @@ func _select(index: int) -> void:
 	$Rows/Preview.visible = $Rows/Quantity.visible
 	$Rows/Cash.text = $Rows/Cash.get_meta("format") % pending.gold
 	if work == Work.INTERVIEW:
+		$Rows/Quote.text = ""
 		_list_candidates()
-		_describe_candidate()
 		return
 	var limit: int
 	if work == Work.TOAST:
@@ -236,7 +269,7 @@ func _apply() -> void:
 	if not $Rows/Hire.is_visible_in_tree() or $Rows/Hire.disabled:
 		return
 	if $Rows/People.visible:
-		_sign_navigator()
+		_talk($Rows/People.selected)
 		return
 	_focus_list()
 	var work: int = $Rows/Work.selected
@@ -275,6 +308,7 @@ func _message(id: int) -> String:
 	return opening.page(id, opening.service_messages)
 
 
+# MAIN 0x2AEDB and 0x2D25A use list 0x86. Its row at 0x1848F prints only the name.
 func _list_candidates() -> void:
 	$Rows/People.clear()
 	var visitors := Contracts.visitors(pending, world, captain, city_id, inn)
@@ -282,43 +316,110 @@ func _list_candidates() -> void:
 	for id in visitors.people:
 		var sailor := Contracts.person(pending, id)
 		$Rows/People.add_choice("%s・%s" % [sailor.name, sailor.surname], id)
+	$Rows/Hire.visible = $Rows/People.get_selected_id() >= 0
+	$Rows/Hire.text = opening.interview_label if inn else $Rows/Work.get_item_text(Work.INTERVIEW)
+	$Rows/Hire.disabled = false
+	_link_focus()
 
 
-func _describe_candidate(greet := true) -> void:
-	var id: int = $Rows/People.get_selected_id()
-	$Rows/Interview.hide()
-	$Rows/Hire.hide()
-	if id < 0:
-		$Rows/Quote.text = _message((68 if elsewhere else 67) if inn else 39)
+# MAIN 0x2AEAB and 0x2D080 use an attendant for a tip, otherwise a crew report.
+func _no_visitors() -> void:
+	var tip := elsewhere if inn else appeal >= 50
+	var record := (68 if tip else 67) if inn else (38 if tip else 39)
+	var speaker := {}
+	if not tip:
+		# MAIN 0xD3FE searches the roster by post.
+		for post in Management.POSTS + [Management.Role.CAPTAIN, Management.Role.SAILOR]:
+			var id := Management.holder(pending, post)
+			if id >= 0:
+				speaker = Contracts.person(pending, id)
+				break
+	var actions: Array[Callable] = [_close_activity]
+	speaker_page.emit(speaker, _message(record), [$Rows/Hire.get_meta("next")], actions, _close_activity)
+
+
+func in_interview() -> bool:
+	return visitor_id >= 0
+
+
+func _speak(text: String, labels: PackedStringArray, actions: Array[Callable], player := false,
+		cancel := Callable()) -> void:
+	$Rows/Cash.text = $Rows/Cash.get_meta("format") % pending.gold
+	var speaker := Contracts.person(pending, captain if player else visitor_id)
+	speaker_page.emit(speaker, text, labels, actions, cancel if cancel.is_valid() else _finish_interview)
+
+
+func _continue_with(text: String, action: Callable, player := false, cancel := Callable()) -> void:
+	_speak(text, [$Rows/Hire.get_meta("next")], [action], player, cancel)
+
+
+func _finish_interview() -> void:
+	visitor_id = -1
+	_focus_list()
+
+
+# MAIN 0x2AF06 and 0x2D27D open a portrait only after confirming the list entry.
+func _talk(row: int) -> void:
+	if in_interview() or not $Rows/People.is_visible_in_tree() or row < 0:
 		return
-	var sailor := Contracts.person(pending, id)
-	var own: bool = id in Event._roster(pending) or sailor.fleet == Contracts.person(pending, captain).fleet
-	var pirate := int(sailor.fleet) in range(Contracts.PIRATE_FLEET, Contracts.PIRATE_FLEET + 10)
-	if greet and (own or pirate):
+	visitor_id = $Rows/People.get_item_id(row)
+	var sailor := Contracts.person(pending, visitor_id)
+	var own: bool = visitor_id in Event._roster(pending) or sailor.fleet == Contracts.person(pending, captain).fleet
+	var pirate := int(sailor.fleet) in range(Contracts.PIRATE_FLEET, Contracts.PIRATE_FLEET + Voyage.Stores.FLEET_SLOTS)
+	if own or pirate:
 		var rng := Contracts.RandomSource.new(Contracts.RandomSource.service_seed(pending))
 		var record := (69 if inn else 134) + rng.below(3) if own else 859 + rng.below(2)
 		pending.scenario_seed = rng.state
-		$Rows/Quote.text = _message(record)
+		var greeting := _message(record)
+		_continue_with(greeting, _finish_interview if own or inn else _orders.bind(greeting))
 	else:
-		$Rows/Quote.text = $Rows/Quote.get_meta("profile") % [sailor.seamanship, sailor.knowledge, sailor.intuition,
-				sailor.sailing_level, sailor.sword_level]
-	if own or (pirate and inn):
-		return
-	var labels: Array = opening.inn_interview if inn else opening.tavern_interview
-	$Rows/Interview/Drink.visible = not inn
+		_continue_with(_message(72 if inn else 41), _introduce)
+
+
+# MAIN 0x2A67F and 0x2D15C share the fleet split but use different message and menu banks.
+@warning_ignore("integer_division")
+func _introduce() -> void:
+	var sailor := Contracts.person(pending, visitor_id)
+	var fleet := int(sailor.fleet)
+	var nation := fleet / Voyage.Stores.FLEET_SLOTS
+	var countries: Array = Event.Records.guild_info.countries
+	var text := _message(75 if inn else 43)
+	if Event._in_range(nation, countries.size()):
+		var slot := fleet % Voyage.Stores.FLEET_SLOTS
+		var group := 0 if slot == 0 else (1 if slot < Event.CONTACT_GROUPS[1] else 2)
+		var fleets: Array = opening.inn_fleets if inn else opening.guest_fleets
+		var role := int(sailor.role)
+		var fields := [countries[nation], fleets[group]]
+		if role != Management.Role.ADMIRAL:
+			var roles: PackedStringArray = %FleetManifest.get_node("%Book").get_meta("roles")
+			fields.append(roles[role] if Event._in_range(role, roles.size()) else roles[0])
+		fields.append(sailor.name)
+		text = ("" if inn else _message(42)) + _message((73 if inn else 137) + int(role != Management.Role.ADMIRAL)) % fields
+	if inn:
+		_orders(text)
+	else:
+		_continue_with(text, _orders.bind(text))
+
+
+func _orders(text: String) -> void:
+	var labels := PackedStringArray(opening.inn_interview if inn else opening.tavern_interview)
+	labels.resize(2 if inn else 3)
+	var actions: Array[Callable] = [_interview.bind(false), _invite, _finish_interview]
 	if not inn:
-		var drink := Contracts.drink_type(city_id)
-		$Rows/Interview/Drink.text = $Rows/Interview/Drink.get_meta("price") % [labels[0], Contracts.DRINK_PRICES[drink]]
-	$Rows/Interview/Information.text = labels[int(not inn)]
-	$Rows/Interview.show()
-	$Rows/Hire.text = labels[1 + int(not inn)]
-	$Rows/Hire.disabled = false
-	$Rows/Hire.show()
+		# Preserve the original catalog path for existing translations.
+		labels[0] = $Rows/Interview/Drink.get_meta("price") % [labels[0], drink_price]
+		actions.push_front(_interview.bind(true))
+	labels.append(tavern_leave)
+	_speak(text, labels, actions)
 
 
-func _receipt(text: String) -> void:
-	$Rows/Cash.text = $Rows/Cash.get_meta("format") % pending.gold
-	$Rows/Quote.text = text
+# MAIN 0x2AE81 loops at the tavern. The inn returns to the list at 0x2D251.
+func _receipt(text: String, done := false) -> void:
+	_continue_with(text, _finish_interview if inn or done else _orders.bind(text))
+
+
+func _question(text: String, accept: Callable, reject: Callable) -> void:
+	_speak(text, [$Rows/Hire.get_meta("accept"), $Rows/Leave.get_meta("decline")], [accept, reject], false, reject)
 
 
 # All three approaches can reach the same mission contact (MAIN 0x2A978, 0x2AAA7, 0x2AD13).
@@ -329,27 +430,49 @@ func _mission(id: int) -> bool:
 			_receipt(_message(879))
 		else:
 			var treasure := Event.Records.display_name([17, offer.treasure, 0], pending)
-			_prompt({"id": id}, _message(604) % treasure + "\n" + _message(605))
+			_continue_with(_message(604) % treasure, _offer_map)
 		return true
-	var debt := Contracts.collect_debt(pending, captain, id)
-	if debt.is_empty():
+	var bars := Contracts.debt_bars(pending, id)
+	if bars < 0:
 		return false
 	var sailor := Contracts.person(pending, id)
 	var greeting := _message(608) % [sailor.name, sailor.surname]
-	if debt.escaped:
-		_list_candidates()
-		_prompt({"reply": 613}, greeting + "\n" + _message(610))
-	else:
-		_prompt({"reply": 614}, greeting + "\n" + _message(609) % debt.bars)
+	_continue_with(greeting, _debt_reply.bind(bars), true)
 	return true
 
 
+func _offer_map() -> void:
+	_question(_message(605), _buy_map, _finish_interview if inn else _orders.bind(""))
+
+
+func _buy_map() -> void:
+	var records := Maps.buy_map(pending, visitor_id)
+	if records.size() > 1:
+		_continue_with(_message(records[0]), _receipt.bind(_message(records[1])))
+	else:
+		_receipt(_message(records[0]))
+
+
+func _debt_reply(bars: int) -> void:
+	var escaped := Contracts.debtor_escapes(pending, captain)
+	var reply := _message(610) if escaped else _message(609) % bars
+	var cancel := _settle_debt.bind(escaped, true)
+	var last := _continue_with.bind(_message(613 if escaped else 614), _settle_debt.bind(escaped), true, cancel)
+	_continue_with(reply, last, false, cancel)
+
+
+func _settle_debt(escaped: bool, leave := false) -> void:
+	Contracts.settle_debt(pending, visitor_id, escaped)
+	if escaped:
+		_list_candidates()
+	if inn or escaped or leave:
+		_finish_interview()
+	else:
+		_orders("")
+
+
 func _interview(drink: bool) -> void:
-	if not $Rows/Interview.is_visible_in_tree() or (drink and inn):
-		return
-	var id: int = $Rows/People.get_selected_id()
-	if id < 0:
-		return
+	var id := visitor_id
 	if drink and not Contracts.buy_drink(pending, city_id):
 		_receipt(_message(76))
 		return
@@ -359,8 +482,10 @@ func _interview(drink: bool) -> void:
 		var result := Contracts.treat(pending, captain, id)
 		var reply := _message(result.message)
 		if not result.talent.is_empty():
-			reply += "\n" + _message(46) + _message(139) % get_meta("attributes")[result.talent]
-		_receipt(reply)
+			var ability := _message(46) + _message(139) % get_meta("attributes")[result.talent]
+			_continue_with(reply, _receipt.bind(ability))
+		else:
+			_receipt(reply)
 		return
 	var hint := Contracts.information(pending, city_id)
 	if hint.has("drink"):
@@ -373,32 +498,6 @@ func _interview(drink: bool) -> void:
 			_receipt(_message(hint.message) % city)
 
 
-func _prompt(offer: Dictionary, text: String) -> void:
-	proposal = offer
-	_receipt(text)
-	$Rows/Interview.hide()
-	$Rows/Work.hide()
-	$Rows/People.focus_mode = Control.FOCUS_NONE
-	$Rows/People.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	$Rows/Leave.visible = not offer.has("reply")
-	$Rows/Leave.text = $Rows/Leave.get_meta("decline")
-	$Rows/Hire.text = $Rows/Hire.get_meta("next" if offer.has("reply") else "accept")
-	$Rows/Hire.grab_focus()
-
-
-func _end_offer(text: String) -> void:
-	proposal = {}
-	$Rows/People.focus_mode = Control.FOCUS_ALL
-	$Rows/People.mouse_filter = Control.MOUSE_FILTER_STOP
-	$Rows/Work.visible = not inn
-	$Rows/Leave.show()
-	$Rows/Leave.text = $Rows/Leave.get_meta("inn") if inn else tavern_leave
-	_describe_candidate(text.is_empty())
-	if not text.is_empty():
-		_receipt(text)
-	_focus_list()
-
-
 func cancel_offer() -> bool:
 	if $GamesPanel.visible:
 		$GamesPanel.back()
@@ -406,30 +505,23 @@ func cancel_offer() -> bool:
 	if $Contact.visible:
 		$Contact.back()
 		return true
-	if proposal.is_empty():
-		return false
-	_end_offer(_message(proposal.reply) if proposal.has("reply") else (_message(143) if proposal.has("salary") else ""))
-	return true
+	return false
 
 
-func _sign_navigator() -> void:
-	if not proposal.is_empty():
-		if proposal.has("reply"):
-			_end_offer(_message(proposal.reply))
-		elif proposal.has("salary"):
-			var signed := Contracts.sign(pending, captain, proposal)
-			_end_offer(_message(144 if signed else 49))
-		else:
-			var lines := PackedStringArray()
-			for record in Maps.buy_map(pending, proposal.id):
-				lines.append(_message(record))
-			_end_offer("\n".join(lines))
-		return
-	var id: int = $Rows/People.get_selected_id()
-	if id < 0 or _mission(id):
-		return
-	var offer := Contracts.offer(pending, captain, id, inn)
+func _invite() -> void:
+	if not _mission(visitor_id):
+		# MAIN 0x2AD5F. The protagonist asks before the recruit replies.
+		_continue_with(_message(48), _negotiate, true)
+
+
+func _negotiate() -> void:
+	var offer := Contracts.offer(pending, captain, visitor_id, inn)
 	if offer.has("salary"):
-		_prompt(offer, _message(offer.message) % offer.salary)
+		_question(_message(offer.message) % offer.salary, _sign_navigator.bind(offer), _receipt.bind(_message(143)))
 	else:
 		_receipt(_message(offer.message))
+
+
+func _sign_navigator(offer: Dictionary) -> void:
+	var signed := Contracts.sign(pending, captain, offer)
+	_receipt(_message(144 if signed else 49), signed)

@@ -481,10 +481,125 @@
 {"id":"UI/update_panel:@latest","source":"starter","ja":"新しい正式版はありません。","zh-TW":"目前沒有更新的正式版。"}
 {"id":"UI/update_panel:@available","source":"starter","ja":"v%s を利用できます。\nWindows 版をダウンロードしますか？（%.1f MiB）","zh-TW":"有新版 v%s。\n要下載 Windows 玩家包嗎？（%.1f MiB）"}
 {"id":"UI/update_panel:@downloading","source":"starter","ja":"v%s をダウンロード中　%d%%","zh-TW":"正在下載 v%s　%d%%"}
-{"id":"UI/update_panel:@ready","source":"starter","ja":"v%s の照合が完了しました。ゲームを終了して更新しますか？\n更新後は Play.cmd から起動してください。","zh-TW":"v%s 已通過檔案檢查。要結束遊戲並更新嗎？\n更新完成後，請用 Play.cmd 重新啟動。"}
+{"id":"UI/update_panel:@ready","source":"starter","ja":"v%s の照合が完了しました。ゲームを終了して更新しますか？\n更新後は Play.exe から起動してください。","zh-TW":"v%s 已通過檔案檢查。要結束遊戲並更新嗎？\n更新完成後，請用 Play.exe 重新啟動。"}
 {"id":"UI/update_panel:@download","source":"starter","ja":"ダウンロード","zh-TW":"下載"}
 {"id":"UI/update_panel:@apply","source":"starter","ja":"終了して更新","zh-TW":"結束並更新"}
 {"id":"UI/update_panel:@cancel","source":"starter","ja":"キャンセル","zh-TW":"取消"}
 {"id":"UI/update_panel:@failed","source":"starter","ja":"更新を確認できません。接続を確認するか、公式の Windows 版 ZIP をご利用ください。","zh-TW":"無法確認新版。請檢查網路連線，或從官方 Release 下載 Windows 玩家包。"}
 {"id":"UI/update_panel:@invalid","source":"starter","ja":"ダウンロードまたは照合に失敗しました。更新を中止しました。","zh-TW":"下載失敗或檔案驗證未通過，已停止更新。"}
 {"id":"UI/update_panel:@launch_failed","source":"starter","ja":"更新ツールを起動できません。新版の Update.cmd をお使いください。","zh-TW":"無法啟動更新工具，請改用新版玩家包中的 Update.cmd。"}
+{"id":"UI/tool_kit:@heading","source":"starter","ja":"素材の取り込みツール","zh-TW":"素材匯入工具","en":"Import tools"}
+{"id":"UI/tool_kit:@download","source":"starter","ja":"専用の Python、NumPy、音声変換ツールが必要です。\nGitHub からダウンロードしますか？（%.1f MiB）\n通常のゲーム起動には不要です。","zh-TW":"匯入素材需要專用工具（%.1f MiB）。\n要從 GitHub 下載並自動安裝嗎？\n平常玩遊戲不需要這些工具。","en":"Import requires the tool package (%.1f MiB).\nDownload it from GitHub and install it now?\nIt’s only needed for importing files."}
+{"id":"UI/tool_kit:@local","source":"starter","ja":"Play.exe と同じ場所にツールの ZIP があります。\n通信せずにこの ZIP からインストールしますか？","zh-TW":"在 Play.exe 旁找到工具 ZIP。\n要從這份 ZIP 安裝嗎？這次不會連網。","en":"A matching tools ZIP was found beside Play.exe.\nInstall it now without downloading anything?"}
+{"id":"UI/tool_kit:@recycle","source":"starter","ja":"取り込みが完了しました。ツール（%.1f MiB）を\nごみ箱に移しますか？　素材、翻訳、セーブは残ります。\n素材を作り直す際に再度確認します。","zh-TW":"已完成匯入。要將工具（%.1f MiB）移到資源回收筒嗎？\n匯入的素材、譯稿和存檔都會保留。\n下次需要重新匯入素材時，會再詢問是否安裝。","en":"Import complete. Move the tools (%.1f MiB)\nto the Recycle Bin? Your game files, saves and\ntranslations will stay. You can reinstall tools later."}
+{"id":"UI/tool_kit:@install","source":"starter","ja":"インストール","zh-TW":"安裝","en":"Install"}
+{"id":"UI/tool_kit:@get_tools","source":"starter","ja":"ダウンロード","zh-TW":"下載","en":"Download"}
+{"id":"UI/tool_kit:@cancel","source":"starter","ja":"キャンセル","zh-TW":"取消","en":"Cancel"}
+{"id":"UI/tool_kit:@remove","source":"starter","ja":"ごみ箱に移す","zh-TW":"移到資源回收筒","en":"Recycle tools"}
+{"id":"UI/tool_kit:@keep","source":"starter","ja":"残す","zh-TW":"保留工具","en":"Keep tools"}
+{"id":"UI/tool_kit:@fetching","source":"starter","ja":"ツールをダウンロードして確認しています…","zh-TW":"正在下載並驗證工具…","en":"Downloading and checking tools…"}
+{"id":"UI/tool_kit:@checking","source":"starter","ja":"素材の取り込みツールを確認しています…","zh-TW":"正在檢查素材匯入工具…","en":"Checking import tools…"}
+{"id":"UI/tool_kit:@cleaning","source":"starter","ja":"ツールをごみ箱に移しています…","zh-TW":"正在將工具移到資源回收筒…","en":"Moving tools to the Recycle Bin…"}
+{"id":"UI/tool_kit:@stopped","source":"starter","ja":"キャンセルしました。ツールは変更されていません。","zh-TW":"已取消，工具維持原狀。","en":"Cancelled. Your tools have not changed."}
+{"id":"UI/tool_kit:@problem","source":"starter","ja":"ツールを準備できません。接続または ZIP を確認してください。\n%s","zh-TW":"無法準備工具，請檢查網路連線或工具 ZIP。\n%s","en":"Could not prepare tools. Check the connection or ZIP.\n%s"}
+{"id":"UI/tool_kit:@retained","source":"starter","ja":"ツールを削除できませんでした。ゲームデータは残っています。\n%s","zh-TW":"無法移除工具，遊戲資料已保留。\n%s","en":"Could not remove tools. Your game files are safe.\n%s"}
+{"id":"UI/tool_kit:@ok","source":"starter","ja":"閉じる","zh-TW":"關閉","en":"Close"}
+{"id":"UI/steam_import:@outdated","source":"starter","ja":"この更新では一度だけ素材の再取り込みが必要です。セーブと翻訳ファイルは残ります。","zh-TW":"本次更新需重新匯入一次素材。存檔和譯稿都會保留。","en":"This update needs a one-time import. Your saves and translations will stay."}
+{"id":"UI/tool_kit:@incomplete","source":"starter","ja":"取り込みツールに不足または変更があります。","zh-TW":"現有匯入工具缺檔或內容已變更。","en":"Installed tools are incomplete or have changed."}
+{"id":"UI/tool_kit:@bad_zip","source":"starter","ja":"ローカルのツール ZIP は使用できません。","zh-TW":"本機工具 ZIP 不完整或版本不符。","en":"The local tools ZIP does not match this player."}
+{"id":"UI/import_prompt:@heading","source":"starter","ja":"ゲーム素材の取り込み","zh-TW":"匯入遊戲素材","en":"Import game files"}
+{"id":"UI/import_prompt:@found","source":"starter","ja":"Steam 版『大航海時代 II』が見つかりました。","zh-TW":"已找到 Steam 版《大航海時代 II》","en":"Found Daikoukai II in your Steam library."}
+{"id":"UI/import_prompt:@manual","source":"starter","ja":"選択したフォルダーから取り込みます。","zh-TW":"將從你選擇的遊戲資料夾匯入","en":"Using the game folder you selected."}
+{"id":"UI/import_prompt:@missing","source":"starter","ja":"Steam で日本語版『大航海時代 II』をインストールしてから、もう一度検索してください。","zh-TW":"請先在 Steam 安裝《大航海時代 II》日文版，再按「重新偵測」。","en":"Install the Japanese edition of Daikoukai II in Steam, then select Find again."}
+{"id":"UI/import_prompt:@browse","source":"starter","ja":"フォルダーを選ぶ…","zh-TW":"自行選擇資料夾…","en":"Choose folder…"}
+{"id":"UI/import_prompt:@find","source":"starter","ja":"もう一度検索","zh-TW":"重新偵測","en":"Find again"}
+{"id":"UI/import_prompt:@begin","source":"starter","ja":"取り込んで始める","zh-TW":"匯入並開始遊戲","en":"Import and play"}
+{"id":"UI/import_prompt:@again","source":"starter","ja":"もう一度取り込む","zh-TW":"重新匯入素材","en":"Import again"}
+{"id":"UI/import_prompt:@back","source":"starter","ja":"タイトルに戻る","zh-TW":"返回標題","en":"Back to title"}
+{"id":"UI/import_prompt:@quit","source":"starter","ja":"ゲームを終了","zh-TW":"結束遊戲","en":"Quit"}
+{"id":"UI/import_prompt:@first","source":"starter","ja":"初回は数分かかります。Steam のゲーム本体は変更しません。","zh-TW":"首次匯入需要幾分鐘，不會修改 Steam 裡的原版遊戲。","en":"The first import takes a few minutes. Your Steam installation stays unchanged."}
+{"id":"UI/import_prompt:@reused","source":"starter","ja":"ゲーム内の言語は前回の設定を引き継ぎます。","zh-TW":"遊戲文字會沿用上次的語言設定","en":"Game text will use your previous language setting."}
+{"id":"UI/import_prompt:@original","source":"starter","ja":"ゲーム内の言語　原版の日本語","zh-TW":"遊戲文字　原版日文","en":"Game text · Original Japanese"}
+{"id":"UI/import_prompt:@personal","source":"starter","ja":"ゲーム内の翻訳　%s","zh-TW":"遊戲譯稿　%s","en":"Game translation · %s"}
+{"id":"UI/import_prompt:@select_text","source":"starter","ja":"個人翻訳を選ぶ…","zh-TW":"選擇個人譯稿…","en":"Choose translation…"}
+{"id":"UI/import_prompt:@reset_text","source":"starter","ja":"選択を解除","zh-TW":"取消選取","en":"Clear selection"}
+{"id":"UI/import_prompt:@reveal","source":"starter","ja":"翻訳フォルダーを開く","zh-TW":"開啟翻譯資料夾","en":"Open translations"}
+{"id":"UI/import_prompt:@installed","source":"starter","ja":"取り込んだ素材を使用中です。変更する場合は、もう一度取り込んでください。","zh-TW":"目前已可使用匯入的素材，需要更新時才須重新匯入。","en":"Your game files are ready. Import again only to refresh them."}
+{"id":"UI/import_prompt:@folder_title","source":"starter","ja":"Daikoukai2.exe があるフォルダーを選択","zh-TW":"選擇含 Daikoukai2.exe 的遊戲資料夾","en":"Choose the folder containing Daikoukai2.exe"}
+{"id":"UI/import_prompt:@draft_title","source":"starter","ja":"翻訳ファイルを選択","zh-TW":"選擇個人翻譯檔","en":"Choose a translation file"}
+{"id":"UI/import_prompt:@draft","source":"starter","ja":"my.personal.json の text 欄を編集してください。ja と記号は変更しないでください。","zh-TW":"請編輯 my.personal.json 裡的 text 欄，保留原本的 ja 和控制符號。","en":"Edit the text fields in my.personal.json. Keep the ja fields and control codes intact."}
+{"id":"UI/import_prompt:@draft_error","source":"starter","ja":"翻訳原稿を作成できません。ひな形と保存先の権限を確認してください。","zh-TW":"無法建立譯稿，請檢查範本和資料夾權限。","en":"Could not create a draft. Check the template and folder permissions."}
+{"id":"UI/import_prompt:@wrong_folder","source":"starter","ja":"Daikoukai2.exe が見つかりません。Steam の「ローカルファイルを閲覧」で開いた場所を選んでください。","zh-TW":"找不到 Daikoukai2.exe。請在 Steam 選「瀏覽本機檔案」，再選擇該資料夾。","en":"Daikoukai2.exe was not found. Select the folder shown by Browse local files in Steam."}
+{"id":"UI/import_prompt:@no_tools","source":"starter","ja":"取り込みツールが見つかりません。ファイルを確認してください。","zh-TW":"找不到匯入工具，請檢查工具檔案。","en":"Import tools not found. Check the tool files."}
+{"id":"UI/import_prompt:@no_python","source":"starter","ja":"取り込みツールを起動できません。ツールのインストールを確認してください。","zh-TW":"無法啟動匯入工具，請確認工具安裝完整。","en":"Could not start the importer. Check the tools installation."}
+{"id":"UI/import_prompt:@failed","source":"starter","ja":"取り込みに失敗しました。ファイルを確認してください。\n%s","zh-TW":"匯入失敗，請確認遊戲檔案。\n%s","en":"Import failed. Check the game files.\n%s"}
+{"id":"UI/import_prompt:@invalid","source":"starter","ja":"素材を確認できません。保存先の権限を確認し、再度取り込んでください。","zh-TW":"無法驗證或啟用素材，請確認資料夾權限再重新匯入。","en":"Could not verify or load the files. Check folder permissions and import again."}
+{"id":"UI/import_prompt:@tool_info","source":"starter","ja":"取り込み時にツールを確認します。必要な場合のみ、ダウンロード前に確認します。完了後はツールを残すか、ごみ箱に移すか選べます。","zh-TW":"將先檢查工具，需要下載時會先詢問。匯入完成後可保留工具或移到資源回收筒。","en":"Tools are checked first. You’ll be asked before any download. After import you can keep the tools or recycle them."}
+{"id":"UI/import_prompt:@silent","source":"starter","ja":"音源ツールがないため、音楽と効果音は取り込みません。","zh-TW":"目前缺少音訊工具，這次不會匯入音樂和音效。","en":"Audio tools are unavailable. Music and effects will be skipped."}
+{"id":"UI/import_prompt:@source","source":"starter","ja":"原版のデータを確認中…","zh-TW":"正在驗證原版遊戲資料…","en":"Checking game files…"}
+{"id":"UI/import_prompt:@text","source":"starter","ja":"日本語の文章と名前を整理中…","zh-TW":"正在整理日文文字與姓名…","en":"Preparing Japanese text and names…"}
+{"id":"UI/import_prompt:@title","source":"starter","ja":"オープニングと人物画像を準備中…","zh-TW":"正在準備片頭和人物圖像…","en":"Preparing the opening and portraits…"}
+{"id":"UI/import_prompt:@scenarios","source":"starter","ja":"シナリオとエンディングを準備中…","zh-TW":"正在準備劇情和結局…","en":"Preparing stories and endings…"}
+{"id":"UI/import_prompt:@world","source":"starter","ja":"海図、航路、戦闘データを準備中…","zh-TW":"正在準備海圖、航線和戰鬥資料…","en":"Preparing charts, routes and battle data…"}
+{"id":"UI/import_prompt:@ports","source":"starter","ja":"港の街並みを描画中　%s / %s","zh-TW":"正在繪製港口街景　%s / %s","en":"Drawing ports · %s / %s"}
+{"id":"UI/import_prompt:@audio","source":"starter","ja":"音楽と効果音を準備中…","zh-TW":"正在準備原版音樂和音效…","en":"Preparing music and effects…"}
+{"id":"UI/import_prompt:@arrange","source":"starter","ja":"現代アレンジを準備中…","zh-TW":"正在準備現代編曲…","en":"Preparing arranged music…"}
+{"id":"UI/import_prompt:@verify","source":"starter","ja":"取り込み結果を確認中…","zh-TW":"正在驗證匯入結果…","en":"Verifying imported files…"}
+{"id":"UI/settings_panel/Panel/Margin/Rows/DataActions/ClearData:text","source":"starter","ja":"データ削除","zh-TW":"清除資料","en":"Clear data"}
+{"id":"UI/settings_panel/Panel/Margin/Rows/DataActions/ImportData:text","source":"starter","ja":"データ取込","zh-TW":"匯入資料","en":"Import data"}
+{"id":"UI/settings_panel/Panel/Margin/Rows/DataActions/ExportData:text","source":"starter","ja":"データ出力","zh-TW":"匯出資料","en":"Export data"}
+{"id":"UI/data_panel:@cache","source":"starter","ja":"ゲーム素材（現在・旧版）","zh-TW":"遊戲素材快取（目前及舊版）","en":"Imported game files (current and older)"}
+{"id":"UI/data_panel:@materials","source":"starter","ja":"Steam のゲーム素材・個人翻訳の選択","zh-TW":"從 Steam 匯入遊戲素材，可選個人譯稿","en":"Steam game files and optional personal translation"}
+{"id":"UI/data_panel:@template","source":"starter","ja":"翻訳用の空のひな形","zh-TW":"空白翻譯範本","en":"Blank translation template"}
+{"id":"UI/data_panel:@untouched","source":"starter","ja":"未編集の標準翻訳ひな形","zh-TW":"未修改的標準空白翻譯範本","en":"Unmodified default translation template"}
+{"id":"UI/data_panel:@tools","source":"starter","ja":"取り込みツール","zh-TW":"匯入工具","en":"Import tools"}
+{"id":"UI/data_panel:@uninstalled","source":"starter","ja":"取り込みツール（未導入）","zh-TW":"匯入工具（未安裝）","en":"Import tools (not installed)"}
+{"id":"UI/data_panel:@saves","source":"starter","ja":"セーブデータ（全スロット）","zh-TW":"遊戲存檔（所有欄位）","en":"Saved games (all slots)"}
+{"id":"UI/data_panel:@settings","source":"starter","ja":"環境設定","zh-TW":"環境設定","en":"Game settings"}
+{"id":"UI/data_panel:@back","source":"starter","ja":"戻る","zh-TW":"返回","en":"Back"}
+{"id":"UI/data_panel:@next","source":"starter","ja":"次へ","zh-TW":"下一步","en":"Next"}
+{"id":"UI/data_panel:@choose","source":"starter","ja":"フォルダーを選択…","zh-TW":"選擇資料夾…","en":"Choose folder…"}
+{"id":"UI/data_panel:@clear_hint","source":"starter","ja":"選択した項目だけをごみ箱へ移します。\nSteam の原本、個人翻訳、外部のバックアップは残ります。","zh-TW":"只會將勾選的項目移到資源回收筒。\nSteam 原檔、私人譯稿與另存的備份都會保留。","en":"Only selected items go to the Recycle Bin. Steam originals, personal translations and separate backups stay in place."}
+{"id":"UI/data_panel:@import_hint","source":"starter","ja":"次の画面で Steam の場所を確認できます。\nセーブや設定を戻すには下の項目を選んでください。","zh-TW":"下一步可確認 Steam 安裝位置。\n若要還原備份，請勾選存檔或設定。","en":"Confirm the Steam location on the next screen. Select saved games or settings to restore a backup."}
+{"id":"UI/data_panel:@export_hint","source":"starter","ja":"選択先に日付入りの新しいフォルダーを作成します。\n個人翻訳とゲーム素材は含みません。","zh-TW":"會在指定位置建立有日期的新資料夾。\n匯出內容不含私人譯稿和遊戲素材。","en":"A new dated folder will be created. Personal translations and game assets are excluded."}
+{"id":"UI/data_panel:@combined_hint","source":"starter","ja":"書き出したフォルダーから選択した項目を戻した後、素材の取り込み画面に進みます。\n","zh-TW":"請選擇先前匯出的備份資料夾。\n還原勾選項目後，會開啟素材匯入畫面。","en":"Choose an exported backup folder. Selected data is restored before Steam import opens."}
+{"id":"UI/data_panel:@restore_hint","source":"starter","ja":"書き出したフォルダーを選んでください。\n同名のファイルは確認後にバックアップします。","zh-TW":"請選擇先前匯出的備份資料夾。\n覆蓋同名檔案前會先確認並備份。","en":"Select an exported backup folder. Existing files will be backed up before replacement."}
+{"id":"UI/data_panel:@pick_backup","source":"starter","ja":"書き出したバックアップフォルダーを選択","zh-TW":"選擇先前匯出的備份資料夾","en":"Choose a previously exported backup folder"}
+{"id":"UI/data_panel:@pick_export","source":"starter","ja":"書き出し先を選択","zh-TW":"選擇匯出位置","en":"Choose an export location"}
+{"id":"UI/data_panel:@checking","source":"starter","ja":"データを確認しています…","zh-TW":"正在檢查資料…","en":"Checking data…"}
+{"id":"UI/data_panel:@cache_count","source":"starter","ja":"素材キャッシュ　%d 件","zh-TW":"素材快取 %d 份","en":"Material caches: %d"}
+{"id":"UI/data_panel:@save_count","source":"starter","ja":"セーブデータ　%d 件","zh-TW":"遊戲存檔 %d 份","en":"Saved games: %d"}
+{"id":"UI/data_panel:@tool_size","source":"starter","ja":"取り込みツール　%.1f MiB","zh-TW":"匯入工具約 %.1f MiB","en":"Import tools: %.1f MiB"}
+{"id":"UI/data_panel:@skipped","source":"starter","ja":"変更済み、または確認できない %d 件は残します。","zh-TW":"已保留 %d 個曾修改或無法確認的項目。","en":"Keeping %d edited or unrecognized items."}
+{"id":"UI/data_panel:@trash","source":"starter","ja":"選択した項目をごみ箱に移しますか？","zh-TW":"要將上列項目移到資源回收筒嗎？","en":"Move the items above to the Recycle Bin?"}
+{"id":"UI/data_panel:@replace","source":"starter","ja":"同名の %d 件をバックアップして上書きしますか？","zh-TW":"要先備份再覆蓋 %d 個同名檔案嗎？","en":"Back up and replace %d existing files?"}
+{"id":"UI/data_panel:@restore_new","source":"starter","ja":"このデータを取り込みますか？","zh-TW":"要匯入上列項目嗎？","en":"Restore the selected data?"}
+{"id":"UI/data_panel:@then_import","source":"starter","ja":"復元後に素材の取り込み画面を開きます。","zh-TW":"還原後會開啟素材匯入畫面。","en":"Steam import opens after restoration."}
+{"id":"UI/data_panel:@restart","source":"starter","ja":"完了後に一度ゲームを終了してください。","zh-TW":"完成後請結束遊戲並重新啟動。","en":"Close and reopen the game when done."}
+{"id":"UI/data_panel:@nothing","source":"starter","ja":"該当するデータはありません。","zh-TW":"找不到可清除的項目。","en":"No matching data to clear."}
+{"id":"UI/data_panel:@recycle","source":"starter","ja":"ごみ箱に移す","zh-TW":"移到資源回收筒","en":"Recycle"}
+{"id":"UI/data_panel:@restore","source":"starter","ja":"復元","zh-TW":"還原","en":"Restore"}
+{"id":"UI/data_panel:@tool_error","source":"starter","ja":"ツールを移動できません。ほかの項目は変更していません。\n%s","zh-TW":"無法移除工具，其餘項目未變更。\n%s","en":"Unable to recycle tools. Other items were left alone.\n%s"}
+{"id":"UI/data_panel:@tools_removed","source":"starter","ja":"ツールはごみ箱に移しました。","zh-TW":"匯入工具已移到資源回收筒。","en":"Tools were moved to the Recycle Bin."}
+{"id":"UI/data_panel:@import_done","source":"starter","ja":"選択したデータを復元しました。","zh-TW":"已還原勾選的資料。","en":"Selected data restored."}
+{"id":"UI/data_panel:@export_done","source":"starter","ja":"次のフォルダーに書き出しました。","zh-TW":"已匯出至下列資料夾。","en":"Exported to this folder."}
+{"id":"UI/data_panel:@clear_done","source":"starter","ja":"選択したデータをごみ箱に移しました。","zh-TW":"已將所選資料移到資源回收筒。","en":"Selected data moved to the Recycle Bin."}
+{"id":"UI/data_panel:@backup","source":"starter","ja":"上書き前のバックアップ","zh-TW":"覆蓋前的備份位置","en":"Backup of previous files"}
+{"id":"UI/data_panel:@open","source":"starter","ja":"フォルダーを開く","zh-TW":"開啟資料夾","en":"Open folder"}
+{"id":"UI/data_panel:@quit","source":"starter","ja":"ゲームを終了","zh-TW":"結束遊戲","en":"Quit game"}
+{"id":"UI/data_panel:@scene_error","source":"starter","ja":"素材の取り込み画面を開けません。","zh-TW":"無法開啟素材匯入畫面。","en":"Unable to open Steam import."}
+{"id":"UI/data_panel:@missing_saves","source":"starter","ja":"セーブデータがありません。フォルダーまたは選択項目を確認してください。","zh-TW":"找不到遊戲存檔，請確認資料夾或取消勾選存檔。","en":"No saved games found. Check the folder or deselect saved games."}
+{"id":"UI/data_panel:@invalid_file","source":"starter","ja":"データがないか、形式を確認できません。\n%s","zh-TW":"找不到檔案或無法確認格式。\n%s","en":"Missing or unsupported file.\n%s"}
+{"id":"UI/data_panel:@write_error","source":"starter","ja":"書き込みに失敗しました。空き容量と権限を確認してください。\n%s","zh-TW":"寫入失敗，請確認剩餘空間及權限。\n%s","en":"Write failed. Check disk space and permissions.\n%s"}
+{"id":"UI/data_panel:@changed","source":"starter","ja":"データが変更されました。再度確認してください。\n%s","zh-TW":"資料已變更，請重新確認。\n%s","en":"Data changed. Check the selection again.\n%s"}
+{"id":"UI/data_panel:@trash_error","source":"starter","ja":"ごみ箱に移せません。データは元の場所に戻しました。","zh-TW":"無法移到資源回收筒，資料已復原。","en":"Recycling failed. Files were restored."}
+{"id":"UI/data_panel:@recovery","source":"starter","ja":"自動復元できません。次のフォルダーを確認してください。\n%s","zh-TW":"無法完全復原，請檢查下列資料夾。\n%s","en":"Rollback incomplete. Check this folder.\n%s"}
+{"id":"UI/port/Bar/Captain/FameLabel:text","source":"starter","ja":"名声","zh-TW":"聲望"}
+{"id":"UI/port/Bar/Captain/FundsLabel:text","source":"starter","ja":"所持金　…","zh-TW":"現金　…"}
+{"id":"UI/port/Bar/Captain/IngotsLabel:text","source":"starter","ja":"金塊","zh-TW":"金塊"}
+{"id":"UI/port/Bar/Harbor/Heading/Title:@format","source":"starter","ja":"%s港","zh-TW":"%s港"}
+{"id":"UI/port/Bar/Harbor/Heading/Region:@format","source":"starter","ja":"%s地方","zh-TW":"%s"}
+{"id":"UI/port/Bar/Harbor/Heading/Region:@supply","source":"starter","ja":"補給港","zh-TW":"補給港"}
+{"id":"UI/port/Bar/Harbor/Market/TradeInvestmentLabel:text","source":"starter","ja":"商業投資額","zh-TW":"商業投資額"}
+{"id":"UI/port/Bar/Harbor/Market/IndustrialInvestmentLabel:text","source":"starter","ja":"工業投資額","zh-TW":"工業投資額"}
+{"id":"UI/port/Bar/Harbor/Market/AveragePriceLabel:text","source":"starter","ja":"平均物価","zh-TW":"平均物價"}

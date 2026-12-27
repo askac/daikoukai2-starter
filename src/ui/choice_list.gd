@@ -6,6 +6,13 @@ var selected: int:
 		return -1 if rows.is_empty() else rows[0]
 
 
+func _draw() -> void:
+	# ItemList repeats every caption on hover. Keep explicit hints and clipped rows.
+	for row in item_count:
+		var clipped := get_item_rect(row, false).size.x > get_item_rect(row).size.x
+		set_item_tooltip_enabled(row, clipped or not get_item_tooltip(row).is_empty())
+
+
 func add_choice(caption: String, id: int, detail: Variant = null) -> void:
 	var row := add_item(caption)
 	set_item_metadata(row, {"id": id, "detail": detail})

@@ -6,6 +6,7 @@ const Table := preload("res://src/tavern_game.gd")
 const Game := Table.Game
 const Phase := Table.Phase
 const Opening := preload("res://src/opening.gd")
+const Dialogue := preload("res://src/facility_dialogue.gd")
 const VALUES := ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]
 const CARD := Vector2(32, 48)
 const DIE := Vector2(24, 24)
@@ -14,6 +15,9 @@ var opening
 var table: Table
 var cards: Texture2D
 var dice: Texture2D
+var dialogue: Dialogue
+var player_face: Texture2D
+var faces: Array[Texture2D] = []
 
 
 func _ready() -> void:
@@ -37,7 +41,9 @@ func _message(id: int) -> String:
 	return opening.page(id, opening.service_messages)
 
 
-func begin(pending: Dictionary, source) -> void:
+func begin(pending: Dictionary, source, stage: Dialogue, captain: Dictionary) -> void:
+	dialogue = stage
+	player_face = stage.person_portrait(captain)
 	story = pending
 	opening = source
 	var session := get_node("/root/GameSession")
@@ -74,6 +80,10 @@ func _play(game: Game) -> void:
 	if story.gold < Table.MINIMUM:
 		return
 	table = Table.new(story, game)
+	faces.clear()
+	for opponent in table.opponents:
+		faces.append(dialogue.composite_portrait(opponent.x, opponent.y))
+	faces.append(player_face)
 	%Games.hide()
 	%Title.text = %Blackjack.text if game == Game.BLACKJACK else %Dice.text
 	_refresh()
@@ -84,7 +94,7 @@ func _refresh() -> void:
 	%Bet.visible = table.phase == Phase.BET
 	%Back.visible = table.phase not in [Phase.CARDS, Phase.ROLL, Phase.RAISE]
 	%Keep.visible = table.phase == Phase.ROLL
-	%Hands.visible = table.phase != Phase.INVITATION
+	%Hands.show()
 	%Hands.queue_redraw()
 	%Other.hide()
 	%Apply.text = get_meta("accept")
@@ -178,9 +188,36 @@ func _label(point: Vector2, caption: String, color := Color("291f14")) -> void:
 	%Hands.draw_string(%Title.get_theme_font("font"), point, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, color)
 
 
+func _portrait(seat: int, rect: Rect2) -> void:
+	if faces[seat]:
+		%Hands.draw_texture_rect(faces[seat], rect, false)
+		if rect.size == Dialogue.FACE:
+			%Hands.draw_style_box(Dialogue.FRAME.trim, rect.grow(Dialogue.CAPTION_GAP))
+		else:
+			%Hands.draw_rect(rect.grow(1), Color("925c29"), false, 1)
+
+
+func _seats() -> void:
+	var labels: PackedStringArray = get_meta("seats")
+	if table.game == Game.BLACKJACK:
+		labels = [get_meta("dealer"), get_meta("player")]
+	var space: float = %Hands.size.x / faces.size()
+	var face := Dialogue.FACE
+	var top := Dialogue.CAPTION_GAP
+	if %Bet.visible:
+		face *= 0.5
+		top += %Bet.size.y
+	for seat in faces.size():
+		var x := floorf(space * (seat + 0.5))
+		_portrait(seat, Rect2(Vector2(x - face.x / 2, top), face))
+		%Hands.draw_string(%Title.get_theme_font("font"), Vector2(x - space / 2, top + face.y + 22),
+				labels[seat], HORIZONTAL_ALIGNMENT_CENTER, space, 15, Color("291f14"))
+
+
 @warning_ignore("integer_division")
-func _cards(hand: Array, y: int, title: String, concealed: bool) -> void:
-	_label(Vector2(4, y + 28), title)
+func _cards(hand: Array, y: int, seat: int, concealed: bool) -> void:
+	_portrait(seat, Rect2(Vector2(3, y + 4), Dialogue.FACE / 2))
+	_label(Vector2(42, y + 28), get_meta("dealer" if seat == 0 else "player"))
 	for i in hand.size():
 		var card: int = Table.DECK_SIZE if concealed else int(hand[i])
 		var point := Vector2(96 + 46 * i, y)
@@ -201,14 +238,17 @@ func _cards(hand: Array, y: int, title: String, concealed: bool) -> void:
 func _draw_hands() -> void:
 	if not table:
 		return
-	if table.game == Game.BLACKJACK:
-		_cards(table.dealer, 0, get_meta("dealer"), table.phase != Phase.RESULT)
-		_cards(table.player, 58, get_meta("player"), false)
+	if table.phase == Phase.INVITATION or (table.game == Game.DICE and table.phase in [Phase.BET, Phase.RAISE]):
+		_seats()
+	elif table.game == Game.BLACKJACK:
+		_cards(table.dealer, 0, 0, table.phase != Phase.RESULT)
+		_cards(table.player, 58, 1, false)
 	elif table.phase in [Phase.ROLL, Phase.RESULT]:
 		for seat in table.hands.size():
 			var hand: Array = table.hands[seat]
 			var top := 40 * seat
-			_label(Vector2(4, top + 22), get_meta("seats")[seat])
+			_portrait(seat, Rect2(Vector2(3, top + 2), Dialogue.FACE * 0.375))
+			_label(Vector2(32, top + 22), get_meta("seats")[seat])
 			if hand.is_empty() or (seat == Table.PLAYER and table.phase == Phase.ROLL):
 				continue
 			for i in hand.size():

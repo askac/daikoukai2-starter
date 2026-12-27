@@ -9,6 +9,15 @@ if (-not [Environment]::Is64BitOperatingSystem -or $env:PROCESSOR_ARCHITECTURE -
 }
 $spec = (Get-Content -Raw -Encoding UTF8 -LiteralPath "$PSScriptRoot\runtime.json" | ConvertFrom-Json).python
 $runtime = Join-Path $root '.runtime'
+if ([IO.File]::Exists("$runtime\base.json") -or [IO.Directory]::Exists("$runtime\win-base") -or
+    [IO.File]::Exists("$root\..\Play.exe")) {
+    if ($PrepareOnly) {
+        $check = Start-Process -FilePath "$root\..\Play.exe" -ArgumentList '-Check' -Wait -PassThru
+        exit $check.ExitCode
+    }
+    Start-Process -FilePath "$root\..\Play.exe"
+    exit 0
+}
 [IO.Directory]::CreateDirectory($runtime) | Out-Null
 $lock = [IO.File]::Open("$runtime\setup.lock", 'OpenOrCreate', 'ReadWrite', 'None')
 try {
@@ -48,6 +57,8 @@ try {
     if ((Get-FileHash -LiteralPath $python).Hash -ne $spec.exe) {
         throw 'The private interpreter has changed. Rename .runtime and restart Play.cmd.'
     }
+    $steam = Get-ItemPropertyValue -LiteralPath 'HKCU:\Software\Valve\Steam' -Name SteamPath -ErrorAction SilentlyContinue
+    if ($steam) { $env:DAIKOUKAI2_STEAM_ROOT = $steam }
     $options = @()
     if ($PrepareOnly) { $options += '--prepare-only' }
     & $python -I -B -X utf8 -u "$PSScriptRoot\starter.py" @options
