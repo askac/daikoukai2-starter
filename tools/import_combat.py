@@ -7,9 +7,14 @@ import struct
 
 from import_materials import ROOT, load_text, verified_bytes, write_output
 from import_main_rules import load_rules
-from import_opening import FIRST_NAME_RECORD, NAME_RECORD_SIZE, planar_rows
+from import_opening import FACE_WIDTH, FIRST_NAME_RECORD, NAME_RECORD_SIZE, planar_rows
 from import_port import TRANSPARENT, indexed_png
 from resource_codecs.archives import extract_entry, read_archive
+
+# MAIN 0xBFD6 and 0xBFFA select one uncompressed bank after the LS11 entries.
+FACE_BANKS = 7
+FACE_BANK_BYTES = 0x60c0
+FACE_PLANES = 3
 
 # MAIN 0x100E0, 0x10243 and 0x11061. Masked HDAT frames prefix one plane.
 NAVAL = (('terrain', 13, 32, 32, 4, False), ('ship', 24, 32, 32, 4, True),
@@ -94,6 +99,17 @@ def check_duel_poses(poses, motion):
             raise ValueError('Missing duel action pose')
 
 
+def portrait_parts(kao, palette):
+    last = read_archive(kao)[-1]
+    raw = kao[last['offset'] + last['size']:]
+    stride = FACE_WIDTH // 8 * FACE_PLANES
+    colors = 1 << FACE_PLANES
+    if len(raw) != FACE_BANKS * FACE_BANK_BYTES or len(raw) % stride or len(palette) < colors * 3:
+        raise ValueError('Unexpected composite portrait layout')
+    # Keep palette indices for the original bitwise OR of overlapping layers.
+    return palette[:colors * 3] + b''.join(planar_rows(raw, FACE_WIDTH, len(raw) // stride, FACE_PLANES))
+
+
 def prepare(source):
     manifest = json.loads((source / 'provenance.json').read_text(encoding='utf-8'))
     files = {item['name']: item for item in manifest['files']}
@@ -103,6 +119,7 @@ def prepare(source):
 
     palette = verified_bytes(source / 'reference/lisbon-day.rgb', manifest['lisbon_day_palette'])
     output = naval_art(material('HDAT.PUT'), palette)
+    output['portrait-parts.bin'] = portrait_parts(material('KAO.LZW'), palette)
     motion = load_rules(source)['duel']
     data1 = material('DATA1.LZW')
     output.update(duel_stages(data1, palette, motion['size']))

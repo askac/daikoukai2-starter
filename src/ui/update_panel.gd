@@ -27,7 +27,7 @@ func _ready() -> void:
 
 func supported() -> bool:
 	return OS.get_name() == "Windows" and FileAccess.file_exists(HELPER) \
-			and FileAccess.file_exists("res://.runtime/active.json") \
+			and FileAccess.file_exists("res://.runtime/base.json") \
 			and FileAccess.file_exists(ProjectSettings.globalize_path("res://").path_join("../update.json").simplify_path())
 
 
@@ -48,7 +48,7 @@ static func candidate(data: Variant, current: String) -> Dictionary:
 			break
 		if parts[i].to_int() < installed[i].to_int() or i == parts.size() - 1:
 			return {"newer": false}
-	var name := "Daikoukai2-Starter-" + tag + "-windows-x64.zip"
+	var name := "Daikoukai2-Starter-" + tag + "-windows-x64-base.zip"
 	var url := DOWNLOADS + tag + "/" + name
 	var result := {}
 	for asset in data.assets:

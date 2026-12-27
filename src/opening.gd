@@ -44,6 +44,7 @@ var skill_labels: Array
 var tavern_labels: Array
 var fame_titles: Array
 var guest_fleets: Array
+var inn_fleets: Array
 var contact_labels: Array
 var question_labels: Array
 var investigation_labels: Array
@@ -119,6 +120,7 @@ func load_for(session) -> bool:
 	tavern_labels = texts.banks["MENU.DAT"].get("15", [])
 	fame_titles = texts.banks["MENU.DAT"].get("10", [])
 	guest_fleets = texts.banks["MENU.DAT"].get("11", [])
+	inn_fleets = texts.banks["MENU.DAT"].get("2", [])
 	contact_labels = texts.banks["MENU.DAT"].get("14", [])
 	question_labels = texts.banks["MENU.DAT"].get("13", [])
 	investigation_labels = [texts.banks["MENU.DAT"].get("44", []), texts.banks["MENU.DAT"].get("45", [])]
@@ -152,7 +154,7 @@ func load_for(session) -> bool:
 			or item_labels.size() < 2 or watch_labels.size() < 3 or compass_labels.size() < 8 or village_labels.size() < 5 or coast_labels.size() < 4
 			or inn_interview.size() < 2 or tavern_interview.size() < 3 or tavern_labels.size() < 6
 			or contact_labels.size() < 4 or question_labels.size() < 3
-			or fame_titles.size() < 3 or guest_fleets.size() < 3
+			or fame_titles.size() < 3 or guest_fleets.size() < 3 or inn_fleets.size() < 3
 			or investigation_labels[0].size() < 3 or investigation_labels[1].size() < 3):
 		return false
 	guild_labels = texts.banks["MENU.DAT"].get("1", [])

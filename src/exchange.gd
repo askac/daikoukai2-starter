@@ -1,6 +1,7 @@
 extends PanelContainer
 
 signal closed
+signal speaker_page(speaker: Dictionary, text: String, labels: PackedStringArray, actions: Array[Callable], cancel: Callable)
 const Language := preload("res://src/game_language.gd")
 const Voyage := preload("res://src/voyage.gd")
 const Stores := preload("res://src/ship_stores.gd")
@@ -27,6 +28,7 @@ var people: Dictionary
 var service_messages: Dictionary
 var player_nation: int
 var negotiation: Bargain
+var accountant_id := -1
 var replies: Array
 var negotiated_price := -1
 
@@ -308,6 +310,7 @@ func _begin_bargain() -> void:
 			return
 		people = catalog.people
 	var accountant := -1
+	accountant_id = -1
 	# MAIN 0x9FAE takes the first roster member assigned to role 4.
 	for member in story.get("navigators", [story.get("navigator", -1)]):
 		var id := int(member)
@@ -318,6 +321,7 @@ func _begin_bargain() -> void:
 			role = int(story.get("matthew_role", role))
 		if role == 4:
 			accountant = _officer_field(id, "skill_flags")
+			accountant_id = id
 			break
 	var rank := int(story.get("rank", 0)) if player_nation == _port_nation() else 0
 	negotiation = Bargain.new(_unit_price(), rank, _officer_field(captain, "skill_flags"), accountant)
@@ -355,6 +359,13 @@ func _next_reply() -> void:
 		var lines: Array = service_messages[str(page[0])]
 		var message := "\n".join(lines).replace("%u", "%d")
 		%Reply.text = message if page.size() == 1 else message % int(page[1])
+		# MAIN 0x28DB4 opens a separate portrait for the intervening officer.
+		if page[0] == Bargain.OFFICER_REPLY:
+			var id := accountant_id if negotiation.accountant_speaks else captain
+			var officer := Voyage.Market.Contracts.person(story, id)
+			var actions: Array[Callable] = [_next_reply]
+			speaker_page.emit(officer, %Reply.text, [%Continue.text], actions, back)
+			return
 	%Continue.visible = not replies.is_empty() or negotiation.agreed >= 0
 	%BidRow.visible = not %Continue.visible
 	if %Continue.visible:

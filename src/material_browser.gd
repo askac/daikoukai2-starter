@@ -93,9 +93,12 @@ func _ready() -> void:
 func _play_intro() -> void:
 	session.play_music(0)
 	var duration := 0.0
-	if session.music_track == 0 and session.music.stream is AudioStreamWAV:
-		var cue: AudioStreamWAV = session.music.stream
-		cue.loop_mode = AudioStreamWAV.LOOP_DISABLED
+	if session.music_track == 0 and session.music:
+		var cue: AudioStream = session.music.stream
+		if cue is AudioStreamWAV:
+			cue.loop_mode = AudioStreamWAV.LOOP_DISABLED
+		elif cue is AudioStreamOggVorbis:
+			cue.loop = false
 		duration = cue.get_length()
 	session.intro_seen = true
 	%Start.hide()

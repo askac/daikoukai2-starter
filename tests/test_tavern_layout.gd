@@ -16,6 +16,18 @@ func _run() -> void:
 	await process_frame
 	var initial: Rect2 = panel.get_rect()
 	var vessel: ItemList = rows.get_node("Vessel")
+	vessel.add_item("A")
+	vessel.add_item("W".repeat(60))
+	vessel.add_item("B")
+	vessel.set_item_tooltip(2, "Custom hint")
+	await process_frame
+	await process_frame
+	check(not vessel.is_item_tooltip_enabled(0) and vessel.is_item_tooltip_enabled(1)
+			and vessel.is_item_tooltip_enabled(2), "Only clipped captions and explicit hints should have tooltips")
+	vessel.set_item_text(1, "C")
+	await process_frame
+	await process_frame
+	check(not vessel.is_item_tooltip_enabled(1), "A replaced caption retained a redundant tooltip")
 	var ledger := vessel.get_global_rect()
 	var quote: Label = rows.get_node("Quote")
 	check(absf(ledger.size.x - rows.size.x * vessel.anchor_right) < 1.0, "First layout collapsed the ledger")

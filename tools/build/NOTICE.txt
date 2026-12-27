@@ -1,0 +1,38 @@
+Windows Base player and import tools
+
+The engine and conversion tools are independent executables. Source and build
+instructions for the player are in the Starter repository, docs/materials.md
+and tools/build/. Keep these notices with the runtime. The engine notices are in
+app/.runtime/win-base/licenses. Import notices are in import-*/tools/licenses.
+
+Godot 4.7.2, MIT. Godot-LICENSE.txt and Godot-COPYRIGHT.txt include the
+engine and third-party notices. Source from https://godotengine.org/
+https://github.com/godotengine/godot-builds/releases/tag/4.7.2-stable
+
+CPython is extracted from the NuGet package in app/tools/runtime.json.
+NumPy 2.5.5 is built from source with its bundled linear algebra support.
+The required Microsoft runtime DLLs are included beside python.exe.
+See import-*/tools/LICENSE.txt and the NumPy licenses under Lib/site-packages.
+https://www.python.org/ and https://pypi.org/project/numpy/2.5.5/
+
+FluidR3 GM by Frank Wen, MIT. See import-*/tools/COPYING. The original bank has
+been reduced to the presets, drum keys and linked samples used by this player.
+https://deb.debian.org/debian/pool/main/f/fluid-soundfont/
+
+FluidSynth 2.6.4 and libsndfile 1.2.2 use the GNU Lesser General Public License.
+See FluidSynth.txt and libsndfile.txt. The GCEM headers are provided under
+the Apache License 2.0. See GCEM.txt.
+https://github.com/FluidSynth/fluidsynth/releases/tag/v2.6.4
+https://github.com/libsndfile/libsndfile/releases/tag/1.2.2
+https://github.com/kthohr/gcem
+
+An optional audio-sources ZIP accompanying the same release contains the
+corresponding source code and build scripts for FFmpeg, libogg, libvorbis,
+FluidSynth, GCEM and libsndfile. Players can run without downloading it.
+
+This player uses a separate, audio-only build of FFmpeg 7.1.6 under the
+GNU Lesser General Public License version 2.1 or later. See LGPL-2.1.txt,
+Ogg.txt and Vorbis.txt. The build script uses unmodified upstream sources.
+https://ffmpeg.org/releases/ffmpeg-7.1.6.tar.xz
+https://downloads.xiph.org/releases/ogg/libogg-1.3.6.tar.xz
+https://downloads.xiph.org/releases/vorbis/libvorbis-1.3.7.tar.xz

@@ -100,24 +100,33 @@ static func information(story: Dictionary, city: int) -> Dictionary:
 
 
 # MAIN 0x2A839..0x2A92D. A successful collection clears only the outstanding flag.
-static func collect_debt(story: Dictionary, captain: int, id: int) -> Dictionary:
+static func debt_bars(story: Dictionary, id: int) -> int:
 	var words: Array = story.get("common_bank", {}).get("variables", [])
 	if (story.get("common_block", 0) == 0 or words.size() != Event.BANK_SIZE or words[6] != 5
 			or not Event._natural(words[17]) or (int(words[17]) & 255) != id or words[18] == 0
 			or not Event._natural(words[19])):
-		return {}
-	var rng := RandomSource.new(RandomSource.service_seed(story))
-	if rng.below(100) > Event.captain_stat(story, captain, "challenge_stat") and rng.below(3) == 0:
+		return -1
+	return int(words[19]) * 5
+
+
+static func debtor_escapes(story: Dictionary, captain: int) -> bool:
+	return RandomSource.service_roll(story, 100) > Event.captain_stat(story, captain, "challenge_stat") \
+			and RandomSource.service_roll(story, 3) == 0
+
+
+# MAIN 0x2A8A7 and 0x2A905 update the port or balance after the last reply.
+static func settle_debt(story: Dictionary, id: int, escaped: bool) -> void:
+	var bars := debt_bars(story, id)
+	if bars < 0:
+		return
+	if escaped:
 		var distant: bool = person(story, id).port >= FIRST_DISTANT_PORT
-		var city := FIRST_DISTANT_PORT + rng.below(Records.STREET_PORT_COUNT - FIRST_DISTANT_PORT) if distant else rng.below(FIRST_DISTANT_PORT)
-		Event.write_person(story, str(id), "port", city)
-		story.scenario_seed = rng.state
-		return {"escaped": true}
-	story.scenario_seed = rng.state
-	var bars := int(words[19]) * 5
-	story.gold = (int(story.gold) + bars * 10000) & 0xffffffff
-	words[18] = 0
-	return {"escaped": false, "bars": bars}
+		var first := FIRST_DISTANT_PORT if distant else 0
+		var end := Records.STREET_PORT_COUNT if distant else FIRST_DISTANT_PORT
+		Event.write_person(story, str(id), "port", first + RandomSource.service_roll(story, end - first))
+	else:
+		story.gold = (int(story.gold) + bars * Event.GOLD_PER_INGOT) & 0xffffffff
+		story.common_bank.variables[18] = 0
 
 
 static func strongest(sailor: Dictionary, count: int) -> String:

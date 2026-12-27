@@ -1,11 +1,12 @@
 extends PanelContainer
 
+const Contracts := preload("res://src/navigator_contract.gd")
 const Deployment := preload("res://src/naval_deployment.gd")
 const Traffic := preload("res://src/fleet_traffic.gd")
 const Records := preload("res://src/scenario_records.gd")
 const Maps := preload("res://src/cartography.gd")
 const Equipment := preload("res://src/equipment.gd")
-enum Stage {LIST, REPLY, MAP_OFFER, DETAILS, CONFIRM_NATION, FORMATION, TACTICS, NOTICE}
+enum Stage {LIST, REPLY, MAP_OFFER, THREAT, DETAILS, CONFIRM_NATION, FORMATION, TACTICS, NOTICE}
 # MAIN 0x244AC. Orders 5..7 share the same reply unless pursuing the player.
 const HAIL_MESSAGES := [152, 153, 154, 155, 156, 157, 157, 157, 158, 159, 160, 161]
 const PURSUING_PLAYER := 11
@@ -15,6 +16,7 @@ var battle := false
 var stage := Stage.LIST
 var selected := ""
 var plan := {}
+@onready var list_top := anchor_top
 
 
 func _ready() -> void:
@@ -59,6 +61,7 @@ func _names(id: String) -> Array:
 
 
 func _list() -> void:
+	var previous := selected
 	plan = {}
 	stage = Stage.LIST
 	selected = ""
@@ -72,19 +75,34 @@ func _list() -> void:
 		var index: int = %FleetList.item_count
 		%FleetList.add_item("・".join(_names(id)))
 		%FleetList.set_item_metadata(index, id)
+		if id == previous:
+			%FleetList.select(index)
 	if not %FleetList.item_count:
 		_notice(_message(778 if battle else 225))
 		return
 	%ContactText.text = get_meta("choose_enemy" if battle else "choose_fleet")
-	%FleetList.select(0)
+	if %FleetList.get_selected_items().is_empty():
+		%FleetList.select(0)
+	%FleetList.ensure_current_is_visible()
 	%SelectFleet.text = %SelectFleet.get_meta("inspect" if battle else "hail")
 	_controls()
 	%FleetList.grab_focus()
 
 
 func _controls() -> void:
+	# MAIN 0x24436, 0x24454 and 0x24497 open the selected admiral's portrait.
+	var speaking := stage in [Stage.REPLY, Stage.MAP_OFFER, Stage.THREAT]
+	if speaking:
+		var admiral := Contracts.person(sea.session.story, _admiral(selected))
+		%ContactPortrait.texture = %EventStage.person_portrait(admiral)
+	else:
+		%ContactPortrait.texture = null
+	%ContactFrame.visible = %ContactPortrait.texture != null
+	# Size a reply from its contents. Lists and formations keep the full window.
+	anchor_top = anchor_bottom if speaking else list_top
+	offset_top = 0
 	%FleetList.visible = stage == Stage.LIST
-	%SelectFleet.visible = stage in [Stage.LIST, Stage.MAP_OFFER, Stage.DETAILS, Stage.CONFIRM_NATION, Stage.FORMATION]
+	%SelectFleet.visible = stage in [Stage.LIST, Stage.MAP_OFFER, Stage.THREAT, Stage.DETAILS, Stage.CONFIRM_NATION, Stage.FORMATION]
 	%Formation.visible = stage in [Stage.FORMATION, Stage.TACTICS]
 	%ContactsBack.visible = stage != Stage.TACTICS
 	%Formation.queue_redraw()
@@ -127,7 +145,7 @@ func _select() -> void:
 		Stage.MAP_OFFER:
 			stage = Stage.REPLY
 			var pages := Maps.buy_map(story, _admiral(selected))
-			%ContactText.text = "\n".join(pages.map(_message))
+			%ContactText.text = "・".join(_names(selected)) + "\n" + "\n".join(pages.map(_message))
 			sea._refresh()
 			_controls()
 		Stage.DETAILS:
@@ -139,7 +157,7 @@ func _select() -> void:
 				_controls()
 			else:
 				_formation()
-		Stage.CONFIRM_NATION:
+		Stage.CONFIRM_NATION, Stage.THREAT:
 			_formation()
 		Stage.FORMATION:
 			sea.start_battle(selected)
@@ -180,8 +198,8 @@ func _hail(story: Dictionary, fleet: Dictionary) -> void:
 		%ContactText.text += _message(HAIL_MESSAGES[order])
 		# 0x24546 clears the return flag. 0x24559 passes the other admiral first.
 		if order in [3, 4, PURSUING_PLAYER]:
-			_formation()
-			return
+			stage = Stage.THREAT
+			%SelectFleet.text = %SelectFleet.get_meta("formation")
 	_controls()
 
 

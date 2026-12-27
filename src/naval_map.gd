@@ -9,6 +9,7 @@ const SIDE_COLORS := [Color.LIGHT_SKY_BLUE, Color.CORAL, Color.LIGHT_GREEN, Colo
 const WATER := Color("#143d60")
 const LAND := Color("#788668")
 @export var contact_panel: NodePath
+@onready var terrain_atlas := Opening.texture("res://assets/generated/combat/naval/terrain.png")
 @onready var ship_atlas := Opening.texture(Art.ATLAS)
 @onready var frame_size := Art.frame_size(ship_atlas, Voyage.HEADINGS.size())
 
@@ -28,12 +29,20 @@ func _draw() -> void:
 	var origin := layout.origin
 	var bounds := Rect2(layout * Vector2(area.position), extent * unit)
 	draw_rect(bounds, WATER)
-	for y in range(area.position.y, area.end.y):
+	# MAIN 0x10430..0x10551 splits odd columns into two half-height blits.
+	# The complete terrain is aligned by row, with the next row's top half
+	# below the board. Only ship centers and selections are staggered.
+	var side := terrain_atlas.get_width() if terrain_atlas else 0
+	for y in range(area.position.y, area.end.y + 1):
+		var row := mini(y, Deployment.SIZE.y - 1) * Deployment.SIZE.x
+		var extent_y := 0.5 if y == area.end.y else 1.0
 		for x in range(area.position.x, area.end.x):
-			var tile: int = plan.terrain[y * Deployment.SIZE.x + x]
-			var pos := Vector2(x, y + (x & 1) * 0.5) * unit
-			var cell_rect := Rect2(origin + pos, Vector2.ONE * unit)
-			if tile & 0x80:
+			var tile: int = plan.terrain[row + x]
+			var cell_rect := Rect2(origin + Vector2(x, y) * unit, Vector2(1.0, extent_y) * unit)
+			var frame := tile & Deployment.TERRAIN_MASK
+			if side > 0 and (frame + 1) * side <= terrain_atlas.get_height():
+				draw_texture_rect_region(terrain_atlas, cell_rect, Rect2(0, frame * side, side, side * extent_y))
+			elif tile & 0x80:
 				draw_rect(cell_rect, LAND)
 			else:
 				draw_rect(cell_rect, WATER.lightened(0.025 if (x + y) & 1 else 0.0))

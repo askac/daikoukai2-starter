@@ -155,11 +155,7 @@ static func material_count(story: Dictionary, world: Dictionary, city: Dictionar
 static func price(story: Dictionary, city: Dictionary, type_id: int, material := STANDARD_MATERIAL) -> int:
 	var base := int(Traffic.layout_limits(type_id).price)
 	var units := (base * 4 / 5 + base * material / 10) & 0xffff
-	var market: Array = story.get("market_indices", {}).get(city.street, city.market_indices)
-	var total := 0
-	for value in market:
-		total += int(value)
-	return units * (50 + total / market.size()) / 100 * 10
+	return units * Market.average_price(story, city) / 100 * 10
 
 
 # MAIN 0x302C3. The yard counts down at midnight, including days at sea.

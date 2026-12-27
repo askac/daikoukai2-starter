@@ -16,6 +16,8 @@ var harbor := {}
 func _ready() -> void:
 	var engraving := Opening.texture("res://src/ui/harbor-engravings.png")
 	if engraving:
+		var menu: Button = $Row/MenuButton
+		menu.custom_minimum_size.x = menu.get_minimum_size().x + $Row/MenuButton/Compass.offset_right
 		var side := engraving.get_width()
 		var panels := [$Calendar/Figurehead, $Row/MenuButton/Compass]
 		for i in panels.size():
@@ -48,20 +50,38 @@ func _fit_label(label: Label, point_size: int, available: float) -> float:
 	return ceilf(width)
 
 
+# MAIN 0xCA25..0xCA66 uses a twelve-hour clock only on the street.
+@warning_ignore("integer_division")
+func _street_time(session) -> String:
+	var period: int = int(session.story.time) % session.PERIODS_PER_DAY
+	var hour: int = period / session.PERIODS_PER_HOUR
+	var minutes: int = (period % session.PERIODS_PER_HOUR) * 60 / session.PERIODS_PER_HOUR
+	return "%d:%02d %s.M" % [(hour + 11) % 12 + 1, minutes, "A" if hour < 12 else "P"]
+
+
 func refresh(session, opening: Opening, city_index: int, city_name: String) -> void:
 	var story: Dictionary = session.story
 	var date := Voyage.date_at(story.time, session.PERIODS_PER_DAY)
 	$Calendar/Year.text = "A.D.  %d" % date.year
-	$Calendar/Date.text = "%02d.%02d" % [date.month, date.day]
-	$Calendar/Time.text = session.time_label()
+	$Calendar/Date.text = "%d.%2d" % [date.month, date.day]
+	$Calendar/Time.text = _street_time(session)
 	var title: Label = $Harbor/Heading/Title
-	title.text = story.get("port_names", {}).get(str(city_index), city_name)
+	title.text = title.get_meta("format") % story.get("port_names", {}).get(str(city_index), city_name)
 	_fit_label(title, title_size, title.size.x)
-	$Captain/Cash.text = str(int(story.gold))
+	# MAIN 0xCA7B..0xCAAB compares the three unsigned fame words.
+	$Captain/Fame.text = str(maxi(int(story.get("trade_fame", 0)),
+			maxi(int(story.get("battle_fame", 0)), int(story.get("adventure_fame", 0)))))
+	var wallet := Voyage.Event.split_gold(int(story.gold))
+	$Captain/Cash.text = str(wallet.coins)
+	$Captain/Ingots.text = str(wallet.ingots)
 	if market.visible:
+		# MAIN 0xCB65..0xCBAE pairs each development value with its pending investment.
+		var pending: Dictionary = story.get("investments", {}).get(harbor.street, {})
 		market.get_node("Commerce").text = str(Voyage.Market.commerce(story, harbor))
+		market.get_node("Investment").text = str(int(pending.get("pending", 0)))
 		market.get_node("Industry").text = str(Voyage.Market.industry(story, harbor))
-		market.get_node("Investment").text = str(int(story.get("investments", {}).get(harbor.street, {}).get("pending", 0)))
+		market.get_node("IndustrialInvestment").text = str(int(pending.get("industrial_pending", 0)))
+		market.get_node("AveragePrice").text = "%d%%" % Voyage.Market.average_price(story, harbor)
 	if opening:
 		var id: int = session.ROUTES[session.route].protagonist_id
 		var captain: Dictionary = story.get("people", {}).get(str(id), {})
@@ -71,8 +91,10 @@ func refresh(session, opening: Opening, city_index: int, city_name: String) -> v
 		var width := _fit_label(label, name_size, name_width + limit - captain_width)
 		$Captain.size.x = clampf(captain_width + width - name_width, captain_width, limit)
 		label.size.x = name_width + $Captain.size.x - captain_width
-		$Captain/Cash.offset_right = label.offset_right
+		var region: Label = $Harbor/Heading/Region
 		if harbor.has("trade_region"):
 			var record := FIRST_REGION_NAME + int(harbor.trade_region)
 			if opening.service_messages.has(str(record)):
-				$Harbor/Heading/Region.text = opening.page(record, opening.service_messages)
+				region.text = region.get_meta("format") % opening.page(record, opening.service_messages)
+		elif city_index >= Voyage.Records.STREET_PORT_COUNT:
+			region.text = region.get_meta("supply")

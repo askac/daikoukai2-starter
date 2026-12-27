@@ -1,4 +1,4 @@
-"""Offline release, installation and recovery checks with disposable player folders."""
+"""Legacy v1 installer checks. Run check_base.py on the current Windows packages."""
 
 import argparse
 from hashlib import sha256
@@ -60,6 +60,19 @@ class UpdateTests(unittest.TestCase):
             mock = patch.object(update.starter, name)
             setattr(self, name, mock.start())
             self.addCleanup(mock.stop)
+
+    def test_legacy_updater_does_not_manage_new_runtime_files(self):
+        runtime = ('Play.exe', 'app/.runtime/base.json', 'app/.runtime/win-base/godot.exe',
+                   'app/.runtime/import-0123456789abcdef/tools/python.exe')
+        for name in runtime:
+            self.assertFalse(release_files.managed(name))
+            write(self.target / name, b'installed')
+            write(self.source / name, b'other')
+        update.update(self.target, self.source)
+        for name in runtime:
+            self.assertEqual((self.target / name).read_bytes(), b'installed')
+        self.assertTrue(release_files.managed('app/tools/cache_audio.py'))
+        self.assertNotIn('tools/cache_audio.py', release_files.REQUIRED)
 
     def test_upgrade_old_then_managed_install(self):
         update.update(self.target, self.source)

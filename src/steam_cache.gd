@@ -2,11 +2,17 @@ extends RefCounted
 
 # The pointer is local to this Godot user profile. Only completed, verified
 # directories can become active. Personal copies of the template are never read here.
+const PortraitParts := preload("res://src/portrait_parts.gd")
 const ROOT := "user://steam/"
 const ACTIVE := ROOT + "active.txt"
 const PACK := "materials.zip"
+const RECEIPT := "receipt.json"
+const IMPORT_FORMAT := "res://tools/import_format.json"
+# Receipts predating the explicit material revision used the first layout.
+const INITIAL_REVISION := 1
 const TEMPLATE := "translation-template.json"
-const DRAFT := "user://translations/my.personal.json"
+const TRANSLATIONS := "translations/"
+const DRAFT := "user://" + TRANSLATIONS + "my.personal.json"
 const PREFIX := "assets/generated/"
 const CATALOG := "res://" + PREFIX + "catalog.json"
 const SCENE := "res://src/steam_import.tscn"
@@ -15,6 +21,7 @@ const MENU := "res://src/main.tscn"
 var directory := ""
 var receipt := {}
 var invalid := false
+var outdated := false
 
 
 func restore() -> void:
@@ -40,8 +47,20 @@ func prepare_draft(template := "") -> bool:
 	return FileAccess.get_sha256(DRAFT) == FileAccess.get_sha256(template)
 
 
-func _verify(path: String) -> Dictionary:
-	var metadata := path.path_join("receipt.json")
+static func import_format() -> Dictionary:
+	var spec = JSON.parse_string(FileAccess.get_file_as_string(IMPORT_FORMAT))
+	if not spec is Dictionary or not spec.get("schema") is String or spec.schema.is_empty() \
+			or not _valid_revision(spec.get("revision")):
+		return {}
+	return spec
+
+
+static func _valid_revision(value: Variant) -> bool:
+	return typeof(value) in [TYPE_INT, TYPE_FLOAT] and value >= INITIAL_REVISION and int(value) == value
+
+
+func _verify(path: String, for_cleanup := false) -> Dictionary:
+	var metadata := path.path_join(RECEIPT)
 	var pack := path.path_join(PACK)
 	if not FileAccess.file_exists(metadata) or not FileAccess.file_exists(pack):
 		return {}
@@ -49,7 +68,14 @@ func _verify(path: String) -> Dictionary:
 	if parser.parse(FileAccess.get_file_as_string(metadata)) != OK:
 		return {}
 	var info = parser.data
-	if not info is Dictionary or info.get("schema") != "native-steam-import-v1" or info.get("language") != "ja":
+	var spec := import_format()
+	if spec.is_empty() or not info is Dictionary or info.get("schema") != spec.schema or info.get("language") != "ja":
+		return {}
+	var revision = info.get("revision", INITIAL_REVISION)
+	if not _valid_revision(revision) or (for_cleanup and revision > spec.revision):
+		return {}
+	if revision < spec.revision and not for_cleanup:
+		outdated = true
 		return {}
 	if not info.get("sha256") is String or info.sha256.length() != 64 or FileAccess.get_sha256(pack) != info.sha256:
 		return {}
@@ -59,13 +85,19 @@ func _verify(path: String) -> Dictionary:
 	var names := reader.get_files()
 	# A resource pack can shadow scripts and scenes. Permit only the generated
 	# material namespace and raw formats produced by the offline converters.
-	var allowed := RegEx.create_from_string("^assets/generated/([a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\\.(json|png|wav|bin)$")
+	var allowed := RegEx.create_from_string("^assets/generated/([a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\\.(json|png|wav|ogg|bin)$")
 	var seen := {}
 	for item in names:
 		if seen.has(item) or not allowed.search(item):
 			reader.close()
 			return {}
 		seen[item] = true
+	var parts := PREFIX + PortraitParts.FILE
+	# Revision 1 did not include composite portraits. It may be identified
+	# for cleanup, but never activated without reimporting.
+	if revision > INITIAL_REVISION and (not seen.has(parts) or not PortraitParts.valid(reader.read_file(parts))):
+		reader.close()
+		return {}
 	reader.close()
 	if names.size() != info.get("entries") or not info.get("audio") is bool:
 		return {}
@@ -83,8 +115,12 @@ func _verify(path: String) -> Dictionary:
 	return info
 
 
+static func valid_id(id: String) -> bool:
+	return id.length() == 16 and id.is_valid_hex_number(false) and id.get_file() == id
+
+
 func activate(id: String, remember := true) -> bool:
-	if id.length() != 16 or not id.is_valid_hex_number(false) or id.get_file() != id:
+	if not valid_id(id):
 		return false
 	var path := ROOT + id
 	var info := _verify(path)
@@ -110,4 +146,5 @@ func activate(id: String, remember := true) -> bool:
 	directory = path
 	receipt = info
 	invalid = false
+	outdated = false
 	return true

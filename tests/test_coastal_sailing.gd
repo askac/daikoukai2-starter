@@ -2,6 +2,8 @@ extends "res://tests/test_voyage.gd"
 
 const Course := Voyage.Traffic.Course
 const Pilot := Voyage.AutoCourse
+const Coast := Voyage.Shore
+const Deployment := preload("res://src/naval_deployment.gd")
 
 
 func check_shore() -> void:
@@ -242,6 +244,17 @@ func check_supplies(ocean: Voyage, source: Dictionary) -> void:
 	ocean.issue_rations(story)
 	check(story.food == 268 and story.escorts["1"].water == 268 and story.voyage.days == 0,
 			"Fleet rations were not issued in slot order")
+	check(Voyage.supply_totals(story).slice(0, 2) == [26, 26], "Stale fleet totals after rations")
+	story.merge({"water": 758, "food": 159, "materials": 3, "ammo": 50, "flagship_status": 0x13,
+			"escorts": {"3": {"water": 4, "food": 42, "materials": 12, "ammo": 6}},
+			"docked_ships": {"lisbon": {"4": {"water": 500, "food": 500, "materials": 5, "ammo": 5}}}}, true)
+	check(Voyage.supply_totals(story) == [76, 20, 15, 56] and story.water == 758 and story.escorts["3"].food == 42,
+			"Fleet readings must pool active holds before conversion and preserve fractions")
+	story.flagship_status = 0x30
+	check(Voyage.supply_totals(story) == [0, 4, 12, 6], "Included an inactive flagship in the stores panel")
+	story.flagship_status = 0x10
+	story.escorts["3"].merge({"water": 0xffff, "materials": 0xffff}, true)
+	check(Voyage.supply_totals(story) == [75, 20, 2, 56], "Ignored word overflow in fleet stores")
 
 
 func check_whales(ocean: Voyage) -> void:
@@ -283,6 +296,242 @@ func check_whales(ocean: Voyage) -> void:
 	check(not ocean.flagship_lost, "Storm loss leaked into a new step")
 
 
+func check_chart(ocean: Voyage, source: Dictionary) -> void:
+	# Only the seed reaches west. Fresh sand also reaches east in the same pass.
+	var row := PackedByteArray([0x49, 0x49, Coast.DRY_TILE, 0x49, 0x49, 1])
+	var expanded := Coast.upgrade_chart(row, row.size())
+	check(expanded.size() == 3 and row == PackedByteArray([0x49, 0x59, 0x59, 0x59, 0x59, 0x19]),
+			"Legacy chart lost the direction of the sand pass")
+	var story := source.duplicate(true)
+	var ship: Dictionary = story.voyage
+	ship.merge({"x": 498, "y": 461, "shore_direction": 6, "shore_wait": Coast.WAIT_COAST}, true)
+	ocean.upgrade_shore_wait(ship, story)
+	check(ship.shore_wait == Coast.WAIT_DRY and ocean.valid_state(ship, story), "Cannot resume an old coast wait on new sand")
+	ship.shore_wait = Coast.WAIT_COAST
+	ship.shore_direction = 5 # Immediately south is pre-existing desert.
+	ocean.upgrade_shore_wait(ship, story)
+	check(ship.shore_wait == Coast.WAIT_COAST and not ocean.valid_state(ship, story), "Relaxed validation for old desert")
+	ship.shore_direction = Coast.EDGES.size()
+	ocean.upgrade_shore_wait(ship, story)
+	check(ship.shore_wait == Coast.WAIT_COAST and not ocean.valid_state(ship, story), "Accepted an invalid landing")
+	var site: Dictionary = Coast.villages(story)[Vector2i(364, 444)]
+	if not story.has("record_overrides"):
+		story.record_overrides = {}
+	story.record_overrides[site.key] = Coast.HIDDEN
+	ship.merge({"x": 366, "y": 443, "shore_direction": 6}, true)
+	ocean.upgrade_shore_wait(ship, story)
+	check(ship.shore_wait == Coast.WAIT_DRY and ocean.valid_state(ship, story), "Lost the dry cover over a hidden site")
+	# MAIN 0x12F60 samples two additional blocked shore shapes west of Seville.
+	var random := Voyage.GameRandom.new(1)
+	var battle := Deployment.battlefield(ocean, Vector2i(133, 375), random)
+	var blocked := battle.size() - battle.count(0) - battle.count(1)
+	check(blocked == 672 and blocked - battle.count(Deployment.LAND) == 60 and random.state == 770427433,
+			"Wrong shore sample, edge frames or random consumption")
+	for crossing in [24, 48]:
+		story = source.duplicate(true)
+		story.erase("cartography")
+		var at := Vector2i(crossing - 1, 390)
+		story.voyage.merge({"x": at.x, "y": at.y, "fx": Voyage.FRACTIONS - 1, "fy": 0, "current": 17, "wind": 20}, true)
+		Voyage.Cartography.survey(story, at)
+		var seen: int = story.cartography.cells.size()
+		ocean.advance(story, Voyage.HEADINGS.find(Vector2i.RIGHT), session.PERIODS_PER_DAY)
+		check(story.voyage.x == crossing and story.cartography.cells.size() - seen == (0 if crossing == 24 else 3),
+				"Survey did not follow the loaded chart window")
+
+
+func check_store_panel() -> void:
+	await process_frame
+	var panel: Rect2 = sea.get_node("Stores").get_global_rect()
+	check(not panel.intersects(sea.get_node("%Commands").get_global_rect()), "Stores overlap sailing orders")
+	check(sea.store_readings.map(func(value): return value.text) == ["87", "87", "0", "50"],
+			"Wrong supplies after departure rations")
+	for i in range(1, sea.store_readings.size()):
+		var previous: Rect2 = sea.store_readings[i - 1].get_global_rect()
+		var current: Rect2 = sea.store_readings[i].get_global_rect()
+		check(current.end.x == previous.end.x and current.position.y == previous.position.y + 32,
+				"Misaligned sailing supply rows")
+	var entry: Button = sea.get_node("%Anchor")
+	var wait_button: Control = sea.get_node("%Wait")
+	var orders := wait_button.get_global_rect()
+	var caption := entry.text
+	entry.text = caption.repeat(3)
+	await process_frame
+	await process_frame
+	check(sea.get_node("Stores").get_global_rect() == panel and wait_button.get_global_rect() == orders,
+			"A long port name moved supplies or sailing orders")
+	check(not panel.intersects(sea.get_node("%Commands").get_global_rect())
+			and not orders.intersects(entry.get_global_rect()), "Long entry action blocked the lower instruments")
+	# Godot sizes a button from its normal face. Even a two-pixel shortfall
+	# in a different state can drop the final glyph of a full-width label.
+	for button: Button in sea.actions.get_children():
+		var normal := button.get_theme_stylebox("normal").get_minimum_size()
+		for state in ["hover", "pressed", "disabled"]:
+			check(button.get_theme_stylebox(state).get_minimum_size() == normal,
+					"Deck label changes width on %s: %s" % [state, button.name])
+	entry.text = caption
+
+
+func check_weather_line(ship: Dictionary) -> void:
+	var date: Label = sea.get_node("%Calendar")
+	var weather: Label = sea.get_node("%Weather")
+	var alerts: Label = sea.get_node("%Conditions")
+	var meters: Control = sea.get_node("%FleetStatus")
+	var panel: Control = sea.get_node("Heading")
+	sea._refresh()
+	await process_frame
+	var clock := date.get_global_rect()
+	var gauges := meters.get_global_rect()
+	var bounds := panel.get_global_rect()
+	var illness := Voyage.Conditions.RATS | Voyage.Conditions.SCURVY
+	for kind in [Voyage.Conditions.FOG, Voyage.Conditions.STORM, Voyage.Conditions.CALM, 0]:
+		ship.conditions = kind
+		sea._refresh()
+		await process_frame
+		check(weather.text == alerts.get_meta("weather")[kind] and not alerts.visible, "Wrong weather label")
+		check(date.get_global_rect() == clock and weather.global_position.x >= clock.end.x
+				and weather.global_position.y == clock.position.y, "Weather displaced the clock")
+		check(meters.get_global_rect() == gauges and panel.get_global_rect() == bounds, "Weather resized the instruments")
+	ship.conditions = illness | Voyage.Conditions.FOG
+	sea._refresh()
+	await process_frame
+	check(alerts.visible and alerts.global_position.y >= gauges.end.y and meters.get_global_rect() == gauges,
+			"Crew warnings displaced the gauges")
+	ship.conditions = 0
+	sea._refresh()
+
+
+func check_fog_drift(ship: Dictionary) -> void:
+	var saved := int(ship.wind)
+	var rose: Control = sea.get_node("%WindRose")
+	for heading in Voyage.HEADINGS.size():
+		for strength: int in [0, 1, 5]:
+			# Test both a live wind change and one made with effects off.
+			if strength == 5:
+				session.display_effects = false
+				sea._apply_settings()
+			ship.wind = Voyage.Conditions.ZONE | (heading << 3) | strength
+			sea._refresh()
+			if not session.display_effects:
+				session.display_effects = true
+				sea._apply_settings()
+			var origin: Vector2 = sea.fog_offset
+			sea._process(sea.repeat_seconds)
+			var direction := Vector2(Voyage.HEADINGS[heading]).normalized() if strength else Vector2.ZERO
+			var wind := direction * (strength / 7.0)
+			var expected: Vector2 = origin + wind * (sea.FOG_DRIFT_SPEED * sea.repeat_seconds)
+			check(rose.direction.is_equal_approx(direction) and sea.fog_offset.is_equal_approx(expected)
+					and sea.surface.get_shader_parameter("fog_wind").is_equal_approx(wind),
+					"Fog drift disagrees with the compass or wind strength")
+	ship.wind = saved
+	sea._refresh()
+
+
+func check_visibility() -> void:
+	var saved: Dictionary = session.story
+	var effects: bool = session.display_effects
+	var story := saved.duplicate(true)
+	session.story = story
+	story.traffic = {}
+	for id in sea.ocean.world.fleets:
+		story.traffic[id] = Voyage.Traffic.initial(sea.ocean.world.fleets[id])
+		story.traffic[id].flags = 0
+	var other: Dictionary = story.traffic["1"]
+	other.merge({"x": 184, "y": 264, "flags": Voyage.Traffic.ACTIVE_FLAG}, true)
+	var ship: Dictionary = story.voyage
+	ship.merge({"x": 190, "y": 261, "conditions": 0, "weather_seed": 509}, true)
+	story.time = session.PERIODS_PER_DAY + 12 * session.PERIODS_PER_HOUR
+	session.display_effects = false
+	sea._apply_settings()
+	await check_weather_line(ship)
+	check(sea._visible_ships().size() == 2, "Missing ship in clear weather")
+	other.flags |= sea.HIDDEN_FLEET
+	check(sea._visible_ships().size() == 1, "Displayed a hidden ship")
+	other.flags &= ~sea.HIDDEN_FLEET
+	sea.ocean.update_weather(story, session.PERIODS_PER_DAY, false)
+	sea._refresh()
+	check(ship.conditions == (Voyage.Conditions.PENDING | Voyage.Conditions.FOG)
+			and sea.light_phase == "day" and sea._visible_ships().size() == 1, "Incorrect fog forecast")
+	check(sea.get_node("%Weather").text.is_empty(), "A forecast revealed the pending weather")
+	for i in 4 * session.PERIODS_PER_HOUR:
+		story.time += 1
+		sea.ocean.update_weather(story, session.PERIODS_PER_DAY, false)
+		sea._refresh()
+	check(sea.light_phase == "fog" and sea._visible_ships().size() == 1, "The fog did not take effect")
+	if FileAccess.file_exists(Voyage.DIRECTORY + "sea-tiles-fog.png"):
+		sea._refresh()
+		check(sea.light_step == 1 and sea.original_tiles != null, "A redraw advanced the fog palette")
+	var fog_tiles: Texture2D = sea.original_tiles
+	var first: float = sea.fog_strength
+	session.display_effects = true
+	sea._apply_settings()
+	sea._refresh()
+	check(first > 0.0 and first < 1.0 and sea.fog_strength == first, "Changing effects advanced the fog")
+	check(sea.surface.get_shader_parameter("fog_atlas") == fog_tiles, "Modern fog lost the native inks")
+	session.display_effects = false
+	sea._apply_settings()
+	if FileAccess.file_exists(Voyage.DIRECTORY + "sea-tiles-fog.png"):
+		check(sea.light_step == 1 and sea.previous_tiles != null, "Lost the native palette transition")
+	session.display_effects = true
+	sea._apply_settings()
+	ship.wind = 5
+	for i in range(1, int(sea.FOG_STEPS)):
+		story.time += 1
+		sea._refresh()
+		if i == 1:
+			sea.surface_wind = sea.target_surface_wind
+			var origin: Vector2 = sea.fog_offset
+			sea._process(0.5 * sea.repeat_seconds)
+			check(sea.fog_blend > first and sea.fog_blend < sea.fog_strength, "Abrupt fog transition")
+			check((sea.fog_offset - origin).dot(sea.target_surface_wind) > 0.0, "Fog drifted against the wind")
+		sea._process(sea.repeat_seconds)
+	check(sea.fog_strength == 1.0 and sea._visible_ships().size() == 1, "Missing dense fog")
+	check_fog_drift(ship)
+	ship.erase("conditions")
+	for i in int(sea.FOG_STEPS):
+		story.time += 1
+		sea._refresh()
+		check(sea.surface.get_shader_parameter("fog_atlas") == fog_tiles, "Lost the tint while fog cleared")
+		sea._process(sea.repeat_seconds)
+	check(sea.fog_blend == 0.0 and sea._visible_ships().size() == 2, "Mist or hidden fleet after clearing")
+	session.story = saved
+	session.display_effects = effects
+	sea._apply_settings()
+	sea._refresh()
+
+
+func check_seville_grid() -> void:
+	var mouth := Vector2i(138, 375)
+	var west := Voyage.HEADINGS.find(Vector2i.LEFT)
+	var southwest := Voyage.HEADINGS.find(Vector2i(-1, 1))
+	var drift: Vector2i = Voyage.HEADINGS[southwest] * 2
+	var ocean: Voyage = sea.ocean
+	check(not ocean.water_at(mouth + Vector2i.LEFT) and not ocean.can_sail_at(mouth + Vector2i.LEFT)
+			and ocean.can_sail_at(mouth + Vector2i.DOWN) and ocean.can_sail_at(mouth + Voyage.HEADINGS[southwest]),
+			"Wrong west bank at the Seville outlet")
+	var ship := {"x": mouth.x, "y": mouth.y, "fx": 0, "fy": Voyage.FRACTIONS - 2 * drift.y}
+	var tile: int = sea.SEA_TILE_SIZE
+	var center: Vector2 = Vector2(mouth * tile) + Vector2.ONE * (sea.ship_sprites.get_width() * 0.5)
+	var speed := ocean._speed(session.story, west)
+	check(ocean.steer(ship, west, speed, drift) == Voyage.Step.CLAMPED and ship.fy == Voyage.FRACTIONS - drift.y,
+			"Lost the southward current against the west bank")
+	check(sea._waterline(ship) == center, "Partial drift moved the sprite out of its chart cells")
+	var below := {"x": mouth.x, "y": mouth.y + 1, "fx": 0, "fy": 0}
+	var other: Vector3 = sea._project_ship(sea._waterline(below), center)
+	check(Vector2(other.x, other.y) == (sea.size * 0.5).floor() + Vector2.DOWN * tile and other.z == 1.0,
+			"Adjacent ship rows did not differ by one native tile")
+	check(ocean.steer(ship, southwest, ocean._speed(session.story, southwest), drift) == Voyage.Step.CLEAR
+			and Vector2i(ship.x, ship.y) == mouth + Voyage.HEADINGS[southwest], "Southwest turn missed the channel")
+	check(ocean.steer(below, west, speed, drift) == Voyage.Step.CLEAR and Vector2i(below.x, below.y) == Vector2i(ship.x, ship.y),
+			"Could not sail west along row 376")
+	var margin: int = session.scroll_margin
+	session.scroll_margin = session.SCROLL_LIMIT
+	sea._track_ship(Vector2.ONE * session.SCROLL_LIMIT * tile)
+	var scroll: Vector2 = sea.tracking_offset / tile
+	check(scroll == scroll.floor(), "The maximum scroll margin split a chart cell")
+	sea._track_ship(-sea.tracking_offset)
+	session.scroll_margin = margin
+
+
 func _run() -> void:
 	check_shore()
 	session = root.get_node("GameSession")
@@ -297,6 +546,7 @@ func _run() -> void:
 				"type_id": 10, "name": "Rebellion"}, "navigators": [72], "crew": 120, "morale": 100,
 			"food": 1000, "water": 1000, "ammo": 50, "materials": 0}, true)
 	check(session.port_ocean.start(story, home), "Cannot leave Seville")
+	check_chart(session.port_ocean, story)
 	check_whales(session.port_ocean)
 	story.voyage.merge({"wind": 37, "current": 42, "weather_seed": 1903025068}, true)
 	check_pilot(session.port_ocean, story)
@@ -308,6 +558,9 @@ func _run() -> void:
 	await scene_changed
 	sea = current_scene
 	sea.set_physics_process(false)
+	await check_store_panel()
+	await check_visibility()
+	check_seville_grid()
 	var west := Voyage.HEADINGS.find(Vector2i.LEFT)
 	var southwest := Voyage.HEADINGS.find(Vector2i(-1, 1))
 	for i in 7:

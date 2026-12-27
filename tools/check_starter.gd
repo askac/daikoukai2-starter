@@ -14,6 +14,10 @@ func _check() -> void:
 		printerr("This runtime cannot load the game session or the local importer.")
 		quit(1)
 		return
+	if Cache.import_format().is_empty():
+		printerr("Missing or invalid material requirements.")
+		quit(1)
+		return
 	if session.language.extra_text.is_empty():
 		printerr("Cannot load supplemental interface text.")
 		quit(1)
@@ -25,6 +29,14 @@ func _check() -> void:
 			printerr("Cannot load ", path)
 			quit(1)
 			return
+	# A template without SVG support still returns textures, but their pixels are transparent.
+	for direction in ["up", "down"]:
+		var arrow := ThemeDB.get_default_theme().get_icon(direction, "SpinBox")
+		var pixels := arrow.get_image() if arrow else null
+		if not pixels or pixels.is_empty() or not pixels.get_used_rect().has_area():
+			printerr("Missing or transparent SpinBox ", direction, " arrow. Check Godot SVG support.")
+			quit(1)
+			return
 	var example := Dialogue.ART_DIRECTORY + "0/manor.webp"
 	if Image.new().load_webp_from_buffer(FileAccess.get_file_as_bytes(example)) != OK:
 		printerr("Missing or unreadable room art.")
@@ -33,6 +45,12 @@ func _check() -> void:
 	# The windowed Windows build may have no console. Confirm that this
 	# script reached the end even when the engine exits successfully.
 	var args := OS.get_cmdline_user_args()
+	if args.size() > 1:
+		var sample := AudioStreamOggVorbis.load_from_file(args[1])
+		if not sample or not is_equal_approx(sample.get_length(), 1.0):
+			printerr("Cannot decode the compressed audio probe.")
+			quit(1)
+			return
 	if not args.is_empty():
 		var report := FileAccess.open(args[0], FileAccess.WRITE)
 		if not report:

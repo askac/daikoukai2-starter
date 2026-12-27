@@ -9,6 +9,12 @@ var language_changed := false
 
 func _ready() -> void:
 	%AudioBack.pressed.connect(close)
+	%ClearData.pressed.connect(_manage.bind("clear", %ClearData))
+	%ImportData.pressed.connect(_manage.bind("import", %ImportData))
+	%ExportData.pressed.connect(_manage.bind("export", %ExportData))
+	$DataPanel.closed.connect(func(button):
+		$Panel.show()
+		button.grab_focus())
 	%CheckUpdate.pressed.connect(func():
 		$Panel.hide()
 		$UpdatePanel.check_release())
@@ -35,6 +41,7 @@ func _ready() -> void:
 
 func present(preview := false) -> void:
 	language_changed = false
+	%DataActions.visible = preview
 	%CheckUpdate.visible = preview and $UpdatePanel.supported()
 	%LanguageStatus.hide()
 	if Language.bindings.is_empty():
@@ -44,9 +51,9 @@ func present(preview := false) -> void:
 	# Keep the title music running while comparing versions. Older packs
 	# only arranged SSG parts, so use a port cue for their preview.
 	var track: int = session.MENU_TRACK
-	if not FileAccess.file_exists(session.MODERN_AUDIO + "track-%d.wav" % track):
+	if session.music_path(session.MODERN_AUDIO + "track-%d" % track).is_empty():
 		track = session.PORT_TRACKS[0]
-	%ModernMusic.disabled = not FileAccess.file_exists(session.MODERN_AUDIO + "track-%d.wav" % track) \
+	%ModernMusic.disabled = session.music_path(session.MODERN_AUDIO + "track-%d" % track).is_empty() \
 			or not FileAccess.file_exists(session.AUDIO + "music.json")
 	if preview and not %ModernMusic.disabled:
 		session.play_music(track)
@@ -136,6 +143,17 @@ func _save() -> bool:
 	return true
 
 
+func _manage(action: String, button: Button) -> void:
+	# Include changes visible on this panel without saving them on cancel.
+	var config: ConfigFile = session.settings_config()
+	config.set_value("gameplay", "modern_rules", %ModernRules.button_pressed)
+	config.set_value("display", "effects", %DisplayEffects.button_pressed)
+	config.set_value("display", "swap", %Swap.button_pressed)
+	config.set_value("display", "language", %Language.get_selected_metadata())
+	$Panel.hide()
+	$DataPanel.present(action, button, config)
+
+
 func _install_update() -> void:
 	if not _save():
 		$UpdatePanel.cancel()
@@ -145,6 +163,9 @@ func _install_update() -> void:
 
 
 func close() -> void:
+	if $DataPanel.visible:
+		$DataPanel.back()
+		return
 	if $UpdatePanel.visible:
 		$UpdatePanel.cancel()
 		return

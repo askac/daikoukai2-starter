@@ -8,7 +8,7 @@
 
 **Already have a translation?** One UTF-8 JSON file can cover the game and its interface. No translation pack is included. You do not need an AI account to install or edit a file.
 
-1. Extract the [Windows player ZIP](https://github.com/askac/daikoukai2-starter/releases/latest) and run **Play.cmd**. If asked to import, keep **原版の日本語を使用** and select the folder containing your own Japanese Steam copy of `Daikoukai2.exe`. An existing import on the same Windows account can be reused.
+1. Extract the [Windows player ZIP](https://github.com/askac/daikoukai2-starter/releases/latest) and run **Play.exe**. For a first import, confirm your Japanese Steam installation, choose **English** and select **Import and play** without choosing a draft.
 2. Press Enter to skip the intro. Choose **環境設定 → 翻訳ファイル**. This opens the translations folder. You can also paste the path below into **Win + R**.
 3. Copy the JSON file directly into that folder. Keep a backup outside it. Leave `translation-template.json` untouched. The file `zh-TW.json` appears as **繁體中文**. Other filenames appear without the extension.
 4. Open **語言/言語/Language**, choose your file and press **戻る**. The title menu reloads. Open the list again after adding a file. Reselect the same entry after editing it. Choose **日本語** to switch back.
@@ -35,7 +35,7 @@ Add the entries you want from the [blank example](language-placeholder.json) to 
 
 **手元に翻訳ファイルがある場合**　UTF-8 の JSON 一つでゲームの文章と操作画面を一緒に切り替えられます。翻訳ファイルは同梱していません。導入や手作業での編集に AI アカウントは不要です。
 
-1. [Windows 版 ZIP](https://github.com/askac/daikoukai2-starter/releases/latest) を展開して **Play.cmd** を実行します。取り込み画面では「原版の日本語を使用」のまま、ご自身の Steam 日本語版の `Daikoukai2.exe` があるフォルダーを選びます。同じ Windows ユーザーで取り込み済みならそのまま進めます。
+1. [Windows 版 ZIP](https://github.com/askac/daikoukai2-starter/releases/latest) を展開して **Play.exe** を実行します。初回は Steam 日本語版の検出先を確認し、個人翻訳を選択せずに **「取り込んで始める」** を押します。
 2. Enter でオープニングを飛ばし、**「環境設定 → 翻訳ファイル」** を押します。下のパスを **Win + R** で開くこともできます。
 3. 開いたフォルダーの直下に訳稿をコピーします。バックアップは別の場所に保存し、`translation-template.json` は残しておきます。`zh-TW.json` は「繁體中文」、その他は拡張子を除いたファイル名で表示されます。
 4. **「語言/言語/Language」** を開き、言語を選んで **「戻る」** を押します。追加後は一覧を開き直し、編集後は同じ項目をもう一度選びます。「日本語」を選ぶと原文に戻ります。
@@ -62,7 +62,7 @@ Steam 日本語版でも、オープニングの文章は英語の画像です�
 
 **已經有譯稿**　準備一份 UTF-8 的 JSON，就能一起切換劇情和自製介面。玩家包沒有附繁中譯稿。要套用檔案或自己編輯都不需要 AI 帳號。
 
-1. 解壓縮 [Windows 玩家包](https://github.com/askac/daikoukai2-starter/releases/latest)，雙擊 **Play.cmd**。第一次匯入時保留「原版の日本語を使用」，選擇自備 Steam 日文版中有 `Daikoukai2.exe` 的資料夾。若已匯入，直接進主選單。
+1. 解壓縮 [Windows 玩家包](https://github.com/askac/daikoukai2-starter/releases/latest)，雙擊 **Play.exe**。首次匯入請選「繁體中文」，確認自動找到的 Steam 日文版位置，先不選個人譯稿，按 **「匯入並開始遊戲」**。
 2. 按 Enter 跳過片頭，開啟 **「環境設定 → 翻訳ファイル」**。也可以按 **Win + R**，貼上下方路徑後按 Enter。
 3. 把譯稿直接複製進這個資料夾。備份請放在別處，保留原有的 `translation-template.json`。`zh-TW.json` 會顯示為「繁體中文」，其他檔名會去掉副檔名後顯示。
 4. 回到遊戲展開 **「語言/言語/Language」**，選擇「繁體中文」或自己的檔名，再按 **「戻る」**。主選單會重新載入。新增檔案後重開下拉選單，改稿後重新選同一項就能重讀。選「日本語」即可切回日文。

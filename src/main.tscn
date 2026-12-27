@@ -1,6 +1,7 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://src/material_browser.gd" id="1"]
+[ext_resource type="Script" path="res://src/ui/choice_list.gd" id="list"]
 [ext_resource type="Theme" path="res://src/port_chrome.tres" id="chrome"]
 [ext_resource type="PackedScene" path="res://src/save_slots.tscn" id="slots"]
 
@@ -284,6 +285,7 @@ theme_override_fonts/font = SubResource("Font")
 size_flags_vertical = 3
 
 [node name="Listing" type="ItemList" parent="Browser/Content/ResourceRow"]
+script = ExtResource("list")
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 0)
 size_flags_vertical = 3
